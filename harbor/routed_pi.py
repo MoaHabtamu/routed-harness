@@ -21,6 +21,7 @@ Configurations A and B use Harbor's stock `pi` agent with no plugin.
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -33,6 +34,9 @@ from harbor.models.agent.context import AgentContext
 REPO = Path(__file__).resolve().parent.parent
 REMOTE_PLUGIN = "/installed-agent/routed-harness"
 ADAPTER = "harbor.agents.installed.pi.Pi via harbor/routed_pi.py:RoutedPi"
+# Provider keys the router may need (it calls models from more than one provider). Forwarded from
+# the host environment at run time; never passed with --ae, which Harbor records in config.json.
+FORWARD_KEYS = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY")
 
 
 def _harbor_version() -> str:
@@ -97,5 +101,6 @@ class RoutedPi(Pi):
             "PI_ROUTER_HARBOR_VERSION": _harbor_version(),
             "PI_ROUTER_ADAPTER": ADAPTER,
         }
+        router_env.update({k: os.environ[k] for k in FORWARD_KEYS if os.environ.get(k)})
         with environment.scoped_exec_env(router_env):
             await super().run(instruction, environment, context)

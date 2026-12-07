@@ -10,7 +10,7 @@ version: "1.0.0"
 models:
   strong:
     model: anthropic/claude-opus-5-5
-    effort: high
+    effort: medium   # Pi's default effort, so Best's strong tier matches configuration A
   mid:
     model: openai/gpt-6.2-sol
     effort: medium

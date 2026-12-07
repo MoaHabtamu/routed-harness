@@ -5,14 +5,17 @@ models:
     model: mock/strong
     effort: high
     cache_ttl_seconds: 300
+    price: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }
   mid:
     model: mock/mid
     effort: medium
     cache_ttl_seconds: 300
+    price: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 }
   cheap:
     model: mock/cheap
     effort: medium
     cache_ttl_seconds: 300
+    price: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }
 pinned: strong
 start_tier: mid
 budget:
