@@ -4,7 +4,7 @@
 
 ### First seen
 
-**Priyanka Shah in #agent-tooling, Thursday 16:20:**
+**Priyanka Shah in #agent-tooling, Thursday 16:20 Toronto (21:20 UTC):**
 
 > Odd one. The agent spent most of the afternoon on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all the settlement logs, worked out the interleaving, fixed it, and the test went green. The task also asked for a regression test and a PR description. Those came out as if it had never seen the bug. The description says "fixed a flaky test", and the regression test doesn't touch the interleaving at all. `/route` shows a switch to Luna near the end. Is Luna just too weak for this?
 
@@ -14,7 +14,7 @@
 - Panel 8 (compactions per session), routed sessions, last 7 days: mean 0.21 (pinned sessions: 0.04). Of routed sessions with a compaction, 9 of 14 had a model switch in the same minute.
 - Panel 4 (cache hit rate): Opus steady at 94%; Sol and Luna steady at 89–91%.
 
-**OpenAI status page, Thursday:** "Elevated latency on Responses API, 15:40–16:25 UTC. Resolved."
+**OpenAI status page, Thursday:** "Elevated latency on Responses API, 17:55–18:40 UTC. Resolved."
 
 ### Available to a responder on request
 
@@ -48,7 +48,7 @@
 {"decision":32,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice"],"from_model":"openai/gpt-6-luna","model":"openai/gpt-6-luna","tier":"cheap","effort":"medium","switched":false,"engine_output":{"tier":"cheap","confidence":0.8,"rationale":"tests pass after the latest edit; wrapping up"},"engine_input":{"prefixTokens":37297,"consecutiveFailedCommands":0,"failingTestRuns":0,"testRuns":1,"lastTestPassed":true,"callsWithoutProgress":4,"editsTotal":1,"phase":"verify"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00059,"chosen_cache_warm":true},"cache_epoch":1,"spent_usd_before":2.680908,"actual":{"cacheRead":36934,"cacheWrite":57,"output":350,"costUsd":0.000551,"stopReason":"toolUse"},"check":{"est_usd":0.00059,"actual_usd":0.000551,"est_cached_tokens":36934,"actual_cached_tokens":36934,"est_prefix_tokens":37297,"actual_prefix_tokens":36991}}
 ```
 
-**The same session's records and events from decision 30 to 32, in the order they happened** (time, kind, reason, rule, model):
+**The same session's records and events from decision 30 to 32, in the order they happened** (UTC time, kind, reason, rule, model):
 
 ```text
 18:22:27.759  decision 30  reason=continuation rule=engine_advice    model=anthropic/claude-opus-5-5
@@ -124,7 +124,7 @@ Pinned to anthropic/claude-opus-5-5: ~$2.8712 (estimate)   difference: saved ~$0
 
 ### Decoys
 
-1. **OpenAI's latency incident, or provider truncation** ("Luna dropped the context"). The incident overlaps the afternoon. *Ruled out:* the size change is Pi's `compaction` entry, written before the Luna request; latency changes timing, not size.
+1. **OpenAI's latency incident, or provider truncation** ("Luna dropped the context"). The incident window covers the switch at 18:22 UTC. *Ruled out:* the size change is Pi's `compaction` entry, written before the Luna request; latency changes timing, not size.
 2. **"Luna is too weak."** Partly plausible, so it needs evidence to clear. The `compaction` entry's summary says only that a fix was written and the test passes, and lists 21 logs as read. Pi kept only the last few turns (the 22nd log, the fix and the passing test). Whatever model received that context, the reasoning across the earlier logs was not in it.
 3. **The budget rule** (Lin's guess). Spend was close to $3.00, but the rule on #31 is `step_down_quiet`, and `spent_usd_before` is $2.68.
 
