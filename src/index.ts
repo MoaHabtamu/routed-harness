@@ -294,6 +294,8 @@ export default function routedHarness(pi: ExtensionAPI) {
 			routing_off: routingOff,
 			model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : null,
 			pi_version: env("PI_ROUTER_PI_VERSION") ?? null,
+			harbor_version: env("PI_ROUTER_HARBOR_VERSION") ?? null,
+			adapter: env("PI_ROUTER_ADAPTER") ?? null,
 			cwd: ctx.cwd,
 		});
 		if (routingOff) await pinModel(ctx);
