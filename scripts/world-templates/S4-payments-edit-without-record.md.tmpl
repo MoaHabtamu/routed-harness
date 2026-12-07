@@ -147,4 +147,7 @@ There are no `edit` or `write` calls in the parent.
   - The parent's first command in the run creates the toy repository (`mkdir` and `printf` into `src/payments/…`), which is what makes it touch `src/payments/`. The public half shows it as the in-world `ls src/payments && cat …` of the same files, which marks the same paths (`src/payments` and both files).
   - The child's tool calls are scripted. The child loads one extension, the mock provider itself (`PI_ROUTER_CHILD_EXTENSIONS`), only so it has keyless models; it does not load the router.
   - The child-cost estimate assumes 3,000 tokens of overhead, while the mock pads every prompt with 24,000, which is why the sub-task check differs.
+- **Two plugin output quirks in decision 5, both real:**
+  - `check` compares the estimate with the child's *first* call only ($0.0639), while `actual.costUsd` and the `billed:` line cover all five child calls ($0.0884).
+  - The `/route` line says "never pays back" next to a cheaper switch estimate: a sub-task record has no payback value, and `/route` prints that phrase whenever it is missing (KNOWN_GAPS 27).
 - **Invented:** PR #4821, the audit query, the commit trailer, and the 412-test CI.

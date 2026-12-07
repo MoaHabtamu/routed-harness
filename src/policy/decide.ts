@@ -316,7 +316,6 @@ export function decide(input: DecideInput): Decision {
 		st.floor = st.floor ? maxTier(st.floor, sf.floor) : sf.floor;
 		st.floorPaths = [...new Set([...st.floorPaths, ...sf.paths])].slice(0, 20);
 	}
-	let floorRaised = false;
 	if (st.floor) {
 		st.floor = snapTier(p, st.floor);
 		if (tierRank(tier) < tierRank(st.floor)) {
@@ -324,7 +323,6 @@ export function decide(input: DecideInput): Decision {
 			rule = "sensitive_floor";
 			why += ` Sensitive path (${st.floorPaths.slice(0, 3).join(", ")}): never below ${st.floor}.`;
 			tier = st.floor;
-			floorRaised = true;
 		}
 	}
 
@@ -347,7 +345,10 @@ export function decide(input: DecideInput): Decision {
 		// A floor that only clamps a downgrade does not force it.
 		const meetsFloor = up && st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor);
 		// An effort-only step-up does not ask for a switch, so it forces nothing.
-		const forced = meetsFloor || (up && rule.startsWith("step_up_") && rule !== "step_up_effort") || rule === "budget_exceeded";
+		// A tier step-up forces its move up even when engine advice already proposed the same tier
+		// (the rule is then labelled engine_advice, but the step-up still asked for the switch).
+		const stepUpMove = up && !!st.stepUp && !st.stepUp.effortOnly && tierRank(tier) <= tierRank(st.stepUp.tier);
+		const forced = meetsFloor || stepUpMove || (up && rule.startsWith("step_up_") && rule !== "step_up_effort") || rule === "budget_exceeded";
 		const target = model(input, tier);
 		const econ = switchEconomics(currentModel, target, f.prefixTokens, f.avgOutputTokens, Math.max(200, f.newTokens), input.cache, input.now);
 		let veto: string | null = null;

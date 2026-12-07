@@ -180,6 +180,16 @@ test("switch cap does not keep a session below a floor the engine already matche
 	assert.notEqual(d.rule, "no_switch_cap");
 });
 
+test("a tier step-up passes hysteresis even when engine advice already proposed that tier", () => {
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "pytest -q tests/test_x.py" }, isError: true },
+		{ name: "bash", args: { command: "pytest -q tests/test_x.py" }, isError: true },
+	]);
+	const d = decide(input({ state: stateOn("mid", { callsSinceSwitch: 1, switches: 1 }), features: extractFeatures(msgs), advice: advice("strong", 0.9) }));
+	assert.equal(d.tier, "strong");
+	assert.notEqual(d.rule, "no_switch_hysteresis");
+});
+
 test("at the switch cap, a floor that only clamps a downgrade does not force it", () => {
 	const st = stateOn("strong", { switches: 6, floor: "mid" });
 	const d = decide(input({ state: st, advice: advice("cheap", 0.9) }));
