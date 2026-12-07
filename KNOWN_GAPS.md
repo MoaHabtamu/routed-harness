@@ -32,3 +32,7 @@ Everything here is known to be wrong, approximate or untested. Each item names w
 20. **Latency per call** is Pi's `durationMs`, which includes streaming time, so it grows with output length.
 21. **Prices are Pi 1.8.0's catalog prices**, not yet checked against the providers' current price sheets.
 22. **Not yet run against real providers.** Everything so far was tested against a scripted mock provider (unit, Pi integration and Harbor smoke tests).
+
+## Pi behaviour the router does not control
+
+23. **Pi's cache warming bypasses the router.** Pi 1.8.0 keeps prompt caches warm by default (`cacheWarming: "idle"`): it re-sends the latest request to the physical model that served it, during long tool runs and for up to 30 minutes when idle. These refreshes never reach `route()`. The plugin watches `cache_warming_decision`. On `warm` it marks that model's cache refreshed (it assumes the refresh succeeded) and writes a `cache_warm` record. The receipt shows the refresh count and Pi's cost *estimate*. `RESULTS.md` counts their reported cost from the session's `usage` entries. The router does not stop warming a model it is about to leave.

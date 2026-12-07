@@ -46,6 +46,9 @@ interface Runtime {
 	decisions: number;
 	switches: number;
 	lastReceipt: Receipt | null;
+	/** Pi's own cache refreshes, which bypass route(): count and Pi's estimated cost. */
+	warms: number;
+	warmCostEst: number;
 }
 
 function env(name: string): string | undefined {
@@ -100,6 +103,8 @@ export default function routedHarness(pi: ExtensionAPI) {
 				decisions: 0,
 				switches: 0,
 				lastReceipt: null,
+				warms: 0,
+				warmCostEst: 0,
 			};
 		}
 		return rt;
@@ -283,6 +288,28 @@ export default function routedHarness(pi: ExtensionAPI) {
 		event(r, "cache_reset", { reason: "tree_navigation", epoch: r.cache.currentEpoch });
 	});
 
+	// Pi keeps idle and in-run prompt caches warm by re-sending the last request straight to the
+	// physical model that served it. That bypasses route(), so record it here: the refreshed
+	// cache stays warm in the tracker, and the receipt shows the refreshes and Pi's cost estimate.
+	pi.on("cache_warming_decision", async (ev, ctx) => {
+		const r = runtime(ctx);
+		const last = r.rows.filter((x) => x.level === "call").at(-1);
+		if (!last) return;
+		const w = ev as unknown as { warmCost: number; missCost: number; continuationProbability: number; action: string };
+		event(r, "cache_warm", {
+			model: last.model,
+			action: w.action,
+			warm_cost_usd: w.warmCost,
+			miss_cost_usd: w.missCost,
+			continuation_probability: w.continuationProbability,
+		});
+		if (w.action === "warm") {
+			r.cache.recordCall(last.model, last.input + last.cacheRead + last.cacheWrite, Date.now());
+			r.warms++;
+			r.warmCostEst += w.warmCost;
+		}
+	});
+
 	pi.on("session_start", async (ev, ctx) => {
 		const r = runtime(ctx);
 		event(r, "session_start", {
@@ -311,7 +338,7 @@ export default function routedHarness(pi: ExtensionAPI) {
 		flushPending(r);
 		if (r.rows.length === 0) return;
 		const pl = pool(ctx);
-		const receipt = buildReceipt(r.rows, r.switches, pl[policy.pinned]!);
+		const receipt = buildReceipt(r.rows, r.switches, pl[policy.pinned]!, { count: r.warms, estCostUsd: r.warmCostEst });
 		r.lastReceipt = receipt;
 		event(r, "receipt", receipt as unknown as Record<string, unknown>);
 		pi.appendEntry("router-receipt", receipt);
@@ -360,7 +387,7 @@ export default function routedHarness(pi: ExtensionAPI) {
 			}
 			if (cmd === "receipt") {
 				const pl = pool(ctx);
-				const rec = r.rows.length ? buildReceipt(r.rows, r.switches, pl[policy.pinned]!) : null;
+				const rec = r.rows.length ? buildReceipt(r.rows, r.switches, pl[policy.pinned]!, { count: r.warms, estCostUsd: r.warmCostEst }) : null;
 				ctx.ui.notify(rec ? receiptText(rec) : "No calls yet.", "info");
 				return;
 			}

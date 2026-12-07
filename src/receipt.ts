@@ -35,6 +35,8 @@ export interface Receipt {
 	medianCallSec: number | null;
 	pinnedEstimate: { model: string; costUsd: number; label: string };
 	savingsVsPinnedUsd: number;
+	/** Pi's own cache refreshes (not routed, not in `costUsd`): count and Pi's estimated cost. */
+	cacheWarming: { count: number; estCostUsd: number };
 }
 
 export function median(xs: number[]): number | null {
@@ -44,7 +46,7 @@ export function median(xs: number[]): number | null {
 	return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-export function buildReceipt(rows: CallRow[], switches: number, pinned: PoolModel): Receipt {
+export function buildReceipt(rows: CallRow[], switches: number, pinned: PoolModel, warming = { count: 0, estCostUsd: 0 }): Receipt {
 	const models: Receipt["models"] = {};
 	const tokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
 	let cost = 0;
@@ -90,6 +92,7 @@ export function buildReceipt(rows: CallRow[], switches: number, pinned: PoolMode
 		medianCallSec: median(durations),
 		pinnedEstimate: { model: pinned.ref, costUsd: round(pinnedCost), label: "ESTIMATE: same tokens repriced on the pinned model; a pinned run would differ" },
 		savingsVsPinnedUsd: round(pinnedCost - cost),
+		cacheWarming: { count: warming.count, estCostUsd: round(warming.estCostUsd) },
 	};
 }
 
@@ -102,6 +105,7 @@ export function receiptText(r: Receipt): string {
 			.sort((a, b) => b[1].calls - a[1].calls)
 			.map(([m, v]) => `  ${m.padEnd(36)} ${String(v.calls).padStart(4)} calls  ${(v.share * 100).toFixed(0).padStart(3)}%  $${v.costUsd.toFixed(4)}`),
 		`Cost: $${r.costUsd.toFixed(4)}   cache hit rate: ${(r.cacheHitRate * 100).toFixed(1)}%   median call: ${r.medianCallSec === null ? "n/a" : `${r.medianCallSec.toFixed(1)}s`}`,
+		...(r.cacheWarming.count ? [`Pi cache refreshes: ${r.cacheWarming.count} (~$${r.cacheWarming.estCostUsd.toFixed(4)}, Pi's estimate, not in the cost above)`] : []),
 		`Pinned to ${r.pinnedEstimate.model}: ~$${r.pinnedEstimate.costUsd.toFixed(4)} (estimate)   difference: ${r.savingsVsPinnedUsd >= 0 ? "saved" : "cost"} ~$${Math.abs(r.savingsVsPinnedUsd).toFixed(4)} (estimate)`,
 		"────────────────────────────────────────────",
 	];

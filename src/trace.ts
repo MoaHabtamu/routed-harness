@@ -62,7 +62,7 @@ export interface DecisionRecord {
 
 export interface EventRecord {
 	schema: typeof TRACE_SCHEMA;
-	kind: "cache_reset" | "routing_toggle" | "receipt" | "session_start" | "note";
+	kind: "cache_reset" | "cache_warm" | "routing_toggle" | "receipt" | "session_start" | "note";
 	ts: string;
 	session: string;
 	task: string | null;

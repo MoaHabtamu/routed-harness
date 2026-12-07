@@ -93,7 +93,7 @@ def load_trial(d: Path) -> Trial | None:
                 t.calls.append({"model": model, "usage": u, "durationMs": m.get("durationMs"), "level": "call"})
             elif e.get("type") == "usage":
                 u = e.get("usage") or (e.get("record") or {}).get("usage") or {}
-                t.calls.append({"model": f'{e.get("provider")}/{e.get("model")}', "usage": u, "durationMs": None, "level": "subtask"})
+                t.calls.append({"model": f'{e.get("provider")}/{e.get("model")}', "usage": u, "durationMs": None, "level": e.get("kind") or "usage"})
     return t
 
 
