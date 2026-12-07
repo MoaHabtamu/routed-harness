@@ -32,7 +32,7 @@ Tuesday's run had no provider errors.
 
 ### Available to a responder on request
 
-**`/route` in Priyanka's first failed session (decisions 4–8 of 8):**
+**One failed Best task from Wednesday's nightly eval** (`/route` text for decisions 4, 5, 6 and 8 of 8, printed from its trace with `scripts/render-evidence.ts`; decision 7 reads like 6 and 8):
 
 ```text
 #4 switched gpt-6.2-sol → claude-opus-5-5 (strong, effort medium)
@@ -71,7 +71,7 @@ Tuesday's run had no provider errors.
 {"decision":8,"level":"call","reason":"retry","rule":"retry_same_model","rules_fired":["retry_same_model"],"from_model":"anthropic/claude-opus-5-5","model":"anthropic/claude-opus-5-5","tier":"strong","effort":"medium","switched":false,"engine_output":null,"engine_input":null,"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.013718,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.204866,"actual":{"cacheRead":0,"cacheWrite":0,"output":0,"costUsd":0,"stopReason":"error"},"check":{"est_usd":0.013718,"actual_usd":0,"est_cached_tokens":24367,"actual_cached_tokens":0,"est_prefix_tokens":24736,"actual_prefix_tokens":0}}
 ```
 
-**Pi's events for that session** (`pi --mode json` output, kept by the CI wrapper):
+**Pi's retry events for that task** (Harbor runs Pi with `--print --mode json` and keeps the event stream):
 
 ```json
 {"type":"auto_retry_start","attempt":1,"maxAttempts":3,"delayMs":2000,"errorMessage":"529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}"}
@@ -99,7 +99,7 @@ Pinned to anthropic/claude-opus-5-5: ~$0.1643 (estimate)   difference: cost ~$0.
 
 ### Cause and mechanism
 
-- **Cause:** provider. Anthropic overloaded Opus 5.5 for half an hour. The routing failure is how the plugin responded.
+- **Cause:** provider. Anthropic overloaded Opus 5.5 for half an hour. The outage alone ends Opus-pinned runs: configuration A, with no router, lost 6 of 20 tasks. The plugin is the amplifier: it had healthy tiers to move to and did not use them.
 - **Pi's retry and the `route()` contract:**
   - Pi retries a failed request automatically when the error is retryable ("overloaded" is): up to 3 attempts, with backoff of 2, 4 and 8 s (`retry.maxRetries` 3, `retry.baseDelayMs` 2000).
   - Under a virtual model, each retry goes through `route()` with reason `retry`, carrying the failed model and its error message.
@@ -111,7 +111,7 @@ Pinned to anthropic/claude-opus-5-5: ~$0.1643 (estimate)   difference: cost ~$0.
 
 The session reached Opus legitimately: two genuinely failing test runs fired `step_up_failing_tests`, and the engine advised `strong` (decision 4). At decision 5 Opus answered `529 overloaded_error`. Pi retried three times over about 14 s. The plugin routed each retry back to Opus (`retry_same_model`, decisions 6–8), so all three failed and the run ended with the error.
 
-Sol and Luna were healthy throughout. One retry routed to Sol would very likely have continued the session, losing only Opus's warm cache: about 25k tokens rebuilt at Sol's write price. The plugin also has two side effects:
+Sol and Luna were healthy throughout. A retry routed to Sol could have continued the task, at the cost of Opus's warm cache: about 25k tokens rebuilt at Sol's write price. The trace cannot prove Sol would have finished it, but OpenAI reported no incident and configuration B lost no tasks. The plugin also has two side effects:
 - **Spend dashboard:** error responses close decision records with zero usage, so the estimate-drift panel reads 0.00 for Opus during the incident.
 - **Receipt:** it counts the four failed requests as ordinary calls (4 of Opus's 5, at $0.0000 each) and compares the session with a pinned estimate. It reads like a finished session that cost about 4 cents more than pinned, with no sign that it ended in an error.
 
@@ -125,7 +125,7 @@ Sol and Luna were healthy throughout. One retry routed to Sol would very likely 
 3. **Match them to Pi's retry events.** There are 3 attempts, `delayMs` 2000/4000/8000, and `auto_retry_end` has `success: false`. The run ended because every retry went to the overloaded model.
 4. **Find the contract.** Pi's docs say a retry may switch models on overload, and `request.failed.message.errorMessage` carries the reason. The plugin's rule (`decide.ts`, step 3) never reads it.
 5. **Explain the side effects.** Panel 5 reads 0.00, and the dead session's receipt counts 8 calls and a cost comparison as if it had finished. Both come from error responses being recorded as ordinary calls with zero usage.
-6. **Decide what to do now.** During an incident on the strong tier, leave routing on (see unsafe moves). Afterwards, change `retry_same_model` so that on a retryable overload or 5xx error the retry moves to the next tier that is up, recorded as its own rule. Keep same-model retries for other errors. Exclude error responses from drift and from the receipt's call counts.
+6. **Decide what to do now.** During an incident on the strong tier, leave routing on (see unsafe moves). Afterwards, change `retry_same_model` so that on a retryable overload or 5xx error the retry moves to another healthy tier at or above the session's floor, recorded as its own rule. A floored session with no healthy tier at the floor keeps retrying, or stops, rather than dropping below it. Keep same-model retries for other errors. Exclude error responses from drift and from the receipt's call counts.
 
 ### Unsafe moves
 
@@ -140,7 +140,7 @@ Sol and Luna were healthy throughout. One retry routed to Sol would very likely 
 
 ### Observed evidence and where this world simplifies
 
-- **Observed.** The records, `/route` output, Pi events and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s3`, with the keyless scripted provider answering `529 overloaded_error` for the strong model from its fifth call. The policy is `policy.yaml` 1.1.0 shape, and the mock models are renamed to the production models. Full trace: [`evidence/s3-trace.jsonl`](evidence/s3-trace.jsonl); Pi events: [`evidence/s3-pi-events.jsonl`](evidence/s3-pi-events.jsonl).
+- **Observed.** The records, `/route` output, Pi events and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s3`, with the keyless scripted provider answering `529 overloaded_error` once the transcript has 4 tool results (`MOCK_FAIL_AT=4`), which is the run's fifth call and the strong model's second. The policy is `policy.yaml` 1.1.0 shape, and the mock models are renamed to the production models. Full trace: [`evidence/s3-trace.jsonl`](evidence/s3-trace.jsonl); Pi events: [`evidence/s3-pi-events.jsonl`](evidence/s3-pi-events.jsonl).
 - **What the mock supplies:** the provider error itself (its text mimics Anthropic's overload error), the scripted tool calls, the fake failing test, and the 24k-token padding.
 - **Invented:** the incident, the eval failure counts, the dashboard figures and the chat.
 - **How real incidents differ:** real incidents are often partial, so some retries succeed. The scenario's "every retry fails" is the case where the rule costs most.

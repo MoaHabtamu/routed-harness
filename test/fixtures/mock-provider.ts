@@ -142,7 +142,7 @@ SCRIPTS.floorchild = [
 		tool: "bash",
 		args: {
 			command:
-				"mkdir -p src/payments src/utils src/reports && printf 'def round_half_even(x, places=2, mode=None):\\n    return round(x, places)\\n' > src/utils/rounding.py && printf 'from utils.rounding import round_half_even\\n\\ndef total(x):\\n    return round_half_even(x, 2)\\n' > src/reports/summary.py && printf 'from utils.rounding import round_half_even\\n\\ndef convert(x, rate):\\n    return round_half_even(x * rate, 2)\\n' > src/payments/fx.py && printf 'from utils.rounding import round_half_even\\nHALF_UP = \"half_up\"\\n\\ndef refund(amount):\\n    return round_half_even(amount, places=2, mode=HALF_UP)\\n' > src/payments/refunds.py",
+				"mkdir -p src/payments src/utils src/reports && printf 'from decimal import Decimal, ROUND_HALF_EVEN\\n\\ndef round_half_even(x, places=2, mode=ROUND_HALF_EVEN):\\n    return float(Decimal(str(x)).quantize(Decimal(1).scaleb(-places), rounding=mode))\\n' > src/utils/rounding.py && printf 'from utils.rounding import round_half_even\\n\\ndef total(x):\\n    return round_half_even(x, 2)\\n' > src/reports/summary.py && printf 'from utils.rounding import round_half_even\\n\\ndef convert(x, rate):\\n    return round_half_even(x * rate, 2)\\n' > src/payments/fx.py && printf 'from decimal import ROUND_HALF_UP as HALF_UP\\nfrom utils.rounding import round_half_even\\n\\ndef refund(amount):\\n    return round_half_even(amount, places=2, mode=HALF_UP)\\n' > src/payments/refunds.py",
 		},
 	},
 	{ tool: "read", args: { path: "src/payments/fx.py" } },

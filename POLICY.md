@@ -75,7 +75,9 @@ Each decision writes one line to the decision record: the engine's inputs and su
 Edit `policy/policy.yaml`, bump `version`, update this page, and check the change against past runs before merging:
 
 ```
-node --experimental-strip-types scripts/replay.ts policy/policy.yaml traces/
+node --experimental-strip-types scripts/replay.ts <candidate policy> traces/
 ```
+
+Replay runs offline, without Pi's catalog, so the candidate policy file must give each model's `price:` (a copy of `policy.yaml` with the catalog prices above filled in).
 
 The router refuses to start if the file has an unknown rule or is missing one, so the file and the code cannot drift apart silently.

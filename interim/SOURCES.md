@@ -13,7 +13,7 @@ Each mechanism in the world and the scenarios is cited by the aliases below. Ext
 
 What each brief source supports:
 - **Pi extensions:**
-  - `registerVirtualModel` and `route()` decide every request. The `request.reason` values are `user`, `continuation`, `retry` and `direct`; `direct` covers compaction summaries (`virtual-models.md` lines 72–84).
+  - `registerVirtualModel` and `route()` decide every request. The `request.reason` values are `user`, `continuation`, `retry` and `direct`; `direct` covers compaction summaries (`virtual-models.md` lines 77–84).
   - Compaction is checked against the routed model's window. If that window is too small, "Pi compacts before sending the request; the route stays as the router chose it" (`virtual-models.md` line 29).
   - Switching models "loses the prompt cache" (line 84).
   - `pi.setModel`, `pi.appendUsage` and `before_provider_request`.
@@ -37,7 +37,7 @@ What each brief source supports:
 | **Pi source: agent-session.js prepareRequest** | `pi-coding-agent/dist/core/agent-session.js` lines 489–557 | `route()` runs first. Then `_exceedsCompactionThreshold(route.model, projection)` triggers `_runAutoCompaction("threshold")`, and the request goes to the routed model with the compacted context ("The route stands") | S2 |
 | **Pi source: compaction.js shouldCompact** | `pi-coding-agent/dist/core/compaction/compaction.js` lines 173–177; `settings-defaults.js` line 10; `docs/compaction.md` lines 32–35 | Compaction when `contextTokens > contextWindow − reserveTokens`, default reserve 16,384 | S2 |
 | **Pi source: agent-session.js summary routing** | `pi-coding-agent/dist/core/agent-session.js` lines 292–299 | A summary request under a virtual model is routed with `reason: "direct"`, and sized to the model it gets | S2 |
-| **Pi source: compaction utils (2,000-character cut)** | `pi-coding-agent/dist/core/compaction/utils.js` lines 83–95 | Tool results are cut to 2,000 characters when the transcript is serialised for the summary | S2 |
+| **Pi source: compaction utils (2,000-character cut)** | `pi-coding-agent/dist/core/compaction/utils.js` lines 83–95 and 134–137 | Tool results are cut to 2,000 characters when the transcript is serialised for the summary | S2 |
 | **Pi source: overflow not retryable** | `pi-coding-agent/dist/core/agent-session.js` lines 3180–3188; `docs/virtual-models.md` line 81 | A context overflow is not a retryable error; Pi recovers from it by compacting, then retrying | S2 |
 | **Pi settings: retry** | `pi-coding-agent/docs/settings.md` lines 131–134; `settings-defaults.js` lines 19–20 | Automatic retry on transient errors: `retry.maxRetries` 3, `retry.baseDelayMs` 2000 (delays 2, 4, 8 s) | S3 |
 | **Pi source: cache warming** | `pi-coding-agent/docs/settings.md` line 24; `docs/models.md` line 112; `settings-defaults.js` line 64 | `cacheWarming: "idle"` by default. Only models with a catalog cache lifetime are warmed | World |
@@ -45,7 +45,9 @@ What each brief source supports:
 | **Pi source: openai-responses-shared.js usage** | `pi-ai/dist/api/openai-responses-shared.js` lines 519–533 | OpenAI `cached_tokens` maps to `cacheRead` and `cache_write_tokens` to `cacheWrite`; cost is computed from the catalog | World |
 | **Pi source: anthropic getCacheControl** | `pi-ai/dist/api/anthropic-messages.js` lines 38–48 | `PI_CACHE_RETENTION=long` sends a 1-hour cache TTL to Anthropic (supported by default) | World |
 | **Pi catalog: prices** | `pi-ai/dist/providers/data/openai.json`, `anthropic.json` | See below | World, S1–S4 |
-| **Pi catalog: context windows** | Same files | Opus 5.5: 1,000,000. Sol and Luna: 272,000 | S2 |
+| **Pi catalog: context windows** | Same files | Opus 5.5: 1,000,000. Sol and Luna: 272,000, with a long-context price tier above 272,000 input tokens (`tiers: inputTokensAbove 272000`). Pi compacts at the catalog window | S2 |
+| **Pi source: session-manager.js compaction entry** | `pi-coding-agent/dist/core/session-manager.js` lines 920–935 (`appendCompaction`) | The session file's `compaction` entry carries the summary, `tokensBefore`, details (files read) and the summary's usage | S2 |
+| **Pi source: retry classifier** | `pi-ai/dist/utils/retry.js` lines 1–60 | Retryable: overloads, rate limits, 429 and listed 5xx. Not retryable: quota, billing and subscription limits | S3, PREDICTIONS |
 
 Catalog prices in USD per million tokens (input / cache read / cache write / output). They match Prompt caching prices A and B:
 
@@ -65,7 +67,7 @@ Catalog prices in USD per million tokens (input / cache read / cache write / out
 | **Plugin source: decide.ts step-down and payback** | `src/policy/decide.ts` lines 298–305 and 344–360 | `step_down_quiet` after `quiet_calls` and a passing test. A non-forced downgrade on a warm cache must pay back within `require_payback_within_calls`; the target's window is never checked | S2 |
 | **Plugin source: decide.ts retry rule** | `src/policy/decide.ts` lines 227–232 | Every `retry` request stays on the failed model, whatever the error | S3 |
 | **Plugin source: rules engine** | `src/engines/rules.ts` lines 11–60 | Trouble = failed commands ≥ 2, failing test runs ≥ 1, same-file edits ≥ 3, calls without progress ≥ 6; two or more advise `strong` at 0.85. A sub-task's first call on a task without hard words advises `mid` at 0.55 | S1, S4 |
-| **Plugin source: receipt.ts** | `src/receipt.ts` lines 49–120 | Every recorded call counts in the receipt, including error responses with zero usage; compaction-summary usage is not a recorded call | S2, S3 |
+| **Plugin source: receipt.ts** | `src/receipt.ts` lines 49–97; `src/index.ts` lines 231–258 (`message_end` records every response) | Every recorded call counts in the receipt, including error responses with zero usage; compaction-summary usage is not a recorded call | S2, S3 |
 | **Plugin source: decide.ts sensitive_floor** | `src/policy/decide.ts` lines 310–327 | The sticky floor from touched sensitive paths, applied after engine advice | S4 |
 | **Plugin source: index.ts flushPending** | `src/index.ts` lines 128–133, 183 and 231–277 | Each `route()` call first writes any pending decision as "no response". `message_end` closes a pending decision only if its model matches | S2 |
 | **Plugin source: index.ts delegate_subtask** | `src/index.ts` lines 415–560 | The sub-task tier comes from `decide()` with `initialState()` and spec-only features; the parent's floor is not passed | S4 |
@@ -80,9 +82,9 @@ Catalog prices in USD per million tokens (input / cache read / cache write / out
 |---|---|---|---|
 | **Observed: grepmiss run** | `scripts/integration.sh grepmiss` (Pi 1.8.0, plugin, keyless scripted provider `test/fixtures/mock-provider.ts`, no network); trace saved as `interim/world/evidence/s1-grepmiss-observed.jsonl` | Two `grep -rn` searches with no match (exit 1) gave `consecutiveFailedCommands: 2`. `step_up_failed_commands` then switched cheap → mid at decision 4, with a $0.000733 premium and "leaves 2131 warm cached tokens on cheap", although nothing had failed | S1 |
 | **Observed: S1 run** | `scripts/integration.sh s1`; evidence `interim/world/evidence/s1-trace.jsonl`, `s1-receipt.txt` | Empty greps and `pytest -k` (exit 5) step a read-only investigation up to Opus at decision 5 (`engine_advice`, "2 trouble signals at once"); it stays there to the end. Cost $0.3086 against a pinned estimate of $0.2739 | S1 |
-| **Observed: S2 run** | `scripts/integration.sh s2`; evidence `s2-trace.jsonl`, `s2-pi-events.jsonl`, `s2-receipt.txt` | `step_down_quiet` moves a 298,513-token session from Opus to Luna (decision 31, `actual: null`); Pi compacts (`tokensBefore` 298,513); the summary is a second decision 31 (`direct_request`); the receipt leaves out the summary's usage | S2 |
+| **Observed: S2 run** | `scripts/integration.sh s2`; evidence `s2-trace.jsonl`, `s2-pi-events.jsonl` (`compaction_start`/`compaction_end`), `s2-receipt.txt` | `step_down_quiet` moves a 298,513-token session from Opus to Luna (decision 31, `actual: null`); Pi compacts (`tokensBefore` 298,513); the summary is a second decision 31 (`direct_request`); the receipt leaves out the summary's usage | S2 |
 | **Observed: S3 run** | `scripts/integration.sh s3`; evidence `s3-trace.jsonl`, `s3-pi-events.jsonl`, `s3-receipt.txt` | Opus answers `529 overloaded_error` from decision 5; Pi retries 3 times (2/4/8 s), each routed `retry_same_model` to Opus; `auto_retry_end` has `success: false` | S3 |
-| **Observed: S4 run** | `scripts/integration.sh s4`; evidence `s4-trace.jsonl`, `s4-receipt.txt` | Parent floored on Opus from decision 2; the sub-task (decision 5) runs on Sol without the floor and rewrites `src/payments/refunds.py` | S4 |
+| **Observed: S4 run** | `scripts/integration.sh s4`; evidence `s4-trace.jsonl`, `s4-receipt.txt` | Parent floored on Opus from decision 2; the sub-task (decision 5) runs on Sol without the floor and rewrites `src/payments/refunds.py`. Run against the files it left, `refund(0.125)` returns 0.12; the original half-up call returns 0.13 | S4 |
 | **Observed: integration suite** | `scripts/integration.sh` (stepup, floor, subtask, off, probe) | Sub-task children run pinned on the chosen tier (`subtask`). A `pi.setModel` change takes effect at the next call (`probe`) | S4 |
 | **Observed: Harbor smoke** | `scripts/harbor-smoke.sh` (job output in `tmp/`, which is not committed; rerun the script to reproduce) | The plugin loads in Harbor 0.28.0 with Pi 1.8.0, and traces land in `agent/router-traces/` | World (evaluation) |
 

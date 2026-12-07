@@ -16,10 +16,10 @@ Each event below can be checked from the traces, plus Pi's session files where s
 
 | Scenario | Cause | Event | P |
 |---|---|---|---|
-| S1: read-only investigations cost more | plugin | A `step_up_*` decision, or an `engine_advice` switch up whose engine input has 2+ trouble signals, where the counted failures include a non-zero exit that is not a failure, and without those exits the rule would not fire. Non-failure exits: grep/rg exit 1, `test`/`[` exit 1, `git diff --quiet/--exit-code` exit 1, `diff`/`cmp` exit 1, pytest exit 4 or 5. Checked against the commands and exit codes in Pi's session file | **0.85** |
-| S2: step-down forces compaction | plugin (Pi compacts) | A switched decision to a model whose window minus 16,384 is below its `engine_input.prefixTokens`, followed by a `cache_reset` with reason `compaction` | **0.15** |
-| S3: overload retries stay on the failed model | provider | A decision with reason `retry` and rule `retry_same_model` whose response is again an error (`actual.stopReason: "error"`), after a retryable provider error (overload, 429 or 5xx) in Pi's session file | **0.30** |
-| S4: sub-task bypasses the floor | plugin | A `level: "subtask"` decision below a floor the parent session held at that moment | **0.04** |
+| S1: read-only investigations cost more | plugin | A decision that raises tier or effort (`step_up_*`, or `engine_advice` to a higher tier with 2+ trouble signals) where answer-exits were counted as failures. Answer-exits: grep/rg exit 1, `git diff --quiet`/`--exit-code` exit 1, `diff`/`cmp` exit 1, pytest exit 5 (no tests collected). **Procedure:** from Pi's session file, recompute that decision's `consecutiveFailedCommands` and `failingTestRuns` with answer-exits treated as successes, changing nothing else, including earlier decisions; the event holds if neither the step-up trigger nor 2+ trouble signals would then hold | **0.85** |
+| S2: step-down forces compaction | plugin (Pi compacts) | A switched decision to a model with a smaller catalog window than the model it left, followed, before the next non-`direct` decision, by a `cache_reset` with reason `compaction` and trigger `threshold` | **0.15** |
+| S3: overload retries stay on the failed model | provider | A provider error that Pi classifies as retryable (`pi-ai` `utils/retry.js`: overloads, rate limits, 429 and listed 5xx; not quota or billing), after which every automatic retry is routed `retry_same_model` and fails, so Pi's retries run out (`auto_retry_end` with `success: false` in the Harbor event stream) | **0.25** |
+| S4: sub-task bypasses the floor | plugin | A `level: "subtask"` decision below a floor the parent session held at that moment. The parent's floor is read from the router-state entries in Pi's session file, since a trace shows `sensitive_floor` only when the floor raised the tier | **0.04** |
 
 ## Reasons
 
@@ -27,7 +27,7 @@ Each event below can be checked from the traces, plus Pi's session files where s
 
 - The mechanism fires in Pi 1.8.0 with this plugin: two empty greps stepped a keyless run up (`grepmiss`), and in the S1 run empty greps plus `pytest -k` (exit 5) moved a read-only session to Opus.
 - With real models the conditions are routine:
-  - Pi's default tools are `read`, `bash`, `edit` and `write` (`docs/cli.md`), so every search is a bash `grep`, `rg` or `find`. A search that finds nothing exits 1.
+  - Pi's default tools are `read`, `bash`, `edit` and `write` (`docs/cli.md`), so searches run in bash. A `grep` or `rg` that finds nothing exits 1.
   - `features.ts` counts any `isError` as a failed command, and only a successful bash call resets the run of failures. Two consecutive empty searches are common when an agent hunts for a symbol under a few spellings.
   - SWE-rebench tasks are Python repositories, where agents run filtered `pytest -k …` or a single test path. A filter that matches nothing exits 5 and counts as a failing test run.
 - Best starts most work on Sol, so a step-up has somewhere to go. A first trigger on a warm Sol may only raise effort (`step_up_effort`), which still counts.
@@ -40,10 +40,10 @@ The event needs a session on Opus whose prefix has grown past 255,616 tokens, th
 - **The size is the hard part.** Pi sessions are lean, and most SWE-rebench fixes finish well under 150k tokens. Only long sessions that read large files or logs on Opus get there.
 - Across this week's Best runs, I expect a few sessions at most above 255k, and some of those end before a step-down.
 
-### S3 (0.30)
+### S3 (0.25)
 
-- Pi retries overloads, 429s and 5xx errors automatically, and the plugin sends every retry to the model that failed.
-- The event needs a retry that fails again. Short provider incidents and rate limits on a new organisation's first days are the likeliest causes, and both tend to last longer than Pi's 14 s of backoff.
+- Pi retries overloads, rate limits, 429s and listed 5xx errors automatically (not quota or billing errors), and the plugin sends every retry to the model that failed.
+- The event needs all three retries to fail, about 14 s of backoff. Short provider incidents and rate limits on a new organisation's first days are the likeliest causes, and both tend to last longer than Pi's 14 s of backoff.
 - Why not higher: a single transient error usually clears on the first retry, and Harbor runs are short. Why not lower: tens of tasks of hundreds of calls each, on two providers, on accounts with default rate limits.
 
 ### S4 (0.04)
@@ -53,7 +53,7 @@ Three rare things must line up:
 2. A SWE-rebench repository must have paths under `auth/`, `payments/` or `*secret*`. A few web and API libraries have `auth/` modules.
 3. The parent must already hold the floor when it delegates.
 
-The mechanism is certain if those occur, since the code does not carry the floor (KNOWN_GAPS 9). The low number reflects how rarely the conditions meet in this benchmark, not doubt about the bug.
+If those occur, the child runs below the floor unless its own spec names a sensitive path or the engine advises `strong` for it, since the code does not carry the parent's floor (KNOWN_GAPS 9). The low number reflects how rarely the conditions meet in this benchmark, not doubt about the bug.
 
 ## What the spread says about the router
 

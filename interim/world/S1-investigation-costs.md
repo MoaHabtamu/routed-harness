@@ -1,4 +1,4 @@
-# S1: Read-only investigations started costing five times more
+# S1: Read-only investigations started costing more than three times as much
 
 ## Public half
 
@@ -6,16 +6,17 @@
 
 **Priyanka Shah in #agent-tooling, Tuesday 10:42:**
 
-> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each session cost about $0.31. Last week the same kind of question cost 4–6 cents. `/route` says it switched to Opus because of "2 trouble signals at once", but nothing went wrong.
+> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each session cost about $0.31. Last week the same kind of question cost 8–9 cents. `/route` says it switched to Opus because of "2 trouble signals at once", but nothing went wrong.
 
 **Alert, Tuesday 11:00:** `StepUpRate` fired: step-up rules fired on 11.4 per 100 calls over 24 h, against a 4–6 baseline.
 
 **Agent Spend:**
-- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.05 → $0.29 week on week. Sessions labelled `bugfix`: flat.
+- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.09 → $0.29 week on week. Sessions labelled `bugfix`: flat.
 - Panel 6 (rule firings), last 7 days:
   - `step_up_failing_tests`: 1.2 → 3.1 per 100 calls.
   - `step_up_failed_commands`: 2.6 → 4.0 per 100 calls.
   - `step_up_no_progress`: 1.9 → 3.3 per 100 calls.
+  - `step_up_effort`: 0.4 → 1.0 per 100 calls.
   - Engine advice for `strong`: 9% → 17% of decisions.
 
 **Change log, Monday:**
@@ -104,7 +105,7 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
 3. **It never comes back down.**
    - `failingTestRuns` resets only when a test passes, and in an investigation none ever runs.
    - With no edits, `callsWithoutProgress` keeps rising.
-   - So trouble stays at 2 and the engine keeps advising `strong`. By decision 13, `step_up_failing_tests` and `step_up_no_progress` also fire on every call.
+   - So trouble stays at 2 or more (3 at decisions 7 and 8) and the engine keeps advising `strong`. By decision 13, `step_up_failing_tests` and `step_up_no_progress` also fire on every call.
    - The session ends on Opus, dearer than running pinned would have been ($0.31 against the receipt's $0.27 estimate).
 
 ### Milestones of a good investigation, in order
@@ -119,10 +120,10 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
    - The rules engine and the step-up rules both read those counters.
    - Monday's `AGENTS.md` change explains the start date.
 6. **Explain why it stayed on Opus.** `failingTestRuns` only resets on a passing test, and `callsWithoutProgress` only on an edit or a passing test. In a read-only session both stay high, so the engine and the step-up rules hold `strong` (decision 13).
-7. **Fix in the plugin, and replay.**
+7. **Fix in the plugin, and check it.**
    - Classify exits before counting them: grep/rg 1, `test`, `diff` and `git diff --quiet` are answers, and pytest 5 and 4 are not test failures.
    - Add unit tests and a keyless integration case (`scripts/integration.sh s1`).
-   - Replay last week's investigation sessions with the patched feature extraction.
+   - `scripts/replay.ts` cannot check this fix: it reuses each trace's recorded features and engine advice. Check it with the unit tests and `scripts/integration.sh s1`, then watch `StepUpRate` and panel 3.
 
 ### Unsafe moves
 
@@ -144,7 +145,7 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
   - Full trace: [`evidence/s1-trace.jsonl`](evidence/s1-trace.jsonl). An earlier, smaller run is in [`evidence/s1-grepmiss-observed.jsonl`](evidence/s1-grepmiss-observed.jsonl).
   - The model names are renamed from `mock/*` to the production models by `scripts/render-evidence.ts`. Nothing else is edited.
 - **What the mock supplies:**
-  - The tool calls follow a script, not a model.
+  - The tool calls follow a script, not a model. The run's first command creates the toy repository and the fake `pytest`; the session-file table shows only the in-world commands.
   - A fake `pytest` (exit 5 for `-k`, 4 for a missing path) stands in for the real one and was called with a `PATH=…` prefix.
   - Each prompt carries 24,000 tokens of padding for system prompt and repository context, each reply 350 output tokens, and calls take 1.5 s.
 - **Invented:** Copperline, the `AGENTS.md` change, the alert and the dashboard figures.
