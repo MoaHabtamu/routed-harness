@@ -39,7 +39,7 @@ Prices are from the model catalog in Pi 1.8.0. They matched the providers' promp
    - **Failed commands** (`step_up_failed_commands`): **2** failed shell commands in a row → **one tier up**.
    - **Going in circles** (`step_up_same_file_edits`): the same file edited **4** times → **one tier up**.
    - **No progress** (`step_up_no_progress`): **8** calls in a row without a successful edit or a passing test → **one tier up**.
-   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. A new kind of trouble during that step-up raises again, this time switching model; the same trouble continuing only keeps the effort step-up active.
+   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. If trouble is still there on the next call, even the same signal, it switches model, subject to the later rules (budget, switch cap). Once on the stepped-up tier, continuing trouble keeps that tier, and a new kind of trouble raises again.
 
 6. **Step down again** (`step_down_quiet`). A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
 

@@ -8,7 +8,7 @@
 
 > Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each session cost about $0.31. Last week the same kind of question cost 8–9 cents. `/route` says it switched to Opus because of "2 trouble signals at once", but nothing went wrong.
 
-**Alert, Tuesday 11:00:** `StepUpRate` fired: 11.4 step-up rule firings per 100 calls over 24 h (one call can fire several), against a 5–6 baseline.
+**Alert, Tuesday 11:00:** `StepUpRate` fired: 10.4 step-up rule firings per 100 calls over 24 h (one call can fire several), against a 5–6 baseline.
 
 **Agent Spend:**
 - Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.09 → $0.29 week on week. Sessions labelled `bugfix`: flat.
@@ -16,7 +16,6 @@
   - `step_up_failing_tests`: 1.2 → 3.1 per 100 calls.
   - `step_up_failed_commands`: 2.6 → 4.0 per 100 calls.
   - `step_up_no_progress`: 1.9 → 3.3 per 100 calls.
-  - `step_up_effort`: 0.2 → 1.0 per 100 calls.
   - Engine advice for `strong`: 9% → 17% of decisions.
 
 **Change log, Monday:**

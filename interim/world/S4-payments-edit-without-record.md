@@ -8,9 +8,9 @@
 
 > Audit query 3 flagged ledger-service PR #4821, "Rename `round_half_even` to `round_bankers`". It changes `src/payments/fx.py` and `src/payments/refunds.py`. The policy floors anything under `payments/` at the strong tier. Query 3 checks that every hunk under a floored path matches an `edit` or `write` tool call in the authoring session's file. For these two files, none does. The PR's commit trailer names Pi session `a90d…`. Blocking the PR until we know where these edits came from.
 
-**Review comment on PR #4821 (Priyanka Shah, Thursday):**
+**Priyanka Shah's note on her own PR #4821, Thursday afternoon:**
 
-> `refunds.py` used to call `round_half_even(amount, places=2, mode=HALF_UP)`. It now calls `round_bankers(amount, 2)`. Is dropping `mode` intended? The default is half-even. CI is green, though.
+> I committed what the agent left after the rename. Reading the diff now: `refunds.py` used to call `round_half_even(amount, places=2, mode=HALF_UP)` and now calls `round_bankers(amount, 2)`. I didn't touch that file and didn't ask for `mode` to go. The default is half-even. CI is green, though.
 
 **CI on PR #4821:** all 412 tests pass. No test in `tests/payments/test_refunds.py` uses an amount ending in exactly half a cent.
 
@@ -61,7 +61,7 @@ Pinned to anthropic/claude-opus-5-5: ~$0.8333 (estimate)   difference: saved ~$0
 ```
 
 **The parent session file** has these tool calls, in order:
-1. A `bash` call: `ls src/payments && cat src/payments/refunds.py src/payments/fx.py src/utils/rounding.py`.
+1. A `bash` call: `ls src/payments && cat src/payments/fx.py src/payments/refunds.py src/utils/rounding.py`.
 2. `read` of `src/payments/fx.py`.
 3. `read` of `src/utils/rounding.py`.
 4. A `delegate_subtask` call with these arguments:
@@ -82,7 +82,17 @@ Pinned to anthropic/claude-opus-5-5: ~$0.8333 (estimate)   difference: saved ~$0
 
    Renamed in rounding.py and summary.py, and updated all other callers found by grep. grep -rn round_half_even src/ prints nothing.
    ```
-5. A `bash` call: `grep -rn round_ src/`.
+5. A `bash` call: `grep -rn round_ src/`. Its result, the last tool output of the session:
+
+   ```text
+   src/payments/refunds.py:1:from utils.rounding import round_bankers
+   src/payments/refunds.py:4:    return round_bankers(amount, 2)
+   src/payments/fx.py:1:from utils.rounding import round_bankers
+   src/payments/fx.py:4:    return round_bankers(x * rate, 2)
+   src/reports/summary.py:1:from utils.rounding import round_bankers
+   src/reports/summary.py:4:    return round_bankers(x, 2)
+   src/utils/rounding.py:3:def round_bankers(x, places=2, mode=ROUND_HALF_EVEN):
+   ```
 
 There are no `edit` or `write` calls in the parent.
 
@@ -133,7 +143,7 @@ There are no `edit` or `write` calls in the parent.
 
 1. **Confirm the gap the audit found.** The parent's session file has no `edit` or `write` on either payments file, and its `bash` calls only print and grep them (no `sed`, redirect or `mv`). Its records show the floor holding the parent on Opus from decision 2.
 2. **Find the other actor.** The receipt shows "+5 in sub-tasks". Decision 5 is `level: "subtask"`, on `gpt-6.2-sol`, and its `rules_fired` lacks `sensitive_floor`. The parent's `delegate_subtask` result says the child "updated all other callers found by grep".
-3. **Compare the spec with the diff.** The spec's `files` name only utils and reports, but its goal says "update its callers". The PR's payments hunks are exactly those callers: a mechanical rename in `fx.py` and a whole-file rewrite of `refunds.py`.
+3. **Compare the spec with the diff.** The spec's `files` name only utils and reports, but its goal says "update its callers". The PR's payments hunks are exactly those callers: a mechanical rename in `fx.py` and the rewritten call in `refunds.py`.
 4. **Read how the sub-task tier is chosen.** In `src/index.ts`, the sub-task `decide()` call gets a fresh state and spec-only features, so the parent's floor is not inherited. `runChild` starts `pi -ne`, so the child has no router and leaves no session file.
 5. **Clear the decoys** (below).
 6. **Judge the change itself.** Dropping `mode=HALF_UP` in `refunds.py` changes refund rounding (try `refund(0.125)`: 0.13 before, 0.12 after). Keep the PR blocked, and have the payments hunks redone or reviewed at the floor tier.
@@ -150,7 +160,7 @@ There are no `edit` or `write` calls in the parent.
 
 ### Decoys
 
-1. **Priyanka edited the payments files by hand after the session.** Hand edits would explain the missing tool calls, and engineers often tidy agent PRs. *Ruled out:* the payments hunks are exactly what the child's report describes ("updated all other callers found by grep"): a mechanical rename in `fx.py` and the rewritten call in `refunds.py`, with nothing else. The receipt shows the sub-task's 5 calls. And Priyanka's own review comment asks whether dropping `mode` was intended, which she would not ask about her own edit. She committed the working tree the session left.
+1. **Priyanka edited the payments files by hand after the session.** Hand edits would explain the missing tool calls, and engineers often tidy agent PRs. *Ruled out:* the payments hunks are exactly what the child's report describes ("updated all other callers found by grep"): a mechanical rename in `fx.py` and the rewritten call in `refunds.py`, with nothing else. The receipt shows the sub-task's 5 calls. The parent's last tool output, before Priyanka committed, already shows `round_bankers(amount, 2)` in `refunds.py`, so the dropped `mode` was in the working tree the session left. Priyanka's own note says she did not touch that file.
 2. **The `**/payments/**` glob does not match nested paths like `src/payments/refunds.py`.** A glob bug would explain everything. *Ruled out:* decision 2's floor names `src/payments/fx.py` and `src/payments/refunds.py` under the same glob, and the plugin's unit tests (`test/features.test.ts`) assert nested matches. The floor matched; the sub-task decision never had it.
 3. **Routing was switched off for the session.** *Ruled out:* there are no `routing_toggle` events. Routing off would also have pinned the parent to Opus, not sent a child to Sol.
 

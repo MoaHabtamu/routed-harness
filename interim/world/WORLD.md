@@ -51,7 +51,7 @@ Tiers in policy 1.1.0:
 Step-up rules:
 - 2 failed commands in a row, 4 edits to one file, or 8 calls without progress: one tier up. On a warm model that accepts mid-conversation effort changes, the first trigger raises effort instead.
 - 2 failing test runs: straight to strong.
-- Triggers stack: a new kind of trigger during a step-up raises again, and a trigger that persists keeps the current step-up active.
+- After an effort-only step-up, trouble on the next call (even the same trigger) switches model. Once at the stepped-up tier, a persisting trigger keeps it, and a new kind of trigger raises again. Later rules (budget, switch cap) can still block a switch.
 
 Step-down rules:
 - A step-up expires after 4 quiet calls. If tests ran since the step-up, it also needs a passing test.
@@ -97,7 +97,7 @@ Provider status pages and Jonah's rate-limit dashboard are the first place to ch
   10. Sessions with routing off.
 - **Alerts** (to tooling on-call):
   - `RouterEstimateDrift`: p90 drift for one model above 1.5 for an hour.
-  - `StepUpRate`: more than 8 step-up rule firings per 100 calls over a day (one call can fire several).
+  - `StepUpRate`: more than 8 step-up rule firings per 100 calls over a day, counted from `rules_fired` (one call can fire several).
   - `TaskOverBudget`: more than 5 sessions a day reaching `budget_exceeded`.
 
 ## Runbook entries (tooling wiki)
