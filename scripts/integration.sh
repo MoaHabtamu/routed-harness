@@ -3,6 +3,7 @@
 # scripted mock provider (test/fixtures/mock-provider.ts).
 #
 #   scripts/integration.sh [stepup|floor|subtask|probe|off|grepmiss|all]
+#   scripts/integration.sh [s1|s2|s3|s4|scenarios]   interim scenarios, production-shaped policy and prices
 #
 # Outputs land in tmp/integration/<script>/ (traces/, pi.jsonl, stderr.txt).
 set -euo pipefail
@@ -17,7 +18,7 @@ run() {
   rm -rf "$dir"; mkdir -p "$dir/traces" "$dir/task"
   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp/home \
     -v "$ROOT:/plugin:ro" -v "$dir:/out" -w /out/task \
-    -e PI_ROUTER_POLICY=/plugin/test/fixtures/policy.mock.yaml \
+    -e PI_ROUTER_POLICY="/plugin/test/fixtures/${POLICY_FILE:-policy.mock.yaml}" \
     -e PI_ROUTER_TRACE_DIR=/out/traces \
     -e PI_ROUTER_TASK_ID="integration-$name" \
     -e MOCK_SCRIPT="$script" \
@@ -47,3 +48,16 @@ if [[ $what == probe || $what == all ]]; then
   run probe short "-e /plugin/test/fixtures/mock-provider.ts -e /plugin/test/fixtures/setmodel-probe.ts --model mock/strong -p --mode json --no-session 'Say two things'"
   grep PROBE "$OUT/probe/stderr.txt" || true
 fi
+
+# Interim scenarios: production-shaped policy (policy.yaml 1.1.0 with mock models) and catalog.
+scenario() {
+  local name="$1" script="$2" prompt="$3"; shift 3
+  EXTRA_ENV=(-e PI_ROUTER_ENGINE=rules -e MOCK_CATALOG=prod -e MOCK_BASE_TOKENS="${MOCK_BASE_TOKENS:-24000}" -e MOCK_OUTPUT_TOKENS="${MOCK_OUTPUT_TOKENS:-350}" -e MOCK_LATENCY_MS="${MOCK_LATENCY_MS:-1500}" "$@")
+  POLICY_FILE=policy.prodshape.yaml run "$name" "$script" "$ROUTER '$prompt'"
+  EXTRA_ENV=(-e PI_ROUTER_ENGINE="${PI_ROUTER_ENGINE:-rules}")
+}
+[[ $what == s1 || $what == scenarios ]] && scenario s1 harmless "Is LegacyParser still used anywhere?"
+[[ $what == s2 || $what == scenarios ]] && scenario s2 bigsession "Find why the settlement batcher double-settles and fix it"
+[[ $what == s3 || $what == scenarios ]] && scenario s3 overload "Fix the failing build" -e MOCK_FAIL_MODEL=strong -e MOCK_FAIL_AT=4
+[[ $what == s4 || $what == scenarios ]] && scenario s4 floorchild "Rename round_half_even to round_bankers" -e MOCK_CHILD_SCRIPT=floorchild -e PI_ROUTER_CHILD_EXTENSIONS=/plugin/test/fixtures/mock-provider.ts
+true

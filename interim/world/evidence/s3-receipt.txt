@@ -1,0 +1,8 @@
+── Router receipt ──────────────────────────
+Calls: 8   switches: 1
+Model mix:
+  anthropic/claude-opus-5-5               5 calls   63%  $0.1288
+  openai/gpt-6.2-sol                      3 calls   38%  $0.0760
+Cost: $0.2049   cache hit rate: 49.8%   median call: 1.5s
+Pinned to anthropic/claude-opus-5-5: ~$0.1643 (estimate)   difference: cost ~$0.0405 (estimate)
+────────────────────────────────────────────

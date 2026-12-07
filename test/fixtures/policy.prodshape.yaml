@@ -1,0 +1,100 @@
+# policy/policy.yaml (1.1.0) with the keyless mock models in place of the real ones.
+# Run with MOCK_CATALOG=prod so prices and context windows match the production pool.
+# Copperline model-routing policy.
+# Read POLICY.md for what each rule means in plain words.
+# The decision engines only advise; this file decides. Change it through a pull request,
+# bump the version, and re-check the change against past traces (scripts/replay.ts).
+
+version: "1.1.0-mock"
+
+# The models the router may use, one per tier. Prices and cache lifetimes come from Pi's
+# model catalog unless overridden here (US dollars per million tokens).
+# Pi's catalog gives no cache lifetime for the OpenAI models. OpenAI documents a default
+# lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
+# (Prompt caching prices B), so cache_ttl_seconds is set here. Anthropic's 5-minute lifetime
+# comes from the catalog.
+models:
+  strong:
+    model: mock/strong
+    effort: medium
+    cache_ttl_seconds: 300
+  mid:
+    model: mock/mid
+    effort: medium
+    cache_ttl_seconds: 1800
+  cheap:
+    model: mock/cheap
+    effort: medium
+    cache_ttl_seconds: 1800
+
+# The single model Pi uses when routing is switched off (/route off or PI_ROUTER=off).
+# This is also configuration A in the evaluation.
+pinned: strong
+
+# The tier used for the first call when the engine is unsure (confidence below
+# no_switch.min_confidence_to_step_down).
+start_tier: mid
+
+budget:
+  # Spending ceiling for one task, in US dollars.
+  max_cost_per_task_usd: 3.00
+  # Once spent: use the cheapest tier the safety floors allow.
+  when_exceeded: cheapest_allowed
+
+latency:
+  # Target median time for one model call, in seconds, over the last 5 calls.
+  target_seconds_per_call: 60
+  # When the target is missed: lower the reasoning effort one step (keeps the cache).
+  when_exceeded: lower_effort
+
+# Work under these paths never runs below the stated tier. A path counts once the session
+# reads, edits, writes or runs a command naming it. Text in the task can raise a tier
+# but can never lower one below these floors.
+sensitive_paths:
+  - pattern: "**/payments/**"
+    min_tier: strong
+  - pattern: "**/auth/**"
+    min_tier: strong
+  - pattern: "**/*secret*"
+    min_tier: strong
+
+# Signals from the run that move work to a stronger model.
+step_up:
+  failed_commands_in_a_row: 2   # two failed shell commands in a row: up one tier
+  failing_test_runs: 2          # two failing test runs since the last pass: straight to strong
+  same_file_edits: 4            # the same file edited four times: up one tier
+  calls_without_progress: 8     # eight calls with no successful edit or passing test: up one tier
+  # When a step-up is a single tier and the current model can change effort without losing
+  # its cache, raise effort first and switch model only if trouble continues.
+  raise_effort_first: true
+
+# When a step-up ends.
+step_down:
+  # A step-up expires after this many calls with no trouble signal.
+  quiet_calls: 4
+  # And only after a test run passes, if any test has run since the step-up.
+  require_passing_test: true
+
+# When not to switch at all.
+no_switch:
+  # Hold a model for at least this many calls after a switch (stops flip-flopping).
+  min_calls_between_switches: 3
+  # At most this many model switches in one task.
+  max_switches_per_task: 6
+  # A switch to a cheaper model on a warm cache must pay back its cache rebuild
+  # within this many calls, or the router stays.
+  require_payback_within_calls: 5
+  # The engine must be at least this confident to move work to a cheaper model.
+  min_confidence_to_step_down: 0.6
+
+# Sub-tasks handed to a fresh context with a written spec.
+subtasks:
+  enabled: true
+  # Sub-tasks start with an empty cache, so a switch costs nothing extra there.
+  max_tier: strong
+  # Maximum seconds a sub-task may run.
+  timeout_seconds: 900
+
+# Requests outside the agent loop, such as Pi's compaction summaries.
+compaction:
+  summary_tier: mid

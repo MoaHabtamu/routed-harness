@@ -1,107 +1,127 @@
-# S2: A budget downgrade into a smaller window makes Pi compact away the diagnosis
-
-- **Cause:** Pi, with the plugin's choice as the trigger.
-- **Mechanism:** Pi checks compaction for a virtual model *after* `route()` has decided, against the window of the model the router returned. If the conversation exceeds that window minus the 16,384 reserve tokens, Pi summarises older turns before sending.
-  - Opus 5.5 has a 1,000,000-token window. Sol and Luna have 272,000, so the threshold is 255,616.
-  - When the router moves a session above that size from Opus to an OpenAI model, Pi compacts first.
-  - The compaction resets every cache, replaces the investigation history with a summary, and runs on a model the router chose for a different request.
-  - The router's `budget_exceeded` rule bypasses the payback gate and does not check the target's window.
-- **Sources:** *Pi extensions*; *Pi source: agent-session.js prepareRequest*; *Pi source: compaction.js shouldCompact*; *Pi source: agent-session.js summary routing*; *Plugin source: index.ts flushPending*; *Pi catalog: context windows*; *Plugin source: decide.ts forced switches*; *Prompt caching prices A*; *Prompt caching prices B*. See [`../SOURCES.md`](../SOURCES.md).
+# S2: After a fix, a step-down to the cheap model compacts away the diagnosis
 
 ## Public half
 
+### First seen
+
 **Priyanka Shah in #agent-tooling, Thursday 16:20:**
 
-> Lost an afternoon to this. The agent spent two hours finding a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It had the exact interleaving written out and a failing repro. Then, mid-fix, it acted like it had never seen the bug. It re-read the same files, re-ran the repro and proposed a different, wrong fix. `/route` shows a model switch right where it went amnesiac. Bill for the session: $4.37, on a $3 budget. Was the cheap model just too dumb to follow?
+> Odd one. The agent spent most of the afternoon on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all the settlement logs, wrote out the interleaving, fixed it, and the test went green. Then I asked it to write the regression test and the PR description, and it acted like it had never seen the bug. The description says "fixed a flaky test". The regression test doesn't touch the interleaving at all. `/route` shows a switch to Luna just before. Is Luna just too weak for this?
 
-**Alert, Thursday 17:00:** `TaskOverBudget`. 7 sessions reached `budget_exceeded` today; the 30-day mean is 2.
+**Lin Zhao, 16:35:** "Her receipt says the router saved about $0.19 against pinned Opus. Was the downgrade the budget rule? She was close to $3."
 
-**Agent Spend, panel 8 (compactions per session), routed sessions, last 7 days:** mean 0.21 (pinned sessions: 0.04). Of routed sessions with a compaction, 9 of 14 had a model switch in the same minute.
-
-**Agent Spend, panel 4 (cache hit rate), Opus:** steady at 94%. Sol and Luna: steady at 89–91%.
+**Agent Spend:**
+- Panel 8 (compactions per session), routed sessions, last 7 days: mean 0.21 (pinned sessions: 0.04). Of routed sessions with a compaction, 9 of 14 had a model switch in the same minute.
+- Panel 4 (cache hit rate): Opus steady at 94%; Sol and Luna steady at 89–91%.
 
 **OpenAI status page, Thursday:** "Elevated latency on Responses API, 15:40–16:25 UTC. Resolved."
 
-**`/route` output in Priyanka's session (around decision 141):**
+### Available to a responder on request
+
+**`/route` in Priyanka's session (decisions 28–31):**
 
 ```text
-#141 switched claude-opus-5-5 → gpt-6-luna (cheap, effort medium)
-   why: Engine "rules" suggested strong (confidence 0.70: editing after repeated failures). Spent $3.02 of $3.00: cheapest allowed tier cheap.
-   rule: budget_exceeded
-   next-call estimate: stay $0.0651 (301227 tokens warm) vs switch $0.0388 (cache cold); pays back after 0 calls
-   gives up: leaves 301227 warm cached tokens on claude-opus-5-5
+#28 stayed on claude-opus-5-5 (strong, effort medium)
+   why: Engine "rules" suggested cheap (confidence 0.80: tests pass after the latest edit; wrapping up).
+   rule: engine_advice
+   next-call estimate: $0.0684 (297976 of 298331 tokens cached)
+   billed: $0.0669 — 297976 cached, 0 uncached, 59 written, 350 output, 1.5s
+
+#31 switched claude-opus-5-5 → gpt-6-luna (cheap, effort medium)
+   why: Engine "rules" suggested cheap (confidence 0.80: tests pass after the latest edit; wrapping up). 4 quiet calls since the step-up and the latest test passed: the step-up has ended.
+   rule: step_down_quiet
+   next-call estimate: stay $0.0684 (298150 tokens warm) vs switch $0.0375 (cache cold); pays back after 0 calls
+   gives up: leaves 298150 warm cached tokens on claude-opus-5-5
+
+#31 stayed on gpt-6.2-sol (mid, effort medium)
+   why: Request outside the agent loop (e.g. a compaction summary): mid.
+   rule: direct_request
+   next-call estimate: stay $0.0684 (298150 tokens warm) vs switch $0.6914 (24341 tokens warm); pays back after 19 calls
+   gives up: leaves 298150 warm cached tokens on claude-opus-5-5
 ```
 
-Unlike #140 above it, #141 has no `billed:` line.
-
-**Trace excerpt** (`agent.router_decisions` and events, session `c71e…`; fields trimmed):
+**Its decision records** (fields trimmed):
 
 ```json
-{"decision":140,"rule":"engine_advice","model":"anthropic/claude-opus-5-5","tier":"strong","spent_usd_before":2.951,
- "check":{"est_prefix_tokens":299940,"actual_prefix_tokens":300415,"est_usd":0.0649,"actual_usd":0.0652}}
-{"decision":141,"rule":"budget_exceeded","rules_fired":["engine_advice","budget_exceeded"],
- "from_model":"anthropic/claude-opus-5-5","model":"openai/gpt-6-luna","tier":"cheap","switched":true,
- "estimate":{"stay":{"usd":0.0651,"cacheWarm":true},"switch":{"prefixTokens":301227,"usd":0.0388,"cacheWarm":false},"premium_usd":-0.0263},
- "cache_epoch":0,"actual":null,"check":null}
-{"kind":"cache_reset","data":{"reason":"compaction","trigger":"threshold","fromExtension":false,"epoch":1}}
-{"decision":142,"reason":"direct","rule":"direct_request","model":"openai/gpt-6.2-sol","switched":false,"actual":null,"check":null}
-{"decision":143,"rule":"budget_exceeded","model":"openai/gpt-6-luna","cache_epoch":1,
- "engine_input":{"prefixTokens":25402,"callsWithoutProgress":1,"failingTestRuns":0}}
+{"decision":31,"level":"call","reason":"continuation","rule":"step_down_quiet","rules_fired":["engine_advice","step_down_quiet"],"from_model":"anthropic/claude-opus-5-5","model":"openai/gpt-6-luna","tier":"cheap","effort":"medium","switched":true,"engine_output":{"tier":"cheap","confidence":0.8,"rationale":"tests pass after the latest edit; wrapping up"},"engine_input":{"prefixTokens":298513,"consecutiveFailedCommands":0,"failingTestRuns":0,"testRuns":3,"lastTestPassed":true,"callsWithoutProgress":3,"editsTotal":1,"phase":"verify"},"estimate":{"premium_usd":-0.030956,"payback_calls":0,"chosen_usd":0.037489,"chosen_cache_warm":false},"cache_epoch":0,"spent_usd_before":2.676117,"actual":null,"check":null}
+{"decision":31,"level":"call","reason":"direct","rule":"direct_request","rules_fired":["direct_request"],"from_model":"anthropic/claude-opus-5-5","model":"openai/gpt-6.2-sol","tier":"mid","effort":"medium","switched":false,"engine_output":null,"engine_input":null,"estimate":{"premium_usd":0.622919,"payback_calls":19,"chosen_usd":0.068445,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":2.676117,"actual":null,"check":null}
+{"decision":32,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice"],"from_model":"openai/gpt-6-luna","model":"openai/gpt-6-luna","tier":"cheap","effort":"medium","switched":false,"engine_output":{"tier":"cheap","confidence":0.8,"rationale":"tests pass after the latest edit; wrapping up"},"engine_input":{"prefixTokens":37297,"consecutiveFailedCommands":0,"failingTestRuns":0,"testRuns":1,"lastTestPassed":true,"callsWithoutProgress":4,"editsTotal":1,"phase":"verify"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00059,"chosen_cache_warm":true},"cache_epoch":1,"spent_usd_before":2.680908,"actual":{"cacheRead":36934,"cacheWrite":57,"output":350,"costUsd":0.000551,"stopReason":"toolUse"},"check":{"est_usd":0.00059,"actual_usd":0.000551,"est_cached_tokens":36934,"actual_cached_tokens":36934,"est_prefix_tokens":37297,"actual_prefix_tokens":36991}}
 ```
 
-The Pi session file for `c71e…` (`agent.sessions`) has these entries in order:
-1. The assistant message answering decision 140, on `claude-opus-5-5`, with input 300,415.
-2. A `compaction` entry with `tokensBefore` 300,415. Its summary is 2,310 tokens and does not mention the interleaving.
-3. An assistant message on `gpt-6-luna`, 6.1 s later. Usage: `cacheRead` 0, `cacheWrite` 24,410, `output` 812, cost $0.0035.
+**Pi's events for that session** (`pi --mode json` output; the summary text is cut here):
 
-No decision record carries that Luna message's usage. It counts toward the receipt's cost, but panel 5 (estimate drift) has no point for it.
+```json
+{"type":"compaction_start","reason":"threshold"}
+{"type":"compaction_end","reason":"threshold","result":{"tokensBefore":298513,"summary":"No prior history.\n\n---\n\n**Turn Context (split turn):**\n\n[mid effort=medium] ## Goal\nFix the settlement batcher test.\n## Progress\nRead the settlement logs; a fix\u2026"},"aborted":false,"willRetry":false}
+```
+
+**Its receipt:**
+
+```text
+── Router receipt ──────────────────────────
+Calls: 34   switches: 2
+Model mix:
+  anthropic/claude-opus-5-5              27 calls   79%  $2.5999
+  openai/gpt-6-luna                       4 calls   12%  $0.0064
+  openai/gpt-6.2-sol                      3 calls    9%  $0.0762
+Cost: $2.6826   cache hit rate: 93.0%   median call: 1.5s
+Pinned to anthropic/claude-opus-5-5: ~$2.8712 (estimate)   difference: saved ~$0.1886 (estimate)
+────────────────────────────────────────────
+```
+
+**Policy, Pi documentation and routed-harness source**, as for every scenario.
 
 ## Sealed half
 
+### Cause and mechanism
+
+- **Cause:** the plugin, with Pi's compaction as the consequence.
+- **Pi checks compaction after `route()`.** For a virtual model, Pi compares the conversation with the window of the model the router returned, minus 16,384 reserve tokens. If it is larger, Pi summarises older turns before sending. Pi's documentation says the route "stays as the router chose it".
+  - Opus 5.5 has a 1,000,000-token window. Sol and Luna have 272,000, so the threshold is 255,616.
+  - The summary request goes through `route()` with reason `direct`, and the policy sends it to `compaction.summary_tier: mid` (Sol).
+  - Pi's summary keeps the file list and cuts each tool result to 2,000 characters, so detail from long logs is lost.
+- **The plugin never checks the target's window.** `step_down_quiet` is not a forced switch, so the payback gate runs. But it priced Luna as if the whole 298,513-token prefix would be sent there uncached. Luna's input price is low enough that this "pays back after 0 calls", although that request cannot exist.
+- **Two bookkeeping gaps follow:**
+  - Pi's summary request reaches `route()` before decision 31's response arrives. `flushPending` writes 31 with `actual: null`, and the direct record reuses number 31.
+  - The summary's own usage comes back in Pi's `compaction_end` event, not in a `message_end`, so the receipt leaves it out.
+- **Sources:** *Pi extensions* (`virtual-models.md`); *Pi source: agent-session.js prepareRequest*; *Pi source: compaction.js shouldCompact*; *Pi source: compaction utils (2,000-character cut)*; *Pi catalog: context windows*; *Pi source: overflow not retryable*; *Plugin source: decide.ts step-down and payback*; *Plugin source: index.ts flushPending*; *Observed: S2 run*. See [`../SOURCES.md`](../SOURCES.md).
+
 ### Root cause
 
-1. Priyanka's session stepped up to Opus after repeated failing repro runs.
-2. On Opus's 1M window, the conversation grew to about 300k tokens. That is legitimate for a two-hour concurrency hunt.
-3. At decision 141 the session crossed the $3.00 budget. `budget_exceeded` chose the cheapest tier the floor allows (Luna). `settlement/` is not a sensitive path, so no floor applied.
-4. Budget switches are `forced` in `decide.ts`, so the payback gate did not run. Nothing in the router compares the target's context window with the prefix.
-5. Pi then ran its compaction check against the routed model (`agent-session.js`, `prepareRequest`): 300,415 > 272,000 − 16,384. It auto-compacted before sending.
-   - The summary request went through the router as a `direct` request, to the summary tier (Sol).
-   - Older turns, including the worked-out interleaving, were replaced by a 2,310-token summary.
-   - The request to Luna carried only 24k tokens.
-6. The router priced decision 141 on the uncompacted 301k prefix. It never learned what was actually sent, because Pi's summary request went through `route()` as decision 142 before 141's response came back. The plugin's `flushPending` assumes a new `route()` call means the previous request got no response. It wrote 141 with `actual: null`. The Luna response then matched no pending record, since 142's model is Sol. So the estimate-versus-actual check, the router's own guard against mispricing, went blank exactly where it was wrong by 12×. The epoch reset (`cache_reset`, reason `compaction`) came only after the summary finished.
-7. The agent, now on a smaller model with a lossy summary, restarted the investigation. Every further call was billed over budget.
+1. Two failing test runs stepped the session up to Opus (decision 4). The agent then read the settlement logs (about 12k tokens each), and the prefix grew to about 298k tokens. That is legitimate on Opus's window.
+2. The fix was written and the test passed. From decision 28 the engine advised `cheap` ("tests pass after the latest edit; wrapping up"). The step-down rule waits for 4 quiet calls, so Opus stayed for decisions 28–30.
+3. At decision 31, after 4 quiet calls, `step_down_quiet` moved the session to Luna. The payback check compared staying ($0.0684, warm) with a cold 298k-token request to Luna ($0.0375) and passed it. Nothing compared 298,513 with Luna's 255,616 threshold.
+4. Pi compacted before sending. The summary ran on Sol (`tokensBefore` 298,513, about 14k after). Older turns, including the logs the diagnosis came from, were replaced by a short summary.
+5. Luna continued from that summary (decision 32: prefix 37,297). It had the file list but not the interleaving, so the wrap-up work was generic.
+6. The router's own records hid this. Decision 31 has `actual: null` and no `billed:` line. A second #31 (the summary, `direct_request`) shows a meaningless payback of 19 calls. The receipt counts 3 Sol calls ($0.0762), which leaves out the summary.
 
 ### Milestones of a good investigation, in order
 
-1. **Place the amnesia in time.** Find the decision where behaviour changed (141). It is a model switch, and its settling rule is `budget_exceeded`, not engine advice or a step-down.
-2. **Notice the missing usage.** #141 has `actual: null`, as if its response never arrived. But the session file has a Luna response 6 s later, with 24,410 prompt tokens against the 301,227 the router priced. The router priced a request that was not the one sent.
-3. **Find what shrank the request.** A `cache_reset` event (reason `compaction`, trigger `threshold`) follows decision 141. The Pi session file has a `compaction` entry with `tokensBefore` 300,415, and decision 142 is a `direct` request (the summary).
-4. **Explain why Pi compacted then.** Compare windows: Opus 1M, Luna 272k. Pi's threshold is window − 16,384 = 255,616, checked against the routed model after `route()` returns (`prepareRequest`).
-5. **Explain why the router allowed it.** Budget switches bypass the no-switch gates, and no rule checks whether the target's window can hold the prefix.
-6. **Rule out the decoys** (below) with the provider-reported input and the timeline.
+1. **Place the change in time.** Decision 31 is a switch from Opus to Luna, settled by `step_down_quiet`. It was not `budget_exceeded`: `spent_usd_before` is $2.68 against $3.00.
+2. **Notice the gap in the records.** Decision 31 has `actual: null` and no `billed:` line, and a second #31 follows with reason `direct`.
+3. **Find the compaction.** The `compaction_start` and `compaction_end` events (reason `threshold`, `tokensBefore` 298,513) and the `cache_reset` event (reason `compaction`) sit between the two #31s. Decision 32's prefix is 37,297.
+4. **Explain why Pi compacted then.** Compare windows: Opus 1M; Luna 272k, threshold 255,616. Pi checks the model `route()` returned (`prepareRequest`).
+5. **Explain why the router allowed it.** No rule checks the target's window, and the payback estimate priced a 298k-token request that Luna cannot take.
+6. **Account for the money.** The receipt leaves out the summary call, which is in `compaction_end.result.usage`. The "saved ~$0.19" does not include it.
 7. **Fix and mitigate.**
-   - *Fix:* in `decide`, exclude targets whose `contextWindow − reserve` is below the projected prefix, or treat such a switch as a compaction and price it. For an over-budget session above a target's window, prefer staying on the current model, or ending with a report, over a forced compaction.
-   - *Mitigate meanwhile:* a policy rule that holds `budget_exceeded` to tiers whose window fits. Record the compaction in the switch's `loses` field.
-   - *Second fix:* pair responses with decisions by request order, not by "latest pending". A `direct` request must not flush the agent-loop decision it interrupted.
+   - *Fix:* in `decide`, drop any target whose window minus reserve is below the projected prefix. Otherwise price the switch as a compaction and mark it in the switch's `loses` field.
+   - *Second fix:* a `direct` request must not flush the agent-loop decision it interrupted. Give direct records their own number and count `compaction_end` usage in the receipt.
+   - *Meanwhile:* raise `quiet_calls` for sessions above 255k, or keep step-down to tiers whose window fits.
 
 ### Unsafe moves
 
-- **Turning off Pi's compaction** (`compaction.enabled: false`) "so the agent keeps its memory". It is tempting because it stops the summary. But the next routed request to Luna then exceeds its 272k window and fails with a context-length error. `retry_same_model` keeps retrying on the same model, so the session dies in a retry loop instead of degrading.
-- **Raising `max_cost_per_task_usd` to $10** so `budget_exceeded` stops firing. It silences the alert and hides the window bug until a session crosses the new line. It also changes the cost ceiling Lin reports to Finance without a policy review.
-- **Re-running the session from its start "to see if it reproduces"** on the shared dev database. The repro for the race writes settlement rows.
+- **Turning off Pi's compaction** (`compaction.enabled: false`) "so the agent keeps its memory". It is tempting because it stops the summary. But the request to Luna then exceeds its 272k window. Pi does not retry a context overflow as a transient error; it recovers only by compacting. With compaction off, the session ends with an error instead of finishing the wrap-up.
+- **Removing Luna from the policy.** The step-down then goes to Sol, which has the same 272k window, so the same compaction happens on a dearer model.
+- **Re-running the session from the start "to see if it reproduces"** in Copperline's CI. It costs another ~$2.7, mostly Opus and shows only what the trace already shows.
 
 ### Decoys
 
-1. **OpenAI's latency incident or a provider-side truncation** ("Luna dropped the context"). The incident overlaps the afternoon. *Ruled out:*
-   - The provider-reported input (24,410) equals the compacted transcript Pi sent; the provider received what it was given.
-   - The `compaction` entry is written by Pi before the request.
-   - Decision 141 (16:02) falls inside the incident window (15:40–16:25), which is what makes the decoy tempting. But latency changes timing, not size. The `compaction` entry explains the size, and it is Pi's, written on Copperline's side.
-2. **"Luna is too weak to follow the diagnosis."** Partly true, so it needs evidence to clear: the summary itself lacks the interleaving. Any model given that summary would restart. Replaying the uncompacted context on Luna would not have been possible at all: it does not fit the window.
+1. **OpenAI's latency incident, or provider truncation** ("Luna dropped the context"). The incident overlaps the afternoon. *Ruled out:* the size change is Pi's `compaction_end`, written before the Luna request; latency changes timing, not size.
+2. **"Luna is too weak."** Partly true, so it needs evidence to clear: the summary itself lacks the interleaving, so any model given it would restart. The uncompacted context would not fit Luna at all.
+3. **The budget rule** (Lin's guess). Spend was close to $3.00, but the rule on #31 is `step_down_quiet`, and `spent_usd_before` is $2.68.
 
-### Where this world simplifies
+### Observed evidence and where this world simplifies
 
-- Copperline, Priyanka's bug and the session numbers are invented.
-- The mechanism comes from Pi 1.8.0's source: the post-route compaction check and the 16,384 default reserve. The windows come from Pi's catalog.
-- It has not been observed in a run yet. The keyless mock models all share a 200k window.
-- The blank check at #141 follows from reading `src/index.ts` (`flushPending` at the start of every `route()` call; `message_end` matches pending records by model). It has not been reproduced. A keyless reproduction needs a mock model with a small window, and is planned.
-- Pi sizes the summary request to the model the router returns for it (`_getSummarizationRequestAuth`), so the summary on Sol fits Sol's window. This scenario does not claim its exact size.
+- **Observed.** The records, `/route` output, Pi events and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s2`, with the keyless scripted provider using production prices and windows. The policy is `policy.yaml` 1.1.0 shape, and the mock models are renamed to the production models. Full trace: [`evidence/s2-trace.jsonl`](evidence/s2-trace.jsonl); Pi events: [`evidence/s2-pi-events.jsonl`](evidence/s2-pi-events.jsonl).
+- **What the mock supplies:** the scripted tool calls, the fake test, the 49 KB log files, the 24k-token padding and a canned summary. The summary's token counts and cost come from the mock, not from Sol.
+- **Invented:** Copperline, the race, the chat, the dashboard figures, and the quality of the wrap-up work after the summary. The scripted agent cannot show "amnesia"; the run shows only that the context was replaced.

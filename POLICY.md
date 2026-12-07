@@ -1,4 +1,4 @@
-# Copperline model-routing policy, version 1.0.0
+# Copperline model-routing policy, version 1.1.0
 
 This page explains, in plain words, the rules in [`policy/policy.yaml`](policy/policy.yaml). That file is what the router obeys. This page and that file must say the same thing; if they ever disagree, the file wins and this page is wrong.
 
@@ -14,7 +14,9 @@ Each rule has a short name in `code font`. That name appears in every decision r
 | mid | openai/gpt-6.2-sol | medium | 2.00 / 0.10 / 2.50 / 10.00 |
 | cheap | openai/gpt-6-luna | medium | 0.10 / 0.01 / 0.125 / 0.50 |
 
-Prices are from the model catalog in Pi 1.8.0 and should be checked against the providers' price sheets before each evaluation. The strong model costs 40 times the cheap one per input token.
+Prices are from the model catalog in Pi 1.8.0. They matched the providers' prompt-caching pages on 7 December 2026, and should be checked again before each evaluation. The strong model costs 40 times the cheap one per input token.
+
+**How long a cache stays warm.** The router assumes 300 s for the strong model (Pi's catalog, refreshed on every use) and 1,800 s for mid and cheap (`cache_ttl_seconds`). Pi's catalog has no lifetime for OpenAI models, and OpenAI documents at least 30 minutes for GPT-5.6 and later. Version 1.0.0 used 300 s for all three.
 
 **Pinned model:** strong. When routing is switched off, Pi uses only this model. This is also "configuration A" in the evaluation.
 

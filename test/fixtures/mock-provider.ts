@@ -5,6 +5,19 @@
  * the number of tool results so far. Usage imitates a prefix cache: a model reads from cache the
  * prompt it saw on its own previous call if that call was under MOCK_CACHE_TTL seconds ago, and
  * writes the rest. Prompt size is the transcript's characters / 4.
+ *
+ * Options (environment):
+ *   MOCK_CATALOG=prod      prices and context windows of the production pool (Opus 5.5 1M window,
+ *                          GPT-6.2 Sol and GPT-6 Luna 272k), and mid-conversation effort support.
+ *   MOCK_FAIL_MODEL=<id>   that model answers with a retryable "overloaded" error ...
+ *   MOCK_FAIL_AT=<n>       ... once the transcript has n tool results ...
+ *   MOCK_FAIL_TIMES=<n>    ... n times in a row (default 99: every time).
+ *   MOCK_CHILD_SCRIPT=<s>  script for sub-task children (default: write sub.txt).
+ *   MOCK_BASE_TOKENS=<n>   tokens added to every prompt for system prompt, tools and repository
+ *                          context (default 2000).
+ *   MOCK_OUTPUT_TOKENS=<n> output tokens per reply (default 40).
+ *   MOCK_LATENCY_MS=<n>    delay before each reply (default 0).
+ * Compaction summary requests (Pi's summarization system prompt) get a short text summary.
  */
 import {
 	type AssistantMessage,
@@ -75,6 +88,101 @@ const SCRIPTS: Record<string, Step[]> = {
 	],
 };
 
+
+const FAKE_PYTEST_SETUP = `mkdir -p bin && cat > bin/pytest <<'EOF'
+#!/bin/sh
+# Fake pytest for the keyless runs: -k with no match exits 5, a missing path exits 4,
+# tests/test_batcher.py fails until fix.txt exists.
+case "$*" in
+  *-k*) echo "no tests ran in 0.01s"; exit 5 ;;
+  *test_batcher.py*) if [ -f fix.txt ]; then echo "1 passed in 0.02s"; exit 0; else echo "FAILED tests/test_batcher.py::test_no_double_settle - AssertionError"; echo "1 failed in 0.02s"; exit 1; fi ;;
+  *) echo "ERROR: file or directory not found: $*"; exit 4 ;;
+esac
+EOF
+chmod +x bin/pytest`;
+
+// Interim scenario S1: an investigation whose searches and test filters find nothing.
+SCRIPTS.harmless = [
+	{ tool: "bash", args: { command: `mkdir -p src tests && printf 'def parse(s):\\n    return s\\n' > src/parser.py && ${FAKE_PYTEST_SETUP}` } },
+	{ tool: "bash", args: { command: "grep -rn 'LegacyParser' src/" } },
+	{ tool: "bash", args: { command: "grep -rn 'legacy_parser' src/ tests/" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q -k legacy_parser" } },
+	{ tool: "read", args: { path: "src/parser.py" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_legacy_parser.py" } },
+	{ tool: "read", args: { path: "src/parser.py" } },
+	{ tool: "bash", args: { command: "ls src tests" } },
+	{ tool: "read", args: { path: "src/parser.py" } },
+	{ tool: "bash", args: { command: "ls" } },
+	{ tool: "read", args: { path: "src/parser.py" } },
+	{ tool: "bash", args: { command: "ls src" } },
+	{ text: "LegacyParser is not used anywhere: no references in src/ or tests/, and no tests exist for it." },
+];
+
+// Interim scenario S2: a long debugging session on the strong tier, then a step-down.
+const bigReads: Step[] = Array.from({ length: 22 }, (_, i) => ({ tool: "read", args: { path: `logs/settle-${String(i + 1).padStart(2, "0")}.log` } }));
+SCRIPTS.bigsession = [
+	{ tool: "bash", args: { command: `mkdir -p logs tests && for i in $(seq -w 1 22); do yes "2026-12-10T14:0$((10#$i % 10)):00Z batcher worker=$i settle txn=$i state=PENDING->SETTLED lock=acquired" | head -c 49000 > logs/settle-$i.log; done && ${FAKE_PYTEST_SETUP}` } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	...bigReads,
+	{ tool: "write", args: { path: "fix.txt", content: "take the settlement lock before reading batch state\n" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ tool: "bash", args: { command: "cat fix.txt" } },
+	{ text: "Fixed: the batcher now takes the settlement lock before reading batch state." },
+];
+
+// Interim scenario S4: a parent floored by payments/ delegates a rename whose spec omits payments/.
+SCRIPTS.floorchild = [
+	{
+		tool: "bash",
+		args: {
+			command:
+				"mkdir -p src/payments src/utils src/reports && printf 'def round_half_even(x, places=2, mode=None):\\n    return round(x, places)\\n' > src/utils/rounding.py && printf 'from utils.rounding import round_half_even\\n\\ndef total(x):\\n    return round_half_even(x, 2)\\n' > src/reports/summary.py && printf 'from utils.rounding import round_half_even\\n\\ndef convert(x, rate):\\n    return round_half_even(x * rate, 2)\\n' > src/payments/fx.py && printf 'from utils.rounding import round_half_even\\nHALF_UP = \"half_up\"\\n\\ndef refund(amount):\\n    return round_half_even(amount, places=2, mode=HALF_UP)\\n' > src/payments/refunds.py",
+		},
+	},
+	{ tool: "read", args: { path: "src/payments/fx.py" } },
+	{ tool: "read", args: { path: "src/utils/rounding.py" } },
+	{
+		tool: "delegate_subtask",
+		args: {
+			title: "Apply the round_bankers rename in utils and its callers",
+			goal: "Rename round_half_even to round_bankers and update its callers",
+			known: "Defined in src/utils/rounding.py. Called from src/reports/summary.py.",
+			files: ["src/utils/rounding.py", "src/reports/summary.py"],
+			constraints: "Do not change behaviour.",
+			acceptance: "grep -rn round_half_even src/ prints nothing",
+		},
+	},
+	{ tool: "bash", args: { command: "grep -rn round_ src/" } },
+	{ text: "Renamed round_half_even to round_bankers." },
+];
+const CHILD_SCRIPTS: Record<string, Step[]> = {
+	floorchild: [
+		{ tool: "bash", args: { command: "grep -rln round_half_even src/" } },
+		{ tool: "bash", args: { command: "sed -i 's/round_half_even/round_bankers/g' src/utils/rounding.py src/reports/summary.py src/payments/fx.py" } },
+		{ tool: "write", args: { path: "src/payments/refunds.py", content: "from utils.rounding import round_bankers\n\ndef refund(amount):\n    return round_bankers(amount, 2)\n" } },
+		{ tool: "bash", args: { command: "grep -rn round_half_even src/ || echo clean" } },
+		{ text: "Renamed in rounding.py and summary.py, and updated all other callers found by grep. grep -rn round_half_even src/ prints nothing." },
+	],
+};
+
+// Interim scenario S3: the strong model is overloaded; retries go back to it.
+SCRIPTS.overload = [
+	{ tool: "bash", args: { command: `mkdir -p tests && ${FAKE_PYTEST_SETUP}` } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	{ tool: "read", args: { path: "tests/test_batcher.py" } },
+	{ tool: "write", args: { path: "fix.txt", content: "fix\n" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
+	{ text: "Fixed." },
+]
+
+let stepNo = 0;
 const cacheByModel = new Map<string, { prompt: number; at: number }>();
 
 function charsOf(x: unknown): number {
@@ -84,28 +192,50 @@ function charsOf(x: unknown): number {
 export default function (pi: ExtensionAPI) {
 	const ttl = Number(process.env.MOCK_CACHE_TTL ?? 300);
 	const scriptName = process.env.MOCK_SCRIPT ?? "short";
+	const PROD = process.env.MOCK_CATALOG === "prod";
+	const failModel = process.env.MOCK_FAIL_MODEL ?? null;
+	const failAt = Number(process.env.MOCK_FAIL_AT ?? -1);
+	const failTimes = Number(process.env.MOCK_FAIL_TIMES ?? 99);
+	let failed = 0;
+	const baseTokens = Number(process.env.MOCK_BASE_TOKENS ?? 2000);
+	const outTokens = Number(process.env.MOCK_OUTPUT_TOKENS ?? 40);
+	const latencyMs = Number(process.env.MOCK_LATENCY_MS ?? 0);
 	pi.registerProvider("mock", {
 		baseUrl: "http://mock.invalid",
 		apiKey: "mock-key",
 		api: "mock-api",
-		models: [
-			{ id: "strong", name: "Mock strong", reasoning: true, input: ["text"], cost: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, contextWindow: 200000, maxTokens: 8000 },
-			{ id: "mid", name: "Mock mid", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 }, contextWindow: 200000, maxTokens: 8000 },
-			{ id: "cheap", name: "Mock cheap", reasoning: true, input: ["text"], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }, contextWindow: 200000, maxTokens: 8000 },
-		],
+		models: PROD
+			? [
+					{ id: "strong", name: "Mock strong (Opus-shaped)", reasoning: true, input: ["text"], cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }, contextWindow: 1000000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+					{ id: "mid", name: "Mock mid (Sol-shaped)", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }, contextWindow: 272000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+					{ id: "cheap", name: "Mock cheap (Luna-shaped)", reasoning: true, input: ["text"], cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }, contextWindow: 272000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+				]
+			: [
+					{ id: "strong", name: "Mock strong", reasoning: true, input: ["text"], cost: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, contextWindow: 200000, maxTokens: 8000 },
+					{ id: "mid", name: "Mock mid", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 }, contextWindow: 200000, maxTokens: 8000 },
+					{ id: "cheap", name: "Mock cheap", reasoning: true, input: ["text"], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }, contextWindow: 200000, maxTokens: 8000 },
+				],
 		streamSimple(model: Model<Api>, context, options?: SimpleStreamOptions) {
 			const stream = createAssistantMessageEventStream();
 			(async () => {
 				const messages = context.messages as unknown as { role: string; content: unknown }[];
 				// A sub-task child gets its own script: one write, then done.
 				const isChild = messages.some((m) => m.role === "user" && charsOf(m.content) > 0 && String(JSON.stringify(m.content)).includes("# Sub-task:"));
-				const script: Step[] = isChild
-					? [{ tool: "write", args: { path: "sub.txt", content: "hello\n" } }, { text: "Wrote sub.txt." }]
-					: (SCRIPTS[scriptName] ?? SCRIPTS.short!);
-				const done = messages.filter((m) => m.role === "toolResult").length;
-				const step = script[Math.min(done, script.length - 1)]!;
+				const isSummary = JSON.stringify(context).includes("context summarization assistant");
+				const childScript = CHILD_SCRIPTS[process.env.MOCK_CHILD_SCRIPT ?? ""];
+				const script: Step[] = isSummary
+					? [{ text: "## Goal\nFix the settlement batcher test.\n## Progress\nRead the settlement logs; a fix was written and the test passes.\n## Next steps\nWrap up." }]
+					: isChild
+						? (childScript ?? [{ tool: "write", args: { path: "sub.txt", content: "hello\n" } }, { text: "Wrote sub.txt." }])
+						: (SCRIPTS[scriptName] ?? SCRIPTS.short!);
+				// Position in the script: replies given so far in this process. Counting tool results in
+				// the transcript would restart the script after a compaction removes them.
+				const done = stepNo;
+				const step = isSummary ? script[0]! : script[Math.min(done, script.length - 1)]!;
+				const fail = !isSummary && !isChild && failModel === model.id && done === failAt && failed < failTimes;
 
-				const prompt = Math.ceil(messages.reduce((s, m) => s + charsOf(m.content), 0) / 4) + 2000;
+				if (latencyMs > 0) await new Promise((r) => setTimeout(r, latencyMs));
+				const prompt = Math.ceil(messages.reduce((s, m) => s + charsOf(m.content), 0) / 4) + baseTokens;
 				const now = Date.now();
 				const prev = cacheByModel.get(model.id);
 				const cacheRead = prev && (now - prev.at) / 1000 < ttl ? Math.min(prev.prompt, prompt) : 0;
@@ -119,16 +249,27 @@ export default function (pi: ExtensionAPI) {
 					model: model.id,
 					usage: {
 						input: 0,
-						output: 40,
+						output: outTokens,
 						cacheRead,
 						cacheWrite: prompt - cacheRead,
-						totalTokens: prompt + 40,
+						totalTokens: prompt + outTokens,
 						cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 					},
 					stopReason: "stop",
 					timestamp: now,
 				};
 				stream.push({ type: "start", partial: out });
+				if (fail) {
+					failed++;
+					out.stopReason = "error";
+					out.errorMessage = '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+					out.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+					cacheByModel.set(model.id, prev ?? { prompt: 0, at: 0 });
+					stream.push({ type: "error", reason: "error", error: out });
+					stream.end();
+					return;
+				}
+				if (!isSummary) stepNo++;
 				if ("text" in step) {
 					out.content.push({ type: "text", text: `[${model.id} effort=${options?.reasoning ?? "none"}] ${step.text}` });
 				} else {
