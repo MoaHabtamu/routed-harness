@@ -51,7 +51,7 @@ Tiers in policy 1.1.0:
 Step-up rules:
 - 2 failed commands in a row, 4 edits to one file, or 8 calls without progress: one tier up. On a warm model that accepts mid-conversation effort changes, the first trigger raises effort instead.
 - 2 failing test runs: straight to strong.
-- After an effort-only step-up, trouble on the next call (even the same trigger) switches model. Once at the stepped-up tier, a persisting trigger keeps it, and a new kind of trigger raises again. Later rules (budget, switch cap) can still block a switch.
+- After an effort-only step-up, trouble on the next call (even the same trigger) makes the next tier up the step-up's target. Once at the stepped-up tier, a persisting trigger keeps it, and a new kind of trigger raises again. Later rules (floors, budget, the no-switch gates and the switch cap) can still block the actual switch.
 
 Step-down rules:
 - A step-up expires after 4 quiet calls. If tests ran since the step-up, it also needs a passing test.
