@@ -89,6 +89,19 @@ test("one-tier step-up raises effort first when the cache is warm", () => {
 	assert.equal(d.effort, "high");
 });
 
+test("effort-first does not label a call that engine advice already moves up", () => {
+	const cache = new CacheTracker();
+	cache.recordCall(pool().cheap.ref, 20_000, 999_000);
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "make build" }, isError: true },
+		{ name: "bash", args: { command: "make build" }, isError: true },
+	]);
+	const f = { ...extractFeatures(msgs), prefixTokens: 20_000 };
+	const d = decide(input({ state: stateOn("cheap", { callsSinceSwitch: 10 }), features: f, advice: advice("strong", 0.9), cache }));
+	assert.notEqual(d.rule, "step_up_effort");
+	assert.equal(d.tier, "strong");
+});
+
 test("step-up expires after quiet calls (explicit step-down)", () => {
 	let st = stateOn("strong", {
 		stepUp: { tier: "strong", baseTier: "cheap", kinds: ["failed_commands"], sinceCall: 5, quietCalls: 0, effortOnly: false, testsAtStart: 0 },
@@ -159,6 +172,13 @@ test("switch cap does not keep a session below a floor the engine already matche
 	const d = decide(input({ state: st, features: extractFeatures(msgs), advice: advice("strong", 0.9) }));
 	assert.equal(d.tier, "strong");
 	assert.notEqual(d.rule, "no_switch_cap");
+});
+
+test("at the switch cap, a floor that only clamps a downgrade does not force it", () => {
+	const st = stateOn("strong", { switches: 6, floor: "mid" });
+	const d = decide(input({ state: st, advice: advice("cheap", 0.9) }));
+	assert.equal(d.tier, "strong");
+	assert.equal(d.rule, "no_switch_cap");
 });
 
 test("over budget: cheapest tier the floor allows", () => {

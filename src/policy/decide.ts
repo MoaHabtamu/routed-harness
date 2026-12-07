@@ -272,6 +272,9 @@ export function decide(input: DecideInput): Decision {
 			isNew &&
 			!st.stepUp &&
 			single &&
+			// Only when nothing else already moves the call up: otherwise the label would say "effort" while routing up.
+			currentTier !== null &&
+			tierRank(tier) <= tierRank(currentTier) &&
 			p.step_up.raise_effort_first &&
 			cur &&
 			cur.midConvoEffort &&
@@ -341,8 +344,9 @@ export function decide(input: DecideInput): Decision {
 	// 8. When not to switch.
 	if (currentTier && tier !== currentTier) {
 		const up = tierRank(tier) > tierRank(currentTier);
-		// A move up to meet a floor is forced even when the engine already proposed that tier.
-		const meetsFloor = floorRaised || (st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor));
+		// A move up from below the floor is forced (and passes the cap) even when the engine already proposed that tier.
+		// A floor that only clamps a downgrade does not force it.
+		const meetsFloor = up && st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor);
 		const forced = meetsFloor || (up && rule.startsWith("step_up_")) || rule === "budget_exceeded";
 		const target = model(input, tier);
 		const econ = switchEconomics(currentModel, target, f.prefixTokens, f.avgOutputTokens, Math.max(200, f.newTokens), input.cache, input.now);
