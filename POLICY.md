@@ -1,0 +1,79 @@
+# Copperline model-routing policy, version 1.0.0
+
+This page explains, in plain words, the rules in [`policy/policy.yaml`](policy/policy.yaml). That file is what the router obeys. This page and that file must say the same thing; if they ever disagree, the file wins and this page is wrong.
+
+**Who decides what.** A *decision engine* looks at the work and suggests a model. It is only advice. The *policy* (these rules) makes the final choice, and it is applied after the engine has spoken, so no engine and no text in a ticket or task can take work below the safety floors below.
+
+Each rule has a short name in `code font`. That name appears in every decision record (`traces/`), in `/route`, and in the code ([`src/policy/decide.ts`](src/policy/decide.ts)), so you can follow one decision from this page to the log to the code.
+
+## The models
+
+| Tier | Model | Reasoning effort | Price (USD per million tokens: input / cached read / cache write / output) |
+|---|---|---|---|
+| strong | anthropic/claude-opus-5-5 | medium (Pi's default) | 4.00 / 0.20 / 5.00 / 20.00 |
+| mid | openai/gpt-6.2-sol | medium | 2.00 / 0.10 / 2.50 / 10.00 |
+| cheap | openai/gpt-6-luna | medium | 0.10 / 0.01 / 0.125 / 0.50 |
+
+Prices are from the model catalog in Pi 1.8.0 and should be checked against the providers' price sheets before each evaluation. The strong model costs 40 times the cheap one per input token.
+
+**Pinned model:** strong. When routing is switched off, Pi uses only this model. This is also "configuration A" in the evaluation.
+
+**Start tier:** mid. Used on the first call when the engine is unsure.
+
+## The rules, in the order they are applied
+
+1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, every call goes to the pinned model and nothing else on this page applies. `/route on` turns routing back on.
+
+2. **Work outside the conversation** (`direct_request`). When Pi needs a model for its own housekeeping, such as summarising a long conversation to make room ("compaction"), it uses the **mid** model.
+
+3. **Retries** (`retry_same_model`). When a call fails and Pi retries it automatically, the retry goes to the same model that failed. Switching here would throw away that model's cache for no reason.
+
+4. **Start from the engine's advice** (`engine_advice`), with two limits:
+   - **An unsure engine cannot save money** (`low_confidence_hold`). The engine must be at least **60% confident** to move work to a cheaper model. Below that, the current model stays.
+   - **An unsure engine on the first call** (`start_tier`). If the engine is under 60% confident and suggests something cheaper than the start tier, the first call uses the start tier (mid).
+
+5. **Step up when the work is going badly.** These signals come from what actually happened in the session, not from the task text:
+   - **Failing tests** (`step_up_failing_tests`): **2** failing test runs since the last passing run → go straight to **strong**.
+   - **Failed commands** (`step_up_failed_commands`): **2** failed shell commands in a row → **one tier up**.
+   - **Going in circles** (`step_up_same_file_edits`): the same file edited **4** times → **one tier up**.
+   - **No progress** (`step_up_no_progress`): **8** calls in a row without a successful edit or a passing test → **one tier up**.
+   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. If trouble continues, it then switches model.
+
+6. **Step down again** (`step_down_quiet`). A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
+
+7. **Safety floors for sensitive code** (`sensitive_floor`). Work that touches these paths never runs below the stated tier:
+
+   | Path pattern | Minimum tier |
+   |---|---|
+   | `**/payments/**` | strong |
+   | `**/auth/**` | strong |
+   | `**/*secret*` | strong |
+
+   A path counts as touched when the session reads, edits or writes a file there, or runs a command that names it. A path named in the task text also raises the floor, because the task text may only ever raise a tier, never lower it. Once set, a floor holds for the rest of the task.
+
+8. **Budget** (`budget_exceeded`). Each task may spend up to **$3.00**. Once that is spent, every further call uses the cheapest tier the safety floors allow. Floors still win over the budget.
+
+9. **When not to switch at all.** Even when the rules above point to a different model, the router stays where it is if:
+   - **Too soon** (`no_switch_hysteresis`): fewer than **3** calls since the last switch. This stops flip-flopping. A floor, a step-up or the budget can still force a switch.
+   - **Too many switches** (`no_switch_cap`): the task has already switched model **6** times. Only a safety floor can force another switch.
+   - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm means the next call has to rebuild the whole conversation at the new model's cache-write price. The router estimates that extra cost and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule: it is done for quality, not to save money.
+
+10. **Slow calls** (`latency_lower_effort`). If the median of the last 5 calls took longer than **60 seconds**, the next call uses one step less reasoning effort (this keeps the cache). This does not apply during a step-up.
+
+## Sub-tasks
+
+The main agent can hand a self-contained piece of work to a fresh agent that sees only a written spec (`delegate_subtask`). The same engine and the same rules pick its model, with no conversation history and so no warm cache to lose. Sub-tasks may use any tier up to **strong** (`subtask_max_tier`) and stop after **900 seconds**.
+
+## What every decision leaves behind
+
+Each decision writes one line to the decision record: the engine's inputs and suggestion, every rule that fired and the one that settled it, the estimated cost of the next call if the router stays and if it switches, the tokens and cost the provider actually billed, and, after the run, whether the task passed. `/route` shows the latest decisions in plain words. At the end of a task Pi prints a receipt: models used, cost, cache hit rate, and an *estimate* of what the same work would have cost on the pinned model.
+
+## Changing this policy
+
+Edit `policy/policy.yaml`, bump `version`, update this page, and check the change against past runs before merging:
+
+```
+node --experimental-strip-types scripts/replay.ts policy/policy.yaml traces/
+```
+
+The router refuses to start if the file has an unknown rule or is missing one, so the file and the code cannot drift apart silently.
