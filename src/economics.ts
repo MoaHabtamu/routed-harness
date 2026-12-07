@@ -64,7 +64,7 @@ export class CacheTracker {
 
 export function priceCall(model: PoolModel, prefixTokens: number, cachedTokens: number, outputTokens: number): number {
 	const uncached = Math.max(0, prefixTokens - cachedTokens);
-	const writes = model.price.cacheWrite > 0;
+	const writes = model.writesBilled && model.price.cacheWrite > 0;
 	const usd =
 		(cachedTokens * model.price.cacheRead + uncached * (writes ? model.price.cacheWrite : model.price.input) + outputTokens * model.price.output) / 1e6;
 	return usd;
@@ -77,7 +77,7 @@ export function estimateCall(model: PoolModel, prefixTokens: number, outputToken
 		prefixTokens,
 		cachedTokens: c.cached,
 		uncachedTokens: Math.max(0, prefixTokens - c.cached),
-		writesCache: model.price.cacheWrite > 0,
+		writesCache: model.writesBilled && model.price.cacheWrite > 0,
 		expectedOutputTokens: outputTokens,
 		usd: round6(priceCall(model, prefixTokens, c.cached, outputTokens)),
 		cacheWarm: c.warm,

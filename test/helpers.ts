@@ -22,6 +22,7 @@ export function pool(): Record<Tier, PoolModel> {
 		cacheTtlSec: 300,
 		effort,
 		midConvoEffort: true,
+		writesBilled: provider !== "openai",
 	});
 	return {
 		strong: mk("strong", "anthropic", "claude-opus-5-5", 5, "high"),

@@ -14,6 +14,7 @@ const frontier: PoolModel = {
 	cacheTtlSec: 300,
 	effort: "high",
 	midConvoEffort: false,
+	writesBilled: true,
 };
 const fifth: PoolModel = { ...frontier, tier: "cheap", ref: "p/fifth", id: "fifth", price: { input: 2, output: 0, cacheRead: 0.1, cacheWrite: 2.5 } };
 
@@ -67,4 +68,13 @@ test("upgrade never pays back on cost", () => {
 	cache.recordCall(fifth.ref, 60_000, 0);
 	const e = switchEconomics(fifth, frontier, 60_000, 0, 500, cache, 1000);
 	assert.equal(e.paybackCalls, null);
+});
+
+test("providers that report no cache writes are priced at input for uncached tokens", () => {
+	const openaiLike: PoolModel = { ...fifth, provider: "openai", writesBilled: false };
+	// 10,000 uncached tokens: billed-writes model pays cacheWrite 2.5, the other pays input 2.
+	assert.equal(Math.round(priceCall(fifth, 10_000, 0, 0) * 1e6), 25_000);
+	assert.equal(Math.round(priceCall(openaiLike, 10_000, 0, 0) * 1e6), 20_000);
+	const cache = new CacheTracker();
+	assert.equal(estimateCall(openaiLike, 10_000, 0, cache, 0).writesCache, false);
 });

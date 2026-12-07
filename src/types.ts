@@ -45,6 +45,12 @@ export interface PoolModel {
 	effort: Effort;
 	/** Whether the catalog says this model accepts an effort change mid-conversation. */
 	midConvoEffort: boolean;
+	/**
+	 * Whether the provider bills (and reports) cache writes. Anthropic does; OpenAI reports no
+	 * cache writes, so its uncached tokens are billed at the input price even though Pi's catalog
+	 * lists a cacheWrite price.
+	 */
+	writesBilled: boolean;
 }
 
 /** What the router knows about the session at the moment of a decision. */
