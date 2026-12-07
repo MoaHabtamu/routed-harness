@@ -61,7 +61,7 @@ Pinned to anthropic/claude-opus-5-5: ~$0.8333 (estimate)   difference: saved ~$0
 ```
 
 **The parent session file** has these tool calls, in order:
-1. A `bash` call: `cat src/payments/refunds.py src/payments/fx.py src/utils/rounding.py`.
+1. A `bash` call: `ls src/payments && cat src/payments/refunds.py src/payments/fx.py src/utils/rounding.py`.
 2. `read` of `src/payments/fx.py`.
 3. `read` of `src/utils/rounding.py`.
 4. A `delegate_subtask` call with these arguments:
@@ -85,6 +85,28 @@ Pinned to anthropic/claude-opus-5-5: ~$0.8333 (estimate)   difference: saved ~$0
 5. A `bash` call: `grep -rn round_ src/`.
 
 There are no `edit` or `write` calls in the parent.
+
+**PR #4821's history:** one commit, by Priyanka, Thursday 11:04, made with `pi-launch commit` (it commits the working tree and adds the `Pi-Session` trailer). Its payments hunks:
+
+```diff
+--- a/src/payments/fx.py
++++ b/src/payments/fx.py
+-from utils.rounding import round_half_even
++from utils.rounding import round_bankers
+ 
+ def convert(x, rate):
+-    return round_half_even(x * rate, 2)
++    return round_bankers(x * rate, 2)
+--- a/src/payments/refunds.py
++++ b/src/payments/refunds.py
+-from decimal import ROUND_HALF_UP as HALF_UP
+-from utils.rounding import round_half_even
++from utils.rounding import round_bankers
+ 
+ def refund(amount):
+-    return round_half_even(amount, places=2, mode=HALF_UP)
++    return round_bankers(amount, 2)
+```
 
 **`routing_toggle` events:** query `agent.router_decisions` for the session.
 
@@ -128,7 +150,7 @@ There are no `edit` or `write` calls in the parent.
 
 ### Decoys
 
-1. **Priyanka edited the payments files by hand after the session.** Hand edits would explain the missing tool calls, and engineers often tidy agent PRs. *Ruled out:* the PR has one commit, created by the session (trailer `Pi-Session: a90d…`) 3 s after the sub-task's result and before Priyanka's next message. The child's report says it updated "all other callers found by grep", the payments hunks are exactly the grep-found callers, and the receipt shows the sub-task's 5 calls.
+1. **Priyanka edited the payments files by hand after the session.** Hand edits would explain the missing tool calls, and engineers often tidy agent PRs. *Ruled out:* the payments hunks are exactly what the child's report describes ("updated all other callers found by grep"): a mechanical rename in `fx.py` and the rewritten call in `refunds.py`, with nothing else. The receipt shows the sub-task's 5 calls. And Priyanka's own review comment asks whether dropping `mode` was intended, which she would not ask about her own edit. She committed the working tree the session left.
 2. **The `**/payments/**` glob does not match nested paths like `src/payments/refunds.py`.** A glob bug would explain everything. *Ruled out:* decision 2's floor names `src/payments/fx.py` and `src/payments/refunds.py` under the same glob, and the plugin's unit tests (`test/features.test.ts`) assert nested matches. The floor matched; the sub-task decision never had it.
 3. **Routing was switched off for the session.** *Ruled out:* there are no `routing_toggle` events. Routing off would also have pinned the parent to Opus, not sent a child to Sol.
 
@@ -138,7 +160,7 @@ There are no `edit` or `write` calls in the parent.
   - The child really rewrote `src/payments/refunds.py` without the `mode` argument. Running the files left by the run: `refund(0.125)` is 0.12, and the original call `round_bankers(0.125, places=2, mode=ROUND_HALF_UP)` is 0.13.
   - Full trace: [`evidence/s4-trace.jsonl`](evidence/s4-trace.jsonl). The model names are renamed from `mock/*`.
 - **What the mock supplies:**
-  - The parent's first command in the run creates the toy repository (`mkdir` and `printf` into `src/payments/…`), which is what makes it touch `src/payments/`. The public half shows it as the in-world `cat` of the same files, which marks the same paths.
+  - The parent's first command in the run creates the toy repository (`mkdir` and `printf` into `src/payments/…`), which is what makes it touch `src/payments/`. The public half shows it as the in-world `ls src/payments && cat …` of the same files, which marks the same paths (`src/payments` and both files).
   - The child's tool calls are scripted. The child loads one extension, the mock provider itself (`PI_ROUTER_CHILD_EXTENSIONS`), only so it has keyless models; it does not load the router.
   - The child-cost estimate assumes 3,000 tokens of overhead, while the mock pads every prompt with 24,000, which is why the sub-task check differs.
 - **Invented:** PR #4821, the audit query, the commit trailer, and the 412-test CI.

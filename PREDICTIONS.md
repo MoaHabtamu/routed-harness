@@ -16,9 +16,9 @@ Each event below can be checked from the traces, plus Pi's session files where s
 
 | Scenario | Cause | Event | P |
 |---|---|---|---|
-| S1: read-only investigations cost more | plugin | A decision that raises tier or effort (`step_up_*`, or `engine_advice` to a higher tier with 2+ trouble signals) where answer-exits were counted as failures. Answer-exits: grep/rg exit 1, `git diff --quiet`/`--exit-code` exit 1, `diff`/`cmp` exit 1, pytest exit 5 (no tests collected). **Procedure:** from Pi's session file, recompute that decision's `consecutiveFailedCommands` and `failingTestRuns` with answer-exits treated as successes, changing nothing else, including earlier decisions; the event holds if neither the step-up trigger nor 2+ trouble signals would then hold | **0.85** |
-| S2: step-down forces compaction | plugin (Pi compacts) | A switched decision to a model with a smaller catalog window than the model it left, followed, before the next non-`direct` decision, by a `cache_reset` with reason `compaction` and trigger `threshold` | **0.15** |
-| S3: overload retries stay on the failed model | provider | A provider error that Pi classifies as retryable (`pi-ai` `utils/retry.js`: overloads, rate limits, 429 and listed 5xx; not quota or billing), after which every automatic retry is routed `retry_same_model` and fails, so Pi's retries run out (`auto_retry_end` with `success: false` in the Harbor event stream) | **0.25** |
+| S1: read-only investigations cost more | plugin | A decision that raises tier or effort (`step_up_*`, or `engine_advice` to a higher tier) where answer-exits were counted as failures. Answer-exits: grep/rg exit 1, `git diff --quiet`/`--exit-code` exit 1, `diff`/`cmp` exit 1, pytest exit 5 (no tests collected) and pytest exit 4 on a path that does not exist. **Procedure:** rebuild that decision's features from Pi's session file with each answer-exit counted as a successful non-test command (it breaks a run of failures; it is neither a test run nor progress), recompute the engine's advice with the engine the run used, and call `decide()` with the router state recorded just before that decision (the `pi.virtual-model-state` entry). The event holds if the recomputed decision picks a lower tier or effort than the recorded one | **0.85** |
+| S2: step-down forces compaction | plugin (Pi compacts) | A switched decision with reason `user` or `continuation` to a model with a smaller catalog window than the model it left, where Pi's event stream shows `compaction_start` with reason `threshold` after that decision and before the response to that request (`message_end`) | **0.20** |
+| S3: overload retries stay on the failed model | provider | A provider error that Pi classifies as retryable (`pi-ai` `utils/retry.js`: overloads, rate limits, 429 and listed 5xx; not quota or billing), followed by `maxAttempts` (3) decisions with reason `retry` and rule `retry_same_model`, each with `actual.stopReason: "error"`, and no abort by the user or harness in Pi's event stream | **0.25** |
 | S4: sub-task bypasses the floor | plugin | A `level: "subtask"` decision below a floor the parent session held at that moment. The parent's floor is read from the router-state entries in Pi's session file, since a trace shows `sensitive_floor` only when the floor raised the tier | **0.04** |
 
 ## Reasons
@@ -33,12 +33,13 @@ Each event below can be checked from the traces, plus Pi's session files where s
 - Best starts most work on Sol, so a step-up has somewhere to go. A first trigger on a warm Sol may only raise effort (`step_up_effort`), which still counts.
 - Why not higher: the counter must reach 2 *because of* a harmless exit, and in a short task it may never get there.
 
-### S2 (0.15)
+### S2 (0.20)
 
 The event needs a session on Opus whose prefix has grown past 255,616 tokens, then a switch to Sol or Luna.
 - **The switch is easy once the prefix is large.** The S2 run shows that the payback gate does not stop a step-down to Luna: a cold Luna request ($0.125 per million written) is cheaper than a warm Opus one ($0.20 per million read), so the payback is 0 calls. Any quiet stretch after a passing test can trigger it.
 - **The size is the hard part.** Pi sessions are lean, and most SWE-rebench fixes finish well under 150k tokens. Only long sessions that read large files or logs on Opus get there.
-- Across this week's Best runs, I expect a few sessions at most above 255k, and some of those end before a step-down.
+- **The budget makes it likelier.** On Opus above 255k tokens each call costs $0.07–0.13 (the S2 run), so such a session soon crosses the $3.00 budget. `budget_exceeded` then forces the cheapest allowed tier past the payback gate, which compacts the same way. So almost every session that reaches 255k on Opus and keeps going ends in this event, by step-down or by budget.
+- Across this week's Best runs, I expect a few sessions at most above 255k, and some of those finish first.
 
 ### S3 (0.25)
 

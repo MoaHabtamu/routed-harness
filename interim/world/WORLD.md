@@ -23,7 +23,7 @@ Copperline is a payments company in Toronto with 220 engineers. Most coding work
 - **Cache warming** is on (`cacheWarming: "idle"`). During long tool runs and idle periods, Pi re-sends the latest request to the physical model that served it, to keep the provider cache alive. These refreshes do not go through the router. Only models with a cache lifetime in Pi's catalog are eligible, so in this pool only Opus is warmed.
 - Session files: `~/.pi/agent/sessions/--<checkout path>--/*.jsonl`, one directory per checkout, with every message, its provider-reported usage, and `compaction` entries (summary, `tokensBefore`, files read, and the summary's own usage). A log shipper copies them hourly to the warehouse table `agent.sessions`.
 
-There is no gateway. Pi calls Anthropic and OpenAI directly with team-scoped keys, which the `pi-launch` wrapper injects from Vault.
+There is no gateway. Pi calls Anthropic and OpenAI directly with team-scoped keys, which the `pi-launch` wrapper injects from Vault. `pi-launch commit` commits the working tree with a `Pi-Session: <id>` trailer naming the session.
 
 ## The plugin: routed-harness (policy 1.1.0)
 
@@ -83,7 +83,7 @@ Provider status pages and Jonah's rate-limit dashboard are the first place to ch
 ## CI, evaluation and dashboards
 
 - **Plugin CI** (Copperline's GitHub Actions, on every PR to routed-harness): unit tests (`npm test`) and the keyless Pi integration suite (`scripts/integration.sh`: stepup, floor, subtask, off, setModel probe, grepmiss, and the scenario cases s1–s4) in a container with no network.
-- **Nightly eval** (Harbor 0.28.0, Pi run with `--print --mode json`; the event stream is kept with each task): configurations A (Opus pinned), B (Luna pinned) and Best (router) on 20 SWE-rebench tuning tasks. Posts pass rate, cost and median time to #agent-tooling. Traces land in `runs/<config>/…/agent/router-traces/`.
+- **Daily eval** (14:00 UTC; Harbor 0.28.0, Pi run with `--print --mode json`; the event stream is kept with each task): configurations A (Opus pinned), B (Luna pinned) and Best (router) on 20 SWE-rebench tuning tasks. Posts pass rate, cost and median time to #agent-tooling. Traces land in `runs/<config>/…/agent/router-traces/`.
 - **Agent Spend** (Grafana, owner Lin; built hourly from `agent.sessions` and `agent.router_decisions`) has these panels:
   1. Spend by model by day.
   2. Spend by team.
@@ -97,7 +97,7 @@ Provider status pages and Jonah's rate-limit dashboard are the first place to ch
   10. Sessions with routing off.
 - **Alerts** (to tooling on-call):
   - `RouterEstimateDrift`: p90 drift for one model above 1.5 for an hour.
-  - `StepUpRate`: step-up rules firing on more than 8 per 100 calls over a day.
+  - `StepUpRate`: more than 8 step-up rule firings per 100 calls over a day (one call can fire several).
   - `TaskOverBudget`: more than 5 sessions a day reaching `budget_exceeded`.
 
 ## Runbook entries (tooling wiki)

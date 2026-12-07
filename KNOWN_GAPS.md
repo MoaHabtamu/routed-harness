@@ -30,7 +30,7 @@ Everything here is known to be wrong, approximate or untested. Each item names w
 16. **The logistic engine's weights are hand-set** (`trained: false`) until `scripts/train-logistic.ts` runs on tuning tasks. Its labels are task-level (did the cheap model fail where the strong one passed), spread over every decision in the task.
 17. **The `llm` engine has not run against a real provider.**
 18. **Best's agent differs from A and B by more than routing.** It also exposes the `delegate_subtask` tool, which changes the system prompt and tool list.
-19. **The receipt's pinned-model cost is an estimate.** It reprices the same tokens on the pinned model with a simulated cache. A pinned run would take a different path.
+19. **The receipt's pinned-model cost is an estimate.** It reprices the same tokens on the pinned model with a simulated cache. Sub-task calls are repriced with no cache at all, which overstates the pinned cost, and so the saving, for sessions that delegate (interim scenario S4: "saved ~$0.50"). A pinned run would take a different path.
 20. **Latency per call** is Pi's `durationMs`, which includes streaming time, so it grows with output length.
 21. **Prices are Pi 1.8.0's catalog prices.** They matched Anthropic's and OpenAI's prompt-caching pages on 7 December 2026. They must be checked again before each evaluation.
 22. **Not yet run against real providers.** Everything so far was tested against a scripted mock provider (unit, Pi integration and Harbor smoke tests).

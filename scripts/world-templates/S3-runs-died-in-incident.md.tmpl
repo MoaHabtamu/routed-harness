@@ -14,9 +14,9 @@
 >
 > **Amara Nwosu:** Is the router broken? Should we tell everyone to `/route off` until it's fixed?
 
-**Nightly eval, Wednesday run (started 14:00):**
+**Daily eval, Wednesday run (started 14:00 UTC):**
 
-| Configuration | Tasks failed with a provider error |
+| Configuration | Tasks failed with a provider error (the task's last Pi event is an error response) |
 |---|---|
 | A (Opus pinned) | 6 of 20 |
 | Best (router) | 4 of 20 |
@@ -32,7 +32,7 @@ Tuesday's run had no provider errors.
 
 ### Available to a responder on request
 
-**One failed Best task from Wednesday's nightly eval** (`/route` text for decisions 4, 5, 6 and 8 of 8, printed from its trace with `scripts/render-evidence.ts`; decision 7 reads like 6 and 8):
+**One failed Best task from Wednesday's daily eval** (`/route` text for decisions 4, 5, 6 and 8 of 8, printed from its trace with `scripts/render-evidence.ts`; decision 7 reads like 6 and 8):
 
 ```text
 {{ROUTE s3 4,5,6,8}}
@@ -74,7 +74,7 @@ Tuesday's run had no provider errors.
 
 The session reached Opus legitimately: two genuinely failing test runs fired `step_up_failing_tests`, and the engine advised `strong` (decision 4). At decision 5 Opus answered `529 overloaded_error`. Pi retried three times over about 14 s. The plugin routed each retry back to Opus (`retry_same_model`, decisions 6–8), so all three failed and the run ended with the error.
 
-Sol and Luna were healthy throughout. A retry routed to Sol could have continued the task, at the cost of Opus's warm cache: about 25k tokens rebuilt at Sol's write price. The trace cannot prove Sol would have finished it, but OpenAI reported no incident and configuration B lost no tasks. The plugin also has two side effects:
+Sol and Luna were healthy throughout. A retry routed to Sol could have continued the task, and cheaply: Sol had served the same task seconds earlier, so its ~24k-token cache was still warm (decision 4 "leaves 24284 warm cached tokens on gpt-6.2-sol") and only the new tail would be written. The trace cannot prove Sol would have finished it, but OpenAI reported no incident and configuration B lost no tasks. The plugin also has two side effects:
 - **Spend dashboard:** error responses close decision records with zero usage, so the estimate-drift panel reads 0.00 for Opus during the incident.
 - **Receipt:** it counts the four failed requests as ordinary calls (4 of Opus's 5, at $0.0000 each) and compares the session with a pinned estimate. It reads like a finished session that cost about 4 cents more than pinned, with no sign that it ended in an error.
 

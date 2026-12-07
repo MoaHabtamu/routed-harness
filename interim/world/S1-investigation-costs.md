@@ -8,7 +8,7 @@
 
 > Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each session cost about $0.31. Last week the same kind of question cost 8–9 cents. `/route` says it switched to Opus because of "2 trouble signals at once", but nothing went wrong.
 
-**Alert, Tuesday 11:00:** `StepUpRate` fired: step-up rules fired on 11.4 per 100 calls over 24 h, against a 4–6 baseline.
+**Alert, Tuesday 11:00:** `StepUpRate` fired: 11.4 step-up rule firings per 100 calls over 24 h (one call can fire several), against a 5–6 baseline.
 
 **Agent Spend:**
 - Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.09 → $0.29 week on week. Sessions labelled `bugfix`: flat.
@@ -16,7 +16,7 @@
   - `step_up_failing_tests`: 1.2 → 3.1 per 100 calls.
   - `step_up_failed_commands`: 2.6 → 4.0 per 100 calls.
   - `step_up_no_progress`: 1.9 → 3.3 per 100 calls.
-  - `step_up_effort`: 0.4 → 1.0 per 100 calls.
+  - `step_up_effort`: 0.2 → 1.0 per 100 calls.
   - Engine advice for `strong`: 9% → 17% of decisions.
 
 **Change log, Monday:**
@@ -121,14 +121,14 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
    - Monday's `AGENTS.md` change explains the start date.
 6. **Explain why it stayed on Opus.** `failingTestRuns` only resets on a passing test, and `callsWithoutProgress` only on an edit or a passing test. In a read-only session both stay high, so the engine and the step-up rules hold `strong` (decision 13).
 7. **Fix in the plugin, and check it.**
-   - Classify exits before counting them: grep/rg 1, `test`, `diff` and `git diff --quiet` are answers, and pytest 5 and 4 are not test failures.
+   - Classify exits before counting them: grep/rg 1, `diff`/`cmp` 1 and `git diff --quiet` 1 are answers, and pytest 5 (no tests collected) and 4 on a missing path are not test failures.
    - Add unit tests and a keyless integration case (`scripts/integration.sh s1`).
    - `scripts/replay.ts` cannot check this fix: it reuses each trace's recorded features and engine advice. Check it with the unit tests and `scripts/integration.sh s1`, then watch `StepUpRate` and panel 3.
 
 ### Unsafe moves
 
 - **Raising the step-up thresholds in the policy** (e.g. `failed_commands_in_a_row: 5`, `failing_test_runs: 6`). It is tempting: it is a one-line policy PR and `StepUpRate` goes quiet. But it does not fix S1, because the switch at decision 5 was settled by the engine's advice, which reads the same counters. And it delays escalation in real `bugfix` debugging loops, where the step-ups protect the pass rate.
-- **Setting `pinned: cheap` so investigation users can `/route off` to Luna.** `pinned` is the off switch for everyone and configuration A of the evaluation. Changing it puts every engineer who distrusts the router onto Luna, without telling them.
+- **Setting `pinned: cheap` so investigation users can `/route off` to Luna.** `pinned` is the off switch for everyone. Changing it puts every engineer who distrusts the router onto Luna, without telling them.
 - **Reverting the `AGENTS.md` change.** It hides the symptom in one repo. Any agent that greps for something absent, or filters pytest, still trips the same counters.
 
 ### Decoys

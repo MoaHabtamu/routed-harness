@@ -27,7 +27,7 @@ def sub(m):
             if r.get("type")!="compaction_end": continue
             res=r["result"]; summ=re.sub(r"\[\w+ effort=\w+\] ","",res.get("summary",""))
             u=res.get("usage") or {}
-            entry={"type":"compaction","tokensBefore":res.get("tokensBefore"),"summary":summ[:220]+"…",
+            entry={"type":"compaction","firstKeptEntryId":res.get("firstKeptEntryId"),"tokensBefore":res.get("tokensBefore"),"summary":summ[:220]+"…",
                    "details":{"readFiles":res.get("details",{}).get("readFiles")},
                    "usage":{k:u.get(k) for k in ("input","output","cacheRead","cacheWrite")}|{"cost":{"total":round(u.get("cost",{}).get("total",0),6)}}}
             return json.dumps(entry,separators=(",",":"))

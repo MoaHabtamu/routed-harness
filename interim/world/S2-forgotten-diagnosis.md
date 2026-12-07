@@ -4,11 +4,11 @@
 
 ### First seen
 
-**Priyanka Shah in #agent-tooling, Thursday 16:20 Toronto (21:20 UTC):**
+**Priyanka Shah in #agent-tooling, Thursday 13:40 Toronto (18:40 UTC):**
 
-> Odd one. The agent spent most of the afternoon on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all the settlement logs, worked out the interleaving, fixed it, and the test went green. The task also asked for a regression test and a PR description. Those came out as if it had never seen the bug. The description says "fixed a flaky test", and the regression test doesn't touch the interleaving at all. `/route` shows a switch to Luna near the end. Is Luna just too weak for this?
+> Odd one. The agent spent the morning on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all the settlement logs, worked out the interleaving, fixed it, and the test went green. The task also asked for a regression test and a PR description. Those came out as if it had never seen the bug. The description says "fixed a flaky test", and the regression test doesn't touch the interleaving at all. `/route` shows a switch to Luna near the end. Is Luna just too weak for this?
 
-**Lin Zhao, 16:35:** "Her receipt says the router saved about $0.19 against pinned Opus. Was the downgrade the budget rule? She was close to $3."
+**Lin Zhao, 13:55:** "Her receipt says the router saved about $0.19 against pinned Opus. Was the downgrade the budget rule? She was close to $3."
 
 **Agent Spend:**
 - Panel 8 (compactions per session), routed sessions, last 7 days: mean 0.21 (pinned sessions: 0.04). Of routed sessions with a compaction, 9 of 14 had a model switch in the same minute.
@@ -34,7 +34,7 @@
    gives up: leaves 298150 warm cached tokens on claude-opus-5-5
 
 #31 stayed on gpt-6.2-sol (mid, effort medium)
-   why: Request outside the agent loop (e.g. a compaction summary): mid.
+   why: Request outside the agent loop (e.g. a compaction summary): gpt-6.2-sol.
    rule: direct_request
    next-call estimate: stay $0.0684 (298150 tokens warm) vs switch $0.6914 (24341 tokens warm); pays back after 19 calls
    gives up: leaves 298150 warm cached tokens on claude-opus-5-5
@@ -61,8 +61,12 @@
 **The `compaction` entry in its Pi session file** (`agent.sessions`; summary and file list as written, summary cut here):
 
 ```json
-{"type":"compaction","tokensBefore":298513,"summary":"No prior history.\n\n---\n\n**Turn Context (split turn):**\n\n## Goal\nFix the settlement batcher test.\n## Progress\nRead the settlement logs; a fix was written and the test passes.\n## Next steps\nWrap up.\n\n<read-files>\nlogs/sett\u2026","details":{"readFiles":["logs/settle-01.log","logs/settle-02.log","logs/settle-03.log","logs/settle-04.log","logs/settle-05.log","logs/settle-06.log","logs/settle-07.log","logs/settle-08.log","logs/settle-09.log","logs/settle-10.log","logs/settle-11.log","logs/settle-12.log","logs/settle-13.log","logs/settle-14.log","logs/settle-15.log","logs/settle-16.log","logs/settle-17.log","logs/settle-18.log","logs/settle-19.log","logs/settle-20.log","logs/settle-21.log"]},"usage":{"input":0,"output":350,"cacheRead":24341,"cacheWrite":11761,"cost":{"total":0.035337}}}
+{"type":"compaction","firstKeptEntryId":"a7b0cc84","tokensBefore":298513,"summary":"No prior history.\n\n---\n\n**Turn Context (split turn):**\n\n## Goal\nFix the settlement batcher test.\n## Progress\nRead the settlement logs; a fix was written and the test passes.\n## Next steps\nWrap up.\n\n<read-files>\nlogs/sett\u2026","details":{"readFiles":["logs/settle-01.log","logs/settle-02.log","logs/settle-03.log","logs/settle-04.log","logs/settle-05.log","logs/settle-06.log","logs/settle-07.log","logs/settle-08.log","logs/settle-09.log","logs/settle-10.log","logs/settle-11.log","logs/settle-12.log","logs/settle-13.log","logs/settle-14.log","logs/settle-15.log","logs/settle-16.log","logs/settle-17.log","logs/settle-18.log","logs/settle-19.log","logs/settle-20.log","logs/settle-21.log"]},"usage":{"input":0,"output":350,"cacheRead":24341,"cacheWrite":11761,"cost":{"total":0.035337}}}
 ```
+
+**Session-file messages around the compaction** (excerpts):
+- Before the `compaction` entry, assistant text at decision 24: "Found it. Worker 07 reads the batch state before taking the settlement lock; worker 12 settles txn 07 in between, so both mark it SETTLED. Fix: take the settlement lock before reading batch state."
+- From `firstKeptEntryId` on, Pi kept: the read of `logs/settle-22.log`, the write of `fix.txt` ("take the settlement lock before reading batch state"), the passing test and the wrap-up turns. None names the workers or the order of events.
 
 **Its receipt:**
 
@@ -115,7 +119,7 @@ Pinned to anthropic/claude-opus-5-5: ~$2.8712 (estimate)   difference: saved ~$0
 7. **Fix and mitigate.**
    - *Fix:* in `decide`, drop any target whose catalog window minus reserve is below the projected prefix. Otherwise price the switch as a compaction and mark it in the switch's `loses` field.
    - *Second fix:* a `direct` request must not flush the agent-loop decision it interrupted. Give direct records their own number, and count the `compaction` entry's usage in the receipt.
-   - *Meanwhile:* in the policy, hold step-downs for sessions above 255k (a larger `quiet_calls` is a blunt stand-in).
+   - *Meanwhile:* raise `quiet_calls` in the policy. It is blunt, since it delays every step-down; holding step-downs by session size needs the code fix.
 
 ### Unsafe moves
 
@@ -132,5 +136,7 @@ Pinned to anthropic/claude-opus-5-5: ~$2.8712 (estimate)   difference: saved ~$0
 
 - **Observed.** The records, `/route` output, timeline, compaction data and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s2`, with the keyless scripted provider using production prices and windows. The policy is `policy.yaml` 1.1.0 shape, and the mock models are renamed to the production models. Full trace: [`evidence/s2-trace.jsonl`](evidence/s2-trace.jsonl); Pi events: [`evidence/s2-pi-events.jsonl`](evidence/s2-pi-events.jsonl).
 - **Reshaped, not invented:** the run used `--no-session`, so the `compaction` entry is built from Pi's `compaction_end` event, which carries the same summary, `tokensBefore`, file list and usage that Pi writes to the session file. The mock's `[mid effort=medium]` debug prefix is removed from the summary.
+- **In-world, not from the run:** the assistant text at decision 24 and the description of the kept turns. The scripted agent writes no diagnosis; the run shows only which files were summarised (21 logs) and that the 22nd log, the fix and the test came after `firstKeptEntryId`.
+- **Time is compressed.** The run's 34 calls took 54 s (18:21:43 to 18:22:37 UTC); the chat places them over a morning.
 - **What the mock supplies:** the scripted tool calls, the fake test, the 49 KB log files, the 24k-token padding and a canned summary. The summary's token counts and cost come from the mock, not from Sol.
 - **Invented:** Copperline, the race, the chat, the dashboard figures, and the regression test and PR description. The scripted agent cannot show "amnesia"; the run shows only that the context was replaced by a summary without the diagnosis.

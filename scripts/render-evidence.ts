@@ -21,7 +21,7 @@ const REFS: Record<string, string> = {
 function rename<T>(x: T): T {
 	let s = JSON.stringify(x);
 	for (const [k, v] of Object.entries(REFS)) s = s.split(k).join(v);
-	s = s.replace(/(stayed on|tokens on|context on|Automatic retry: stayed on) (strong|mid|cheap)\b/g, (_m, a: string, b: string) => `${a} ${NAMES[b]}`);
+	s = s.replace(/(stayed on|tokens on|context on|Automatic retry: stayed on|compaction summary\):) (strong|mid|cheap)\b/g, (_m, a: string, b: string) => `${a} ${NAMES[b]}`);
 	return JSON.parse(s) as T;
 }
 
