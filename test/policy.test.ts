@@ -153,6 +153,14 @@ test("switch cap holds, except to meet a floor", () => {
 	assert.equal(d2.tier, "strong");
 });
 
+test("switch cap does not keep a session below a floor the engine already matched", () => {
+	const st = stateOn("cheap", { switches: 6 });
+	const msgs = transcript("x", [{ name: "read", args: { path: "auth/login.py" } }]);
+	const d = decide(input({ state: st, features: extractFeatures(msgs), advice: advice("strong", 0.9) }));
+	assert.equal(d.tier, "strong");
+	assert.notEqual(d.rule, "no_switch_cap");
+});
+
 test("over budget: cheapest tier the floor allows", () => {
 	const d1 = decide(input({ state: stateOn("strong"), spentUsd: 5, advice: advice("strong", 0.9) }));
 	assert.equal(d1.tier, "cheap");

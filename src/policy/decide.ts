@@ -341,11 +341,13 @@ export function decide(input: DecideInput): Decision {
 	// 8. When not to switch.
 	if (currentTier && tier !== currentTier) {
 		const up = tierRank(tier) > tierRank(currentTier);
-		const forced = floorRaised || (up && rule.startsWith("step_up_")) || rule === "budget_exceeded";
+		// A move up to meet a floor is forced even when the engine already proposed that tier.
+		const meetsFloor = floorRaised || (st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor));
+		const forced = meetsFloor || (up && rule.startsWith("step_up_")) || rule === "budget_exceeded";
 		const target = model(input, tier);
 		const econ = switchEconomics(currentModel, target, f.prefixTokens, f.avgOutputTokens, Math.max(200, f.newTokens), input.cache, input.now);
 		let veto: string | null = null;
-		if (!floorRaised && st.switches >= p.no_switch.max_switches_per_task) {
+		if (!meetsFloor && st.switches >= p.no_switch.max_switches_per_task) {
 			veto = "no_switch_cap";
 			why += ` Switch cap reached (${st.switches} of ${p.no_switch.max_switches_per_task}); stayed.`;
 		} else if (!forced && prev.callsSinceSwitch < p.no_switch.min_calls_between_switches) {

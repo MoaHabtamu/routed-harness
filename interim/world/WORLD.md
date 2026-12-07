@@ -51,7 +51,7 @@ Tiers in policy 1.1.0:
 Step-up rules:
 - 2 failed commands in a row, 4 edits to one file, or 8 calls without progress: one tier up. On a warm model that accepts mid-conversation effort changes, the first trigger raises effort instead.
 - 2 failing test runs: straight to strong.
-- After an effort-only step-up, trouble on the next call (even the same trigger) makes the next tier up the step-up's target. Once at the stepped-up tier, a persisting trigger keeps it, and a new kind of trigger raises again. Later rules (floors, budget, the no-switch gates and the switch cap) can still block the actual switch.
+- After an effort-only step-up, the same trouble on the next call makes the next tier up the step-up's target (a new kind of trigger, or failing tests, can raise it further). Once at the stepped-up tier, a persisting trigger keeps it, and a new kind of trigger raises again. Later rules (floors, budget, the no-switch gates and the switch cap) can still block the actual switch.
 
 Step-down rules:
 - A step-up expires after 4 quiet calls. If tests ran since the step-up, it also needs a passing test.
@@ -59,7 +59,7 @@ Step-down rules:
 No-switch rules:
 - At least 3 calls between switches, and at most 6 switches per task.
 - A downgrade on a warm cache must pay back within 5 calls.
-- Forced switches (floors, step-ups and the budget rule) bypass the spacing and payback gates. Only floors bypass the 6-switch cap.
+- Forced switches (floors, step-ups and the budget rule) bypass the spacing and payback gates. Only a move up to meet a floor bypasses the 6-switch cap.
 
 Sensitive paths: `**/payments/**`, `**/auth/**` and `**/*secret*` are floored at strong. The floor is sticky for the session.
 
