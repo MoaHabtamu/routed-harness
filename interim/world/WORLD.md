@@ -59,7 +59,7 @@ Step-down rules:
 No-switch rules:
 - At least 3 calls between switches, and at most 6 switches per task.
 - A downgrade on a warm cache must pay back within 5 calls.
-- Forced switches (floors, step-ups and the budget rule) bypass the spacing and payback gates. Only a move up to meet a floor bypasses the 6-switch cap.
+- Forced switches (moves up to meet a floor, step-ups up to their own tier, and the budget rule) bypass the spacing and payback gates. Only a move up to meet a floor bypasses the 6-switch cap.
 
 Sensitive paths: `**/payments/**`, `**/auth/**` and `**/*secret*` are floored at strong. The floor is sticky for the session.
 

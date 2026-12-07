@@ -348,7 +348,7 @@ export function decide(input: DecideInput): Decision {
 		// A tier step-up forces its move up to its own tier, even when engine advice proposed that tier
 		// or a higher one (the rule is then labelled engine_advice, but the step-up still asked for the switch).
 		const stepUpTier = st.stepUp && !st.stepUp.effortOnly && tierRank(currentTier) < tierRank(st.stepUp.tier) ? st.stepUp.tier : null;
-		if (up && stepUpTier && !meetsFloor && tierRank(tier) > tierRank(stepUpTier) && prev.callsSinceSwitch < p.no_switch.min_calls_between_switches) {
+		if (up && stepUpTier && !meetsFloor && st.switches < p.no_switch.max_switches_per_task && tierRank(tier) > tierRank(stepUpTier) && prev.callsSinceSwitch < p.no_switch.min_calls_between_switches) {
 			// Within the spacing window only the step-up's own move is forced: go as far as its tier, not the engine's.
 			why += ` Only ${prev.callsSinceSwitch} calls since the last switch (minimum ${p.no_switch.min_calls_between_switches}): moved only as far as the step-up's ${stepUpTier}.`;
 			tier = stepUpTier;

@@ -202,6 +202,17 @@ test("within the spacing window a step-up moves to its own tier when the engine 
 	assert.match(d.explanation, /moved only as far as the step-up's mid/);
 });
 
+test("at the switch cap the step-up clamp does not claim a move", () => {
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+	]);
+	const d = decide(input({ state: stateOn("cheap", { callsSinceSwitch: 1, switches: 6 }), features: extractFeatures(msgs), advice: advice("strong", 0.9) }));
+	assert.equal(d.tier, "cheap");
+	assert.equal(d.rule, "no_switch_cap");
+	assert.doesNotMatch(d.explanation, /moved only as far/);
+});
+
 test("at the switch cap, a floor that only clamps a downgrade does not force it", () => {
 	const st = stateOn("strong", { switches: 6, floor: "mid" });
 	const d = decide(input({ state: st, advice: advice("cheap", 0.9) }));
