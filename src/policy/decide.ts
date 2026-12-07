@@ -259,6 +259,7 @@ export function decide(input: DecideInput): Decision {
 	}
 
 	// 5. Step-up and step-down from run signals.
+	let effortTrouble: string | null = null;
 	const triggers = activeTriggers(p, f);
 	if (triggers.length > 0) {
 		const base = st.stepUp?.baseTier ?? currentTier ?? tier;
@@ -272,9 +273,6 @@ export function decide(input: DecideInput): Decision {
 			isNew &&
 			!st.stepUp &&
 			single &&
-			// Only when nothing else already moves the call up: otherwise the label would say "effort" while routing up.
-			currentTier !== null &&
-			tierRank(tier) <= tierRank(currentTier) &&
 			p.step_up.raise_effort_first &&
 			cur &&
 			cur.midConvoEffort &&
@@ -291,8 +289,9 @@ export function decide(input: DecideInput): Decision {
 		fired.push(...triggers.map((t) => `step_up_${t.kind}`));
 		const detail = triggers.map((t) => t.detail).join("; ");
 		if (st.stepUp!.effortOnly) {
+			// Explained in step 9, once it is known whether the call stays on the current model.
 			rule = "step_up_effort";
-			why += ` Trouble (${detail}): raised effort on the current model instead of switching, to keep its cache.`;
+			effortTrouble = detail;
 		} else if (tierRank(st.stepUp!.tier) > tierRank(tier)) {
 			rule = `step_up_${triggers[0]!.kind}`;
 			why += ` Trouble (${detail}): stepped up to ${st.stepUp!.tier}.`;
@@ -347,7 +346,8 @@ export function decide(input: DecideInput): Decision {
 		// A move up from below the floor is forced (and passes the cap) even when the engine already proposed that tier.
 		// A floor that only clamps a downgrade does not force it.
 		const meetsFloor = up && st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor);
-		const forced = meetsFloor || (up && rule.startsWith("step_up_")) || rule === "budget_exceeded";
+		// An effort-only step-up does not ask for a switch, so it forces nothing.
+		const forced = meetsFloor || (up && rule.startsWith("step_up_") && rule !== "step_up_effort") || rule === "budget_exceeded";
 		const target = model(input, tier);
 		const econ = switchEconomics(currentModel, target, f.prefixTokens, f.avgOutputTokens, Math.max(200, f.newTokens), input.cache, input.now);
 		let veto: string | null = null;
@@ -375,7 +375,18 @@ export function decide(input: DecideInput): Decision {
 	// Each tier runs at its policy effort. Engines' effort suggestions are recorded, not used:
 	// effort moves only by the two rules below, so it cannot churn call to call.
 	let effort: Effort = p.models[snapTier(p, tier)]!.effort;
-	if (st.stepUp?.effortOnly && tier === currentTier) effort = clampEffort(effort, +1);
+	if (st.stepUp?.effortOnly) {
+		if (tier === currentTier) {
+			effort = clampEffort(effort, +1);
+			if (effortTrouble !== null) why += ` Trouble (${effortTrouble}): raised effort on the current model instead of switching, to keep its cache.`;
+		} else {
+			// Another rule moved the call anyway: the step-up becomes a tier step-up on the model actually chosen.
+			st.stepUp.effortOnly = false;
+			if (tierRank(tier) > tierRank(st.stepUp.tier)) st.stepUp.tier = tier;
+			if (rule === "step_up_effort") rule = "engine_advice";
+			if (effortTrouble !== null) why += ` Trouble (${effortTrouble}): the call moves to ${tier} anyway, so effort is not raised separately.`;
+		}
+	}
 	if (p.latency.when_exceeded === "lower_effort" && input.medianLatencySec !== null && input.medianLatencySec > p.latency.target_seconds_per_call && !st.stepUp) {
 		fired.push("latency_lower_effort");
 		why += ` Median call took ${input.medianLatencySec.toFixed(0)}s (target ${p.latency.target_seconds_per_call}s): one step less effort.`;

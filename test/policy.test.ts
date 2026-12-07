@@ -100,6 +100,12 @@ test("effort-first does not label a call that engine advice already moves up", (
 	const d = decide(input({ state: stateOn("cheap", { callsSinceSwitch: 10 }), features: f, advice: advice("strong", 0.9), cache }));
 	assert.notEqual(d.rule, "step_up_effort");
 	assert.equal(d.tier, "strong");
+	assert.doesNotMatch(d.explanation, /raised effort/);
+	// The same call at the switch cap stays put, and then the effort raise applies.
+	const capped = decide(input({ state: stateOn("cheap", { switches: 6 }), features: f, advice: advice("strong", 0.9), cache }));
+	assert.equal(capped.tier, "cheap");
+	assert.equal(capped.effort, "high");
+	assert.match(capped.explanation, /raised effort/);
 });
 
 test("step-up expires after quiet calls (explicit step-down)", () => {
