@@ -190,6 +190,18 @@ test("a tier step-up passes hysteresis even when engine advice already proposed 
 	assert.notEqual(d.rule, "no_switch_hysteresis");
 });
 
+test("within the spacing window a step-up moves to its own tier when the engine asks for more", () => {
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+	]);
+	const d = decide(input({ state: stateOn("cheap", { callsSinceSwitch: 1, switches: 1 }), features: extractFeatures(msgs), advice: advice("strong", 0.9) }));
+	assert.equal(d.nextState.stepUp?.tier, "mid");
+	assert.equal(d.tier, "mid");
+	assert.notEqual(d.rule, "no_switch_hysteresis");
+	assert.match(d.explanation, /moved only as far as the step-up's mid/);
+});
+
 test("at the switch cap, a floor that only clamps a downgrade does not force it", () => {
 	const st = stateOn("strong", { switches: 6, floor: "mid" });
 	const d = decide(input({ state: st, advice: advice("cheap", 0.9) }));

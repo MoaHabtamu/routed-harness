@@ -56,7 +56,7 @@ Prices are from the model catalog in Pi 1.8.0. They matched the providers' promp
 8. **Budget** (`budget_exceeded`). **$3.00** per task is the threshold for this downgrade rule, not a hard spending cap: calls continue after it. Once a task has spent $3.00, any agent-loop call whose proposed tier is above the cheapest tier the safety floors allow is moved down to that tier. Compaction summaries and retries are decided earlier and are not affected. Floors still win over the budget, and the switch cap can keep a session where it is.
 
 9. **When not to switch at all.** Even when the rules above point to a different model, the router stays where it is if:
-   - **Too soon** (`no_switch_hysteresis`): fewer than **3** calls since the last switch. This stops flip-flopping. A floor, a step-up or the budget can still force a switch.
+   - **Too soon** (`no_switch_hysteresis`): fewer than **3** calls since the last switch. This stops flip-flopping. A floor, a step-up or the budget can still force a switch. A step-up forces only the move to its own tier: if the engine asks for a higher one, the call goes only as far as the step-up's tier.
    - **Too many switches** (`no_switch_cap`): the task has already switched model **6** times. Only a safety floor can force another switch.
    - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm means the next call has to rebuild the whole conversation at the new model's cache-write price. The router estimates that extra cost and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule: it is done for quality, not to save money.
 

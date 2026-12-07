@@ -345,9 +345,15 @@ export function decide(input: DecideInput): Decision {
 		// A floor that only clamps a downgrade does not force it.
 		const meetsFloor = up && st.floor !== null && st.floor !== undefined && tierRank(currentTier) < tierRank(st.floor);
 		// An effort-only step-up does not ask for a switch, so it forces nothing.
-		// A tier step-up forces its move up even when engine advice already proposed the same tier
-		// (the rule is then labelled engine_advice, but the step-up still asked for the switch).
-		const stepUpMove = up && !!st.stepUp && !st.stepUp.effortOnly && tierRank(tier) <= tierRank(st.stepUp.tier);
+		// A tier step-up forces its move up to its own tier, even when engine advice proposed that tier
+		// or a higher one (the rule is then labelled engine_advice, but the step-up still asked for the switch).
+		const stepUpTier = st.stepUp && !st.stepUp.effortOnly && tierRank(currentTier) < tierRank(st.stepUp.tier) ? st.stepUp.tier : null;
+		if (up && stepUpTier && !meetsFloor && tierRank(tier) > tierRank(stepUpTier) && prev.callsSinceSwitch < p.no_switch.min_calls_between_switches) {
+			// Within the spacing window only the step-up's own move is forced: go as far as its tier, not the engine's.
+			why += ` Only ${prev.callsSinceSwitch} calls since the last switch (minimum ${p.no_switch.min_calls_between_switches}): moved only as far as the step-up's ${stepUpTier}.`;
+			tier = stepUpTier;
+		}
+		const stepUpMove = up && stepUpTier !== null && tierRank(tier) <= tierRank(stepUpTier);
 		const forced = meetsFloor || stepUpMove || (up && rule.startsWith("step_up_") && rule !== "step_up_effort") || rule === "budget_exceeded";
 		const target = model(input, tier);
 		const econ = switchEconomics(currentModel, target, f.prefixTokens, f.avgOutputTokens, Math.max(200, f.newTokens), input.cache, input.now);
