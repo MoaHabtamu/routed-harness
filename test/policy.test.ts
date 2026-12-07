@@ -116,26 +116,13 @@ test("step-down waits for a passing test when tests ran since the step-up", () =
 test("no switch to a cheaper model when the warm cache would not pay back in time", () => {
 	const cache = new CacheTracker();
 	const p = pool();
-	// A target that bills cache writes (1.25x input) for the rebuild.
-	p.mid = { ...p.mid, writesBilled: true };
 	cache.recordCall(p.strong.ref, 150_000, 999_000);
 	// avgOutputTokens tiny and newTokens tiny: savings per call small relative to the rebuild.
 	const f = features({ prefixTokens: 150_000, newTokens: 200, avgOutputTokens: 50 });
-	const d = decide(input({ state: stateOn("strong"), features: f, advice: advice("mid", 0.9), cache, pool: p }));
+	const d = decide(input({ state: stateOn("strong"), features: f, advice: advice("mid", 0.9), cache }));
 	assert.equal(d.tier, "strong");
 	assert.equal(d.rule, "no_switch_payback");
 	assert.ok(d.economics.stay!.cacheWarm);
-});
-
-test("the payback gate prices an OpenAI-style rebuild at the input price, not the write price", () => {
-	const cache = new CacheTracker();
-	const p = pool(); // mid is openai: writesBilled false
-	cache.recordCall(p.strong.ref, 150_000, 999_000);
-	const f = features({ prefixTokens: 150_000, newTokens: 200, avgOutputTokens: 50 });
-	const d = decide(input({ state: stateOn("strong"), features: f, advice: advice("mid", 0.9), cache, pool: p }));
-	assert.equal(d.economics.paybackCalls, 5); // was 7 when uncached tokens were priced at cacheWrite
-	assert.equal(d.tier, "mid");
-	assert.equal(d.switched, true);
 });
 
 test("the same downgrade goes ahead once the cache has gone cold", () => {

@@ -11,7 +11,6 @@ export interface TierModel {
 	effort: Effort;
 	price?: { input: number; output: number; cacheRead: number; cacheWrite: number };
 	cache_ttl_seconds?: number;
-	cache_writes_billed?: boolean;
 }
 
 export interface SensitivePath {
@@ -107,7 +106,7 @@ export function parsePolicy(text: string): Policy {
 		const t = tier(k, `models.${k}`);
 		const m = obj(v, `models.${k}`);
 		for (const key of Object.keys(m)) {
-			if (!["model", "effort", "price", "cache_ttl_seconds", "cache_writes_billed"].includes(key)) fail(`unknown key models.${k}.${key}`);
+			if (!["model", "effort", "price", "cache_ttl_seconds"].includes(key)) fail(`unknown key models.${k}.${key}`);
 		}
 		const ref = str(m.model, `models.${k}.model`);
 		if (!ref.includes("/")) fail(`models.${k}.model must be provider/model`);
@@ -123,10 +122,6 @@ export function parsePolicy(text: string): Policy {
 			};
 		}
 		if (m.cache_ttl_seconds !== undefined) tm.cache_ttl_seconds = num(m.cache_ttl_seconds, "cache_ttl_seconds", 1);
-		if (m.cache_writes_billed !== undefined) {
-			if (typeof m.cache_writes_billed !== "boolean") fail(`models.${k}.cache_writes_billed must be true or false`);
-			tm.cache_writes_billed = m.cache_writes_billed;
-		}
 		models[t] = tm;
 	}
 	if (!models.strong || !models.cheap) fail("models must define at least strong and cheap");

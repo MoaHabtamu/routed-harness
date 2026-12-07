@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { CacheTracker, priceCall } from "../src/economics.ts";
 import { decide, initialState, type RouterState } from "../src/policy/decide.ts";
 import { loadPolicy } from "../src/policy/schema.ts";
-import { type Pool, PROVIDERS_WITHOUT_BILLED_WRITES } from "../src/pool.ts";
+import type { Pool } from "../src/pool.ts";
 import type { DecisionRecord } from "../src/trace.ts";
 import type { SessionFeatures, Tier } from "../src/types.ts";
 
@@ -55,7 +55,6 @@ function replayPool(): Pool {
 			cacheTtlSec: tm.cache_ttl_seconds ?? 300,
 			effort: tm.effort,
 			midConvoEffort: false,
-			writesBilled: tm.cache_writes_billed ?? !PROVIDERS_WITHOUT_BILLED_WRITES.has(provider!),
 		};
 	}
 	return pool;

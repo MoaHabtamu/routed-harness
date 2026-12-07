@@ -32,7 +32,7 @@ transcript ──► features ──► engine (advice: tier, effort, confidence
 ```
 cost(m) = cached·read(m) + (P − cached)·write(m) + out·output(m)        (USD per 1M tokens)
 cached  = min(P, prefix of m's last call)   if that call was < TTL(m) ago and no compaction since; else 0
-write   = cacheWrite price if the provider bills cache writes (Anthropic), else the input price (OpenAI reports no cache writes, so Pi bills those tokens as input; override per tier with `cache_writes_billed`)
+write   = cacheWrite price if the provider bills cache writes, else the input price
 ```
 
 *P* is the provider-reported input of the latest response (input + cache read + cache write), plus its output, plus the characters appended since divided by 4. *out* is the session's mean output per call. Prices and TTL come from Pi's catalog: Anthropic has a 300 s cache lifetime; OpenAI has none in the catalog, so the policy default of 300 s applies. Before every decision the router logs `stay` and `switch` estimates, the premium (switch − stay), the steady per-call saving once both caches are warm, and `payback = ⌈premium ÷ saving⌉` calls. After the response it logs the provider's reported tokens and cost next to the estimate (`check`). A cheaper model is chosen on a warm cache only if payback ≤ 5 calls. With the brief's numbers (60,000-token prefix, read 0.05×, write 1.25×, target at one fifth of the price) the model gives stay = 3,000 and switch = 15,000 input-token-equivalents ([`test/economics.test.ts`](test/economics.test.ts)). Cold moments make the switch premium zero or negative: idle past the TTL, after compaction, or at a sub-task's start.
