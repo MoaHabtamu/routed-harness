@@ -182,7 +182,7 @@ test("direct requests (compaction summaries) use the summary tier and do not cha
 
 test("slow calls lower effort one step", () => {
 	const d = decide(input({ state: stateOn("strong"), medianLatencySec: 120, advice: advice("strong", 0.9) }));
-	assert.equal(d.effort, "medium");
+	assert.equal(d.effort, "low"); // the strong tier runs at medium; one step less is low
 	assert.ok(d.rulesFired.includes("latency_lower_effort"));
 });
 

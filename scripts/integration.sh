@@ -15,7 +15,7 @@ run() {
   local name="$1" script="$2"; shift 2
   local dir="$OUT/$name"
   rm -rf "$dir"; mkdir -p "$dir/traces" "$dir/task"
-  docker run --rm --network none \
+  docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp/home \
     -v "$ROOT:/plugin:ro" -v "$dir:/out" -w /out/task \
     -e PI_ROUTER_POLICY=/plugin/test/fixtures/policy.mock.yaml \
     -e PI_ROUTER_TRACE_DIR=/out/traces \
