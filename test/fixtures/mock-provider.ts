@@ -34,6 +34,17 @@ const SCRIPTS: Record<string, Step[]> = {
 		{ tool: "bash", args: { command: "cat fix.txt" } },
 		{ text: "Done." },
 	],
+	// An ordinary search: two greps that find nothing (exit 1, not an error in intent), then an
+	// edit. Used to observe interim scenario S1 (non-zero exits read as failures).
+	grepmiss: [
+		{ tool: "bash", args: { command: "printf 'def parse():\\n    pass\\n' > util.py" } },
+		{ tool: "bash", args: { command: "grep -rn 'parse_legacy' ." } },
+		{ tool: "bash", args: { command: "grep -rn 'LegacyParser' ." } },
+		{ tool: "write", args: { path: "util.py", content: "def parse():\n    return 1\n" } },
+		{ tool: "bash", args: { command: "cat util.py" } },
+		{ tool: "bash", args: { command: "cat util.py" } },
+		{ text: "Done." },
+	],
 	// Touches a sensitive path.
 	floor: [
 		{ tool: "bash", args: { command: "ls" } },

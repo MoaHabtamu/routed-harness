@@ -2,7 +2,7 @@
 # Integration tests inside real Pi, in a container with no network and no keys, using the
 # scripted mock provider (test/fixtures/mock-provider.ts).
 #
-#   scripts/integration.sh [stepup|floor|subtask|probe|off|all]
+#   scripts/integration.sh [stepup|floor|subtask|probe|off|grepmiss|all]
 #
 # Outputs land in tmp/integration/<script>/ (traces/, pi.jsonl, stderr.txt).
 set -euo pipefail
@@ -31,6 +31,7 @@ what="${1:-all}"
 ROUTER="-e /plugin/test/fixtures/mock-provider.ts -e /plugin/src/index.ts --model router/auto -p --mode json --no-session"
 
 [[ $what == stepup || $what == all ]] && run stepup stepup "$ROUTER 'Fix the failing build'"
+[[ $what == grepmiss || $what == all ]] && run grepmiss grepmiss "$ROUTER 'Remove the legacy parser if it is still used'"
 [[ $what == floor || $what == all ]] && run floor floor "$ROUTER 'Tidy up the helper module'"
 if [[ $what == subtask || $what == all ]]; then
   EXTRA_ENV+=(-e PI_ROUTER_CHILD_EXTENSIONS=/plugin/test/fixtures/mock-provider.ts)

@@ -3,10 +3,14 @@
 # The decision engines only advise; this file decides. Change it through a pull request,
 # bump the version, and re-check the change against past traces (scripts/replay.ts).
 
-version: "1.0.0"
+version: "1.1.0"
 
 # The models the router may use, one per tier. Prices and cache lifetimes come from Pi's
 # model catalog unless overridden here (US dollars per million tokens).
+# Pi's catalog gives no cache lifetime for the OpenAI models. OpenAI documents a default
+# lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
+# (Prompt caching prices B), so cache_ttl_seconds is set here. Anthropic's 5-minute lifetime
+# comes from the catalog.
 models:
   strong:
     model: anthropic/claude-opus-5-5
@@ -14,9 +18,11 @@ models:
   mid:
     model: openai/gpt-6.2-sol
     effort: medium
+    cache_ttl_seconds: 1800
   cheap:
     model: openai/gpt-6-luna
     effort: medium
+    cache_ttl_seconds: 1800
 
 # The single model Pi uses when routing is switched off (/route off or PI_ROUTER=off).
 # This is also configuration A in the evaluation.

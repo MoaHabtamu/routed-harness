@@ -7,7 +7,8 @@ import { parsePolicy } from "../src/policy/schema.ts";
 import { advice, features, input, POLICY_TEXT, policy, pool, stateOn, transcript } from "./helpers.ts";
 
 test("policy file parses and names its version", () => {
-	assert.equal(policy().version, "1.0.0");
+	assert.equal(policy().version, "1.1.0");
+	assert.equal(policy().models.mid?.cache_ttl_seconds, 1800);
 });
 
 test("policy rejects unknown keys and missing rules", () => {
