@@ -15,11 +15,13 @@ Everything here is known to be wrong, approximate or untested. Each item names w
 
 ## Policy and floors (`src/policy/decide.ts`)
 
-9. **Sub-task children are not routed and are not floor-checked call by call.** A child runs pinned to the tier chosen from its spec. The floor applies if the spec's files or text name a sensitive path. A child that wanders into `payments/` without the spec naming it stays on its tier.
+9. **Sub-task children are not routed and are not floor-checked call by call, and do not inherit the parent's floor.** A child runs pinned to the tier chosen from its spec, by a `decide()` call that starts from `initialState()`. The floor applies only if the spec's files or text name a sensitive path. A parent already floored to strong can delegate to a cheap child, and a child that wanders into `payments/` without the spec naming it stays on its tier (interim scenario S4).
 10. **Paths in shell commands are found heuristically.** Only tokens containing `/` or a file extension count, so `cd payments && ls` does not mark `payments/` as touched (reading or editing a file there does).
 11. **Retries always stay on the failed model.** There is no fallback to another provider on overload.
 12. **The rules engine reads the task text** (hard-sounding words, length) to suggest a *higher* tier. Injected text can therefore raise cost, bounded only by the $3 per-task budget, but it cannot lower a tier below a floor.
 13. **A manual `/model` change to a physical model** silently stops routing (Pi no longer calls `route()`). `/route status` still reports routing as on.
+13a. **Non-zero exits count as failures whatever they mean.** A grep or rg with no match (exit 1), `git diff --quiet`, `test -f`, and pytest exit 4 (usage error) or 5 (no tests collected) all count as failed commands, and the pytest ones as failing test runs. Two in a row step the session up, and `failingTestRuns` resets only on a passing test, so a session that never runs a passing test stays stepped up (observed with grep in `scripts/integration.sh grepmiss`; interim scenario S1).
+13b. **No check that the target model's context window holds the conversation.** If the router moves a session larger than the target's window minus Pi's 16,384 reserve (e.g. Opus at 300k to Sol or Luna at 272k), Pi compacts before sending. `budget_exceeded` bypasses the payback gate, so this is most likely when a long session crosses the budget (interim scenario S2).
 
 ## Evidence and evaluation
 
@@ -36,3 +38,4 @@ Everything here is known to be wrong, approximate or untested. Each item names w
 ## Pi behaviour the router does not control
 
 23. **Pi's cache warming bypasses the router.** Pi 1.8.0 keeps prompt caches warm by default (`cacheWarming: "idle"`): it re-sends the latest request to the physical model that served it, during long tool runs and for up to 30 minutes when idle. These refreshes never reach `route()`. The plugin watches `cache_warming_decision`. On `warm` it marks that model's cache refreshed (it assumes the refresh succeeded) and writes a `cache_warm` record. The receipt shows the refresh count and Pi's cost *estimate*. `RESULTS.md` counts their reported cost from the session's `usage` entries. The router does not stop warming a model it is about to leave.
+24. **A `direct` request between a decision and its response blanks that decision's check.** Pi routes a compaction summary through `route()` (reason `direct`) after the router has decided the main request and before it is sent. The plugin's `flushPending` writes the earlier decision with `actual: null`, and the main response then matches no pending record. So the estimate-versus-actual check is missing for exactly the requests that a compaction reshaped (interim scenario S2).
