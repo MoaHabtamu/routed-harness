@@ -1,0 +1,21 @@
+{
+  "trained": false,
+  "source": "hand-set prior, before any tuning run; replace with scripts/train-logistic.ts output",
+  "bias": -0.6,
+  "weights": {
+    "first_call": 0.9,
+    "log_calls": -0.4,
+    "log_prefix_k": 0.2,
+    "explore": -0.5,
+    "edit": 0.3,
+    "verify_pass": -1.5,
+    "consecutive_failed_cmds": 1.8,
+    "recent_failed_cmds": 0.8,
+    "failing_test_runs": 2.2,
+    "same_file_edits": 1.6,
+    "no_progress": 1.2,
+    "log_task_chars": 0.6
+  },
+  "cheapBelow": 0.35,
+  "strongFrom": 0.65
+}

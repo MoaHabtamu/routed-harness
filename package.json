@@ -1,0 +1,24 @@
+{
+  "name": "pi-routed-harness",
+  "version": "0.1.0",
+  "description": "Cache-aware model router for the Pi coding agent: engines advise, a readable policy decides, every switch is priced first.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./src/index.ts"]
+  },
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@types/node": "22.15.0",
+    "typescript": "5.9.3"
+  }
+}

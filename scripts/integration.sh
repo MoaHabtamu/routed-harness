@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Integration tests inside real Pi, in a container with no network and no keys, using the
+# scripted mock provider (test/fixtures/mock-provider.ts).
+#
+#   scripts/integration.sh [stepup|floor|subtask|probe|off|all]
+#
+# Outputs land in tmp/integration/<script>/ (traces/, pi.jsonl, stderr.txt).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="$ROOT/tmp/integration"
+IMAGE="${IMAGE:-node:22-slim}"
+PI="/plugin/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js"
+
+run() {
+  local name="$1" script="$2"; shift 2
+  local dir="$OUT/$name"
+  rm -rf "$dir"; mkdir -p "$dir/traces" "$dir/task"
+  docker run --rm --network none \
+    -v "$ROOT:/plugin:ro" -v "$dir:/out" -w /out/task \
+    -e PI_ROUTER_POLICY=/plugin/test/fixtures/policy.mock.yaml \
+    -e PI_ROUTER_TRACE_DIR=/out/traces \
+    -e PI_ROUTER_TASK_ID="integration-$name" \
+    -e MOCK_SCRIPT="$script" \
+    "${EXTRA_ENV[@]}" \
+    "$IMAGE" sh -c "node $PI $* > /out/pi.jsonl 2> /out/stderr.txt; echo exit=\$? >> /out/stderr.txt"
+  echo "== $name: $(tail -1 "$dir/stderr.txt")  traces: $(cat "$dir"/traces/*.jsonl 2>/dev/null | wc -l) lines"
+}
+
+EXTRA_ENV=(-e PI_ROUTER_ENGINE="${PI_ROUTER_ENGINE:-rules}")
+what="${1:-all}"
+ROUTER="-e /plugin/test/fixtures/mock-provider.ts -e /plugin/src/index.ts --model router/auto -p --mode json --no-session"
+
+[[ $what == stepup || $what == all ]] && run stepup stepup "$ROUTER 'Fix the failing build'"
+[[ $what == floor || $what == all ]] && run floor floor "$ROUTER 'Tidy up the helper module'"
+if [[ $what == subtask || $what == all ]]; then
+  EXTRA_ENV+=(-e PI_ROUTER_CHILD_EXTENSIONS=/plugin/test/fixtures/mock-provider.ts)
+  run subtask subtask "$ROUTER 'Create the file via a sub-task'"
+  EXTRA_ENV=(-e PI_ROUTER_ENGINE="${PI_ROUTER_ENGINE:-rules}")
+fi
+if [[ $what == off || $what == all ]]; then
+  EXTRA_ENV=(-e PI_ROUTER=off)
+  run off stepup "$ROUTER 'Fix the failing build'"
+  EXTRA_ENV=(-e PI_ROUTER_ENGINE="${PI_ROUTER_ENGINE:-rules}")
+fi
+if [[ $what == probe || $what == all ]]; then
+  run probe short "-e /plugin/test/fixtures/mock-provider.ts -e /plugin/test/fixtures/setmodel-probe.ts --model mock/strong -p --mode json --no-session 'Say two things'"
+  grep PROBE "$OUT/probe/stderr.txt" || true
+fi
