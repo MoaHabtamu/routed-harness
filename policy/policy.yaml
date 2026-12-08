@@ -9,7 +9,7 @@ version: "2.0.0"
 # Prices, context windows and cache lifetimes come from Pi's model catalog unless overridden
 # here (US dollars per million tokens).
 # - Sol 6.2 runs through the Codex (ChatGPT) plan: Pi's openai-codex provider, 500k window,
-#   list price $2 / $10. Pi's catalog gives no cache lifetime; OpenAI documents a default
+#   list price $2 / $10 ($4 / $15 above 272,000 input tokens). Pi's catalog gives no cache lifetime; OpenAI documents a default
 #   lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
 #   (Prompt caching prices B), so cache_ttl_seconds is set here.
 # - Muse Ember 1.1 runs free through OpenRouter (meta/muse-ember-1.1:free), added to Pi by
@@ -50,10 +50,10 @@ latency:
   # When the target is missed: lower the reasoning effort one step (keeps the cache).
   when_exceeded: lower_effort
 
-# Once the session has touched one of these paths, its later routed calls never run below
-# the stated tier. A path counts once a tool call reads, edits, writes or runs a command
-# naming it, so the call that first touches it may already have run lower; a path named in
-# the task text applies from the first call. Task text can raise a tier but never lower one.
+# Once the router has detected that the session touched one of these paths, its later
+# agent-loop calls never run below the stated tier (summaries and retries are decided earlier). A path counts once a tool call reads, edits, writes or runs a command
+# naming it, so the call that first touches it may already have run lower; a path in the task
+# text (a word containing "/") applies from the first call. Task text can raise a tier but never lower one.
 sensitive_paths:
   - pattern: "**/payments/**"
     min_tier: strong

@@ -24,7 +24,7 @@
 
 Tuesday's run had no provider errors.
 
-**Jonah Becker:** "Both OpenRouter accounts are under their own limits (`/api/v1/key` and the activity page). The pilot's: 212 of 1,000 free requests today, busiest minute this hour 11, against a limit of 20. The eval's: 407 of 1,000 today, busiest minute 14. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
+**Jonah Becker:** "Both OpenRouter accounts are under their own limits (`/api/v1/key` and the activity page). The pilot's: 212 of 1,000 free requests today, busiest minute this hour 11, against a limit of 20. The eval's (it runs one task at a time): 407 of 1,000 today, busiest minute 14. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
 
 **Agent Spend, Wednesday 14:00–15:00:**
 - Panel 6: `retry_same_model` fired 187 times (daily mean: 9).
