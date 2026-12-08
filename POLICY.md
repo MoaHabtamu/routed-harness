@@ -10,7 +10,7 @@ Each rule has a short name in `code font`. That name appears in every decision r
 
 | Tier | Model | How it is reached | Reasoning effort | List price (USD per million tokens: input / cached read / cache write / output) | Context window |
 |---|---|---|---|---|---|
-| strong | GPT-6.2 Sol (`openai-codex/gpt-6.2-sol`) | Pi's Codex (ChatGPT plan) login | medium (Pi's default) | 2.00 / 0.10 / 2.50 / 10.00 | 500,000 |
+| strong | GPT-6.2 Sol (`openai-codex/gpt-6.2-sol`) | Pi's Codex (ChatGPT plan) login | medium (Pi's default) | 2.00 / 0.10 / 2.50 / 10.00 (4.00 / 0.20 / 5.00 / 15.00 above 272,000 input tokens) | 500,000 |
 | cheap | Muse Ember 1.1 (`openrouter/meta/muse-ember-1.1:free`) | OpenRouter, free tier | medium | 0.10 / 0.004 / — / 0.50 | 1,048,576 |
 
 There is no mid tier in this version. An engine that suggests "mid" gets strong (a missing tier rounds up), and a one-tier step-up from cheap goes to strong.
@@ -44,7 +44,7 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
 
 6. **Step down again** (`step_down_quiet`). A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
 
-7. **Safety floors for sensitive code** (`sensitive_floor`). Work that touches these paths never runs below the stated tier:
+7. **Safety floors for sensitive code** (`sensitive_floor`). Once the session has touched one of these paths, its later calls never run below the stated tier:
 
    | Path pattern | Minimum tier |
    |---|---|
@@ -52,7 +52,7 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
    | `**/auth/**` | strong |
    | `**/*secret*` | strong |
 
-   A path counts as touched when the session reads, edits or writes a file there, or runs a command that names it. A path named in the task text also raises the floor, because the task text may only ever raise a tier, never lower it. Once set, a floor holds for the rest of the task, and a move up to meet it is allowed even when the switch cap is reached. Floors apply to calls in the agent's conversation (rules 4 to 9). Compaction summaries and retries are decided earlier (rules 2 and 3), so in a floored session a summary still runs on the cheap model. A sub-task's child does not inherit the parent's floor: its tier is chosen from its own spec (KNOWN_GAPS 9, interim scenario S4).
+   A path counts as touched when the session reads, edits or writes a file there, or runs a command that names it. The router learns that from the tool call, so the call that first touches the path may already have run on a lower tier; the floor holds from the next call. A path named in the task text raises the floor from the first call, because the task text may only ever raise a tier, never lower it. Once set, a floor holds for the rest of the task, and a move up to meet it is allowed even when the switch cap is reached. Floors apply to calls in the agent's conversation (rules 4 to 9). Compaction summaries and retries are decided earlier (rules 2 and 3), so in a floored session a summary still runs on the cheap model. A sub-task's child does not inherit the parent's floor: its tier is chosen from its own spec (KNOWN_GAPS 9, interim scenario S4).
 
 8. **Budget** (`budget_exceeded`). **$3.00** per task is the threshold for this downgrade rule, not a hard spending cap: calls continue after it. Once a task has spent $3.00, any agent-loop call whose proposed tier is above the cheapest tier the safety floors allow is moved down to that tier. Compaction summaries and retries are decided earlier and are not affected. Floors still win over the budget, and the switch cap can keep a session where it is.
 

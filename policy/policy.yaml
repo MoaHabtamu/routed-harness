@@ -50,9 +50,10 @@ latency:
   # When the target is missed: lower the reasoning effort one step (keeps the cache).
   when_exceeded: lower_effort
 
-# Work under these paths never runs below the stated tier. A path counts once the session
-# reads, edits, writes or runs a command naming it. Text in the task can raise a tier
-# but can never lower one below these floors.
+# Once the session has touched one of these paths, its later routed calls never run below
+# the stated tier. A path counts once a tool call reads, edits, writes or runs a command
+# naming it, so the call that first touches it may already have run lower; a path named in
+# the task text applies from the first call. Task text can raise a tier but never lower one.
 sensitive_paths:
   - pattern: "**/payments/**"
     min_tier: strong
