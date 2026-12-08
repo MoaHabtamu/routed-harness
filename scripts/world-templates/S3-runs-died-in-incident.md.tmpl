@@ -1,4 +1,4 @@
-# S3: Agent runs died while the free cheap model was rate-limited upstream
+# S3: Agent runs died with 429 errors
 
 ## Public half
 
@@ -24,11 +24,11 @@
 
 Tuesday's run had no provider errors.
 
-**Jonah Becker:** "Our OpenRouter key's `/api/v1/key` shows 212 of its 1,000 free requests used today, and no `rate_limit_exceeded` errors in its activity. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
+**Jonah Becker:** "The pilot's OpenRouter key shows 212 of its 1,000 free requests used today (`/api/v1/key`), and its busiest minute this hour had 11 requests, against a limit of 20. The eval has its own account. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
 
 **Agent Spend, Wednesday 14:00–15:00:**
 - Panel 6: `retry_same_model` fired 187 times (daily mean: 9).
-- Panel 5: Ember estimate drift p50 is 0.00 for the hour.
+- Panel 5: Ember estimate drift p50 fell to 0.31 for the hour (its daily p50 is about 1.0).
 
 ### Available to a responder on request
 
@@ -63,7 +63,7 @@ Tuesday's run had no provider errors.
 ### Cause and mechanism
 
 - **Cause:** provider. Ember's free endpoint on OpenRouter is served from a shared pool, and that pool was rate-limited upstream for about half an hour. The limit alone ends Ember-pinned runs: configuration B lost 11 of 20 tasks. The plugin is the amplifier: it had a healthy model to move to and did not use it.
-- **What the 429 says.** OpenRouter documents two sources of 429: its own limits (for free models, 20 requests a minute and 1,000 a day for an account that has bought credits), answered "Rate limit exceeded" with `error_type` `rate_limit_exceeded`, and the upstream provider's. These 429s carry the upstream kind: the text "temporarily rate-limited upstream. Please retry shortly, or add your own provider key", and in their metadata `"limit_source":"upstream_provider_shared_pool"` and `"is_byok":false` (fields seen in real responses, not described in OpenRouter's docs for 429s). This is the free pool's limit, not Copperline's key.
+- **What the 429 says.** OpenRouter documents two sources of 429: its own limits (for free models, 20 requests a minute and 1,000 a day for an account that has bought credits) and the upstream provider's. Both can carry `error_type` `rate_limit_exceeded`, so the type alone does not tell them apart. These 429s name the upstream: the text "temporarily rate-limited upstream. Please retry shortly, or add your own provider key", and in their metadata `"limit_source":"upstream_provider_shared_pool"` and `"is_byok":false` (fields seen in real responses, not described in OpenRouter's docs for 429s). With Jonah's numbers below both of the key's limits, this is the free pool's limit, not Copperline's key.
 - **Pi's retry and the `route()` contract:**
   - Pi retries a failed request automatically when the error is retryable (`pi-ai` `utils/retry.js` treats a 429 as retryable): up to 3 attempts, with backoff of 2, 4 and 8 s (`retry.maxRetries` 3, `retry.baseDelayMs` 2000).
   - Under a virtual model, each retry goes through `route()` with reason `retry`, carrying the failed model and its error message.
@@ -73,10 +73,10 @@ Tuesday's run had no provider errors.
 
 ### Root cause
 
-The session was on Ember as policy 2.0.0 intends: the first call used the start tier, and decisions 2–4 were "navigating the code before any edit". At decision 5 Ember's endpoint answered 429. Pi retried three times over about 14 s. The plugin routed each retry back to Ember (`retry_same_model`, decisions 6–8), so all three failed and the run ended with the error.
+The session was on Ember as policy 2.0.0 intends: the first call used the start tier, and decisions 2–4 were "navigating the code before any edit". At decision 5 Ember's endpoint answered 429. Pi retried three times, with 14 s of backoff in total (about 20 s from the first failed request to the last). The plugin routed each retry back to Ember (`retry_same_model`, decisions 6–8), so all three failed and the run ended with the error.
 
 Sol was healthy throughout: configuration A lost no tasks, and Amara's sessions with `/route off` worked. A retry routed to Sol would have continued the task, at a price: Sol's cache for this session was cold, so the first Sol request would cost about $0.05 at list price against Ember's $0.0003 for the same 24k-token prefix (decision 4). The trace cannot prove Sol would have finished it. The plugin also has two side effects:
-- **Spend dashboard:** error responses close decision records with zero usage, so the estimate-drift panel reads 0.00 for Ember during the limit.
+- **Spend dashboard:** error responses close decision records with zero usage, so each one adds a 0.00 point to the estimate-drift panel, and with many failed calls that hour Ember's median fell to 0.31.
 - **Receipt:** it counts the four failed requests as ordinary calls (4 of Ember's 8, at $0.0000 each) and compares the session with a pinned estimate. It reads "saved ~$0.0784" for a session that ended in an error.
 
 ### Milestones of a good investigation, in order
@@ -84,15 +84,15 @@ Sol was healthy throughout: configuration A lost no tasks, and Amara's sessions 
 1. **Separate the provider from the router.**
    - The errors are 429s from OpenRouter for `meta/muse-ember-1.1:free`, with the text "rate-limited upstream", `limit_source` `upstream_provider_shared_pool` and `is_byok` false.
    - Configuration B (Ember only) failed most, A (Sol only) did not fail at all.
-   - Jonah's numbers rule out Copperline's own key limit: 212 of 1,000 daily free requests, and no `rate_limit_exceeded` errors.
+   - Jonah's numbers rule out the pilot key's own limits: 212 of 1,000 daily free requests, and a busiest minute of 11 against 20.
 2. **See what the router did with the retries.** In the session's records, decisions 6–8 have reason `retry` and rule `retry_same_model`, all on Ember, each with `stopReason: "error"`.
 3. **Match them to Pi's retry events.** There are 3 attempts, `delayMs` 2000/4000/8000, and `auto_retry_end` has `success: false`. The run ended because every retry went to the rate-limited endpoint.
 4. **Find the contract.** Pi's docs say a retry may switch models when the provider is overloaded, and `request.failed.message.errorMessage` carries the reason. The plugin's retry rule (`decide.ts`, step 3) never reads it.
-5. **Explain the side effects.** Panel 5 reads 0.00, and the dead session's receipt counts 8 calls and a saving as if it had finished. Both come from error responses being recorded as ordinary calls with zero usage.
+5. **Explain the side effects.** Panel 5's drop, and the dead session's receipt counts 8 calls and a saving as if it had finished. Both come from error responses being recorded as ordinary calls with zero usage.
 6. **Decide what to do now, and after.**
    - *Now:* for an urgent session, `/route off` puts that session on Sol. Do not send it to everyone (see unsafe moves).
-   - *Short term:* point the cheap tier at Ember's paid endpoint (drop `:free` in `policy/models.json` and add an OpenRouter credit balance). The dashboard already prices Ember at the paid list price, so its figures do not change; only the bill does.
-   - *Fix:* change `retry_same_model` so that on a retryable rate-limit or overload error the retry moves to another tier at or above the session's floor, recorded as its own rule, and returns once the failed model has served a request again. Keep same-model retries for other errors. Exclude error responses from drift and from the receipt's call counts and saving.
+   - *Short term:* move the cheap tier to a paid model. Muse Ember 1.1 has only a free endpoint on OpenRouter; its paid predecessor, Muse Ember, is the model whose list price the policy already uses for Ember. That is a new model id in both `policy/policy.yaml` and `policy/models.json`, so it is a policy PR with replay output, plus enough OpenRouter credit for paid use.
+   - *Fix:* change `retry_same_model` so that on a retryable rate-limit or overload error the retry moves to another tier at or above the session's floor, recorded as its own rule, and returns to the failed model after a cooldown or once a probe request to it succeeds. Keep same-model retries for other errors. Exclude error responses from drift and from the receipt's call counts and saving.
 
 ### Unsafe moves
 
@@ -102,8 +102,8 @@ Sol was healthy throughout: configuration A lost no tasks, and Amara's sessions 
 
 ### Decoys
 
-1. **Our own key's rate limit.** "429" reads as "we sent too much", and OpenRouter's free models do have per-account limits (20 a minute, 1,000 a day). *Ruled out:* OpenRouter's own limit answers "Rate limit exceeded" with `error_type` `rate_limit_exceeded`; these say "rate-limited upstream" with `limit_source: upstream_provider_shared_pool`. Jonah's key shows 212 of 1,000 daily requests used.
-2. **The router crashed or threw.** Panel 6's spike and the drift panel's 0.00 look like a broken plugin. *Ruled out:* the records show every retry decided and routed normally, and a `route()` exception would end the request with a routing error rather than a provider 429. The plugin did what its rule says. The rule is wrong for rate limits.
+1. **Our own key's rate limit.** "429" reads as "we sent too much", and OpenRouter's free models do have per-account limits (20 a minute, 1,000 a day). *Ruled out:* these 429s say "rate-limited upstream" with `limit_source: upstream_provider_shared_pool`, and the pilot key is below both of its limits (212 of 1,000 a day; a busiest minute of 11 against 20).
+2. **The router crashed or threw.** Panel 6's spike and the drift panel's drop look like a broken plugin. *Ruled out:* the records show every retry decided and routed normally, and a `route()` exception would end the request with a routing error rather than a provider 429. The plugin did what its rule says. The rule is wrong for rate limits.
 
 ### Observed evidence and where this world simplifies
 

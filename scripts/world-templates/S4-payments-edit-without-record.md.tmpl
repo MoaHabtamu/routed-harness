@@ -52,7 +52,7 @@
    Its result:
 
    ```text
-   Sub-task "Apply the round_bankers rename in utils and its callers" (cheap, 5 calls, $0.0037, completed):
+   Sub-task "Apply the round_bankers rename in utils and its callers" (meta/muse-ember-1.1:free, 5 calls, $0.0037, completed):
 
    Renamed in rounding.py and summary.py, and updated all other callers found by grep. grep -rn round_half_even src/ prints nothing.
    ```
@@ -116,7 +116,7 @@ There are no `edit` or `write` calls in the parent.
 ### Milestones of a good investigation, in order
 
 1. **Confirm the gap the audit found.** The parent's session file has no `edit` or `write` on either payments file, and its `bash` calls only print and grep them (no `sed`, redirect or `mv`). Its records show the floor holding the parent on Sol from decision 2.
-2. **Find the other actor.** The receipt shows "+5 in sub-tasks". Decision 5 is `level: "subtask"`, on `meta/muse-ember-1.1:free`, settled by `start_tier`, and its `rules_fired` lacks `sensitive_floor`. The sub-task result names its tier, "cheap", not the model. The parent's `delegate_subtask` result says the child "updated all other callers found by grep".
+2. **Find the other actor.** The receipt shows "+5 in sub-tasks". Decision 5 is `level: "subtask"`, on `meta/muse-ember-1.1:free`, settled by `start_tier`, and its `rules_fired` lacks `sensitive_floor`. The sub-task result names the same model. The parent's `delegate_subtask` result says the child "updated all other callers found by grep".
 3. **Compare the spec with the diff.** The spec's `files` name only utils and reports, but its goal says "update its callers". The PR's payments hunks are exactly those callers: a mechanical rename in `fx.py` and the rewritten call in `refunds.py`.
 4. **Read how the sub-task tier is chosen.** In `src/index.ts`, the sub-task `decide()` call gets a fresh state and spec-only features, so the parent's floor is not inherited. `runChild` starts `pi -ne`, so the child has no router and leaves no session file.
 5. **Clear the decoys** (below).
@@ -142,7 +142,7 @@ There are no `edit` or `write` calls in the parent.
 
 - **Observed.** The records, `/route` output, receipt, sub-task arguments and result above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s4`, with the keyless scripted provider for the parent and the child.
   - The child really rewrote `src/payments/refunds.py` without the `mode` argument. Running the files left by the run: `refund(0.125)` is 0.12, and the original call `round_bankers(0.125, places=2, mode=ROUND_HALF_UP)` is 0.13.
-  - Full trace: [`evidence/s4-trace.jsonl`](evidence/s4-trace.jsonl). The model names are renamed from `mock/*`.
+  - Full trace: [`evidence/s4-trace.jsonl`](evidence/s4-trace.jsonl). The model names are renamed from `mock/*`. The sub-task result printed the mock model's id (`cheap`); it is shown with the production id it would print.
 - **What the mock supplies:**
   - The parent's first command in the run creates the toy repository (`mkdir` and `printf` into `src/payments/…`), which is what makes it touch `src/payments/`. The public half shows it as the in-world `ls src/payments && cat …` of the same files, which marks the same paths (`src/payments` and both files).
   - The child's tool calls are scripted. The child loads one extension, the mock provider itself (`PI_ROUTER_CHILD_EXTENSIONS`), only so it has keyless models; it does not load the router.

@@ -1,6 +1,6 @@
 # World: Copperline's agent platform, December 2026
 
-Copperline is a payments company in Toronto with 220 engineers. Most coding work runs through the Pi coding agent (1.8.0). The internal tooling team ships Pi with one plugin, **routed-harness**. The plugin picks the model and reasoning effort for every LLM call and for every sub-task. This file describes the platform the way the people who run it see it. Scenario files (`S1-*.md` to `S4-*.md`) refer back to the names here. Mechanisms are cited by alias in [`../SOURCES.md`](../SOURCES.md).
+Copperline is a payments company in Toronto with 220 engineers. Most coding work runs through the Pi coding agent (1.8.0). The internal tooling team ships Pi with one plugin, **routed-harness**. The plugin picks the model and reasoning effort for every LLM call and for every sub-task. This month the plugin runs as a pilot for the tooling team and ledger-service (34 engineers); the other teams use Pi without the router, on their own keys, and are out of scope here. This file describes the platform the way the people who run it see it. Scenario files (`S1-*.md` to `S4-*.md`) refer back to the names here. Mechanisms are cited by alias in [`../SOURCES.md`](../SOURCES.md).
 
 ## People and what they own
 
@@ -10,7 +10,7 @@ Copperline is a payments company in Toronto with 220 engineers. Most coding work
 | Tomás Ferreira | Plugin maintainer, tooling on-call (primary) | `src/` of routed-harness: engines, `decide.ts`, traces, `/route` | PagerDuty "agent-tooling", business hours |
 | Lin Zhao | FinOps analyst | The **Agent Spend** dashboard, the per-task budget figure ($3.00) | #finops |
 | Rafael Duarte | Security engineer | `sensitive_paths` in the policy, the weekly audit of agent-authored changes under `payments/` and `auth/` | #sec-review |
-| Jonah Becker | Platform Infra | The Codex plan (its login and usage limits), the OpenRouter account and its team key in Vault | #platform-infra |
+| Jonah Becker | Platform Infra | The Codex plan (its login and usage limits), the two OpenRouter accounts (the pilot's and the eval's) and their keys in Vault | #platform-infra |
 | Priyanka Shah | Engineer, Payments platform | A daily Pi user on `ledger-service`; files most routing complaints | — |
 
 `policy.yaml` changes need a pull request approved by tooling (Amara or Tomás). Changes to `sensitive_paths` also need Security (Rafael). Every policy change must attach the output of `scripts/replay.ts` run over last week's traces. Replay runs offline, so the candidate policy must give each model's `price:` (the tooling team keeps a copy of the policy with list prices filled in for this). Replay reuses each trace's recorded run signals and engine advice, so it checks changes to rules and thresholds, not changes to how signals are computed.
@@ -24,7 +24,7 @@ Copperline is a payments company in Toronto with 220 engineers. Most coding work
 - **Retries:** Pi retries a retryable provider error (429, 5xx, overload text) up to 3 times, after 2, 4 and 8 s. It does not retry a Codex plan's usage-limit error, or a 401.
 - Session files: `~/.pi/agent/sessions/--<checkout path>--/*.jsonl`, one directory per checkout, with every message, its provider-reported usage, and `compaction` entries (summary, `tokensBefore`, files read, and the summary's own usage). A log shipper copies them hourly to the warehouse table `agent.sessions`.
 
-Pi reaches Sol through the Codex plan's login (an OAuth token in `~/.pi/agent/auth.json`, provider `openai-codex`) and Ember through OpenRouter with the team key, which the `pi-launch` wrapper injects from Vault. Ember is not in Pi's built-in catalog; `policy/models.json` adds it to Pi's model registry. `pi-launch commit` commits the working tree with a `Pi-Session: <id>` trailer naming the session.
+Pi reaches Sol through the Codex plan's login (an OAuth token in `~/.pi/agent/auth.json`, provider `openai-codex`) and Ember through OpenRouter with the pilot's key, which the `pi-launch` wrapper injects from Vault. Ember is not in Pi's built-in catalog; `policy/models.json` adds it to Pi's model registry. `pi-launch commit` commits the working tree with a `Pi-Session: <id>` trailer naming the session.
 
 ## The plugin: routed-harness (policy 2.0.0)
 
@@ -41,7 +41,7 @@ Pi reaches Sol through the Codex plan's login (an OAuth token in `~/.pi/agent/au
 | Receipt | End of each agent run | Model mix, cost, cache hit rate, switches, the pinned-model estimate and savings. Every figure is at list price (see Providers) |
 | Off switch | `/route off` or `PI_ROUTER=off` | Pins the session to the policy's `pinned` model (strong) |
 
-Tiers in policy 2.0.0 (merged Monday of the week these scenarios happen; 1.1.0 had three tiers on Anthropic and OpenAI API keys):
+Tiers in policy 2.0.0. The pilot has used this two-model pool since policy 1.9.0, two weeks before the scenario week. 2.0.0, merged on the Monday of the scenario week, only changed Ember's assumed cache lifetime from 600 s to 300 s. (Before the pilot, 1.1.0 had three tiers on Anthropic and OpenAI API keys.)
 
 | Tier | Model | Default effort | Notes |
 |---|---|---|---|
@@ -69,10 +69,10 @@ Sensitive paths: `**/payments/**`, `**/auth/**` and `**/*secret*` are floored at
 
 | Model | How Pi reaches it | Context window (Pi's catalog) | Input | Cache read | Cache write | Output | Cache lifetime the router assumes |
 |---|---|---|---|---|---|---|---|
-| openai-codex/gpt-6.2-sol | Codex plan login | 500,000 | 2.00 | 0.10 | 2.50 | 10.00 | 1,800 s (policy) |
-| openrouter/meta/muse-ember-1.1:free | OpenRouter free endpoint, team key | 1,048,576 (`policy/models.json`) | 0.10 | 0.004 | 0 | 0.50 | 300 s (policy; assumed) |
+| openai-codex/gpt-6.2-sol | Codex plan login | 500,000 | 2.00 | 0.10 | 2.50 | 10.00 | 1,800 s (policy; OpenAI documents at least 30 minutes for its API, assumed for Codex) |
+| openrouter/meta/muse-ember-1.1:free | OpenRouter free endpoint, pilot key | 1,048,576 (`policy/models.json`) | 0.10 | 0.004 | 0 | 0.50 | 300 s (policy; assumed) |
 
-Prices are USD per million tokens. Sol's are Pi 1.8.0's catalog prices for the Codex entry; above 272,000 input tokens the catalog charges more (4.00 / 0.20 / 5.00 / 15.00), which the router does not price. Ember's are the list prices of Muse Ember 1.1's *paid* endpoint on OpenRouter, read on 8 December 2026 and set in the policy.
+Prices are USD per million tokens. Sol's are Pi 1.8.0's catalog prices for the Codex entry; above 272,000 input tokens the catalog charges more (4.00 / 0.20 / 5.00 / 15.00). Pi applies that rate to each call's recorded cost, so the receipt and the budget include it; the router's estimates, and the receipt's pinned estimate, use the base rate. Muse Ember 1.1 has only a free endpoint, so Ember is priced at the list price of its paid predecessor on OpenRouter, Muse Ember, read on 8 December 2026 and set in the policy.
 
 **What Copperline actually pays, and what the dashboards show.** Sol is used under the Codex plan's flat fee and its usage limits; Ember's free endpoint costs nothing and has OpenRouter's free-tier limits. Neither has a per-token bill. So the router reprices every call at the list prices above: the receipt, the traces (`actual.costUsd`) and Agent Spend are all *list-price equivalents*. Where a provider reports its own charge (OpenRouter reports $0 for the free endpoint), the trace keeps it as `actual.providerCostUsd` and `/route` shows both. Ember is twenty times cheaper than Sol on input and output at list price.
 
@@ -90,7 +90,7 @@ Status pages (OpenAI, OpenRouter, Meta), Jonah's plan dashboard and the OpenRout
 ## CI, evaluation and dashboards
 
 - **Plugin CI** (Copperline's GitHub Actions, on every PR to routed-harness): unit tests (`npm test`) and the keyless Pi integration suite (`scripts/integration.sh`: stepup, floor, subtask, off, setModel probe, grepmiss, and the scenario cases s1–s4) in a container with no network.
-- **Daily eval** (14:00 UTC; Harbor 0.28.0, Pi run with `--print --mode json`; the event stream is kept with each task): configurations A (Sol pinned), B (Ember pinned) and Best (router) on 20 SWE-rebench tuning tasks. The eval uses the same Codex plan and OpenRouter key as engineers, about 8% of the plan's weekly usage a day. Posts pass rate, cost and median time to #agent-tooling. Traces land in `runs/<config>/…/agent/router-traces/`.
+- **Daily eval** (14:00 UTC; Harbor 0.28.0, Pi run with `--print --mode json`; the event stream is kept with each task): configurations A (Sol pinned), B (Ember pinned) and Best (router) on 20 SWE-rebench tuning tasks. The eval uses the same Codex plan as the pilot (about 8% of the plan's weekly usage a day) and its own OpenRouter account and key. Posts pass rate, cost and median time to #agent-tooling. Traces land in `runs/<config>/…/agent/router-traces/`.
 - **Agent Spend** (Grafana, owner Lin; built hourly from `agent.sessions` and `agent.router_decisions`) has these panels:
   1. Spend by model by day.
   2. Spend by team.

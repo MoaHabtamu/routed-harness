@@ -25,7 +25,7 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
 
 ## The rules, in the order they are applied
 
-1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, every call goes to the pinned model and nothing else on this page applies. `/route on` turns routing back on.
+1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, Pi is switched to the pinned model itself, so the router is not consulted at all and nothing else on this page applies (not even the safety floors, which matter only when a cheaper model could be chosen). `/route on` turns routing back on.
 
 2. **Work outside the conversation** (`direct_request`). When Pi needs a model for its own housekeeping, such as summarising a long conversation to make room ("compaction"), it uses the **cheap** model, which also has the larger context window.
 
@@ -52,14 +52,14 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
    | `**/auth/**` | strong |
    | `**/*secret*` | strong |
 
-   A path counts as touched when the session reads, edits or writes a file there, or runs a command that names it. A path named in the task text also raises the floor, because the task text may only ever raise a tier, never lower it. Once set, a floor holds for the rest of the task, and a move up to meet it is allowed even when the switch cap is reached. A sub-task's child does not inherit the parent's floor: its tier is chosen from its own spec (KNOWN_GAPS 9, interim scenario S4).
+   A path counts as touched when the session reads, edits or writes a file there, or runs a command that names it. A path named in the task text also raises the floor, because the task text may only ever raise a tier, never lower it. Once set, a floor holds for the rest of the task, and a move up to meet it is allowed even when the switch cap is reached. Floors apply to calls in the agent's conversation (rules 4 to 9). Compaction summaries and retries are decided earlier (rules 2 and 3), so in a floored session a summary still runs on the cheap model. A sub-task's child does not inherit the parent's floor: its tier is chosen from its own spec (KNOWN_GAPS 9, interim scenario S4).
 
 8. **Budget** (`budget_exceeded`). **$3.00** per task is the threshold for this downgrade rule, not a hard spending cap: calls continue after it. Once a task has spent $3.00, any agent-loop call whose proposed tier is above the cheapest tier the safety floors allow is moved down to that tier. Compaction summaries and retries are decided earlier and are not affected. Floors still win over the budget, and the switch cap can keep a session where it is.
 
 9. **When not to switch at all.** Even when the rules above point to a different model, the router stays where it is if:
    - **Too soon** (`no_switch_hysteresis`): fewer than **3** calls since the last switch. This stops flip-flopping. A floor, a step-up or the budget can still force a switch. A step-up forces only the move to its own tier: if the engine asks for a higher one, the call goes only as far as the step-up's tier.
    - **Too many switches** (`no_switch_cap`): the task has already switched model **6** times. Only a safety floor can force another switch.
-   - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm means the next call has to rebuild the whole conversation at the new model's cache-write price. The router estimates that extra cost and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule: it is done for quality, not to save money.
+   - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm usually means the next call has to rebuild the conversation on the new model, unless that model still holds a warm cache of it from earlier in the session. The router estimates the extra cost from both models' cache states and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule: it is done for quality, not to save money.
 
 10. **Slow calls** (`latency_lower_effort`). If the median of the last 5 calls took longer than **60 seconds**, the next call uses one step less reasoning effort (this keeps the cache). This does not apply during a step-up.
 

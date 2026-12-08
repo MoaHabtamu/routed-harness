@@ -1,8 +1,8 @@
 ── Router receipt ──────────────────────────
-Calls: 55   switches: 3
+Calls: 31   switches: 3
 Model mix:
-  openai-codex/gpt-6.2-sol               47 calls   85%  $2.1922
-  openrouter/meta/muse-ember-1.1:free     8 calls   15%  $0.0590
-Cost: $2.2512   cache hit rate: 93.0%   median call: 1.5s
-Pinned to openai-codex/gpt-6.2-sol: ~$2.8522 (estimate)   difference: saved ~$0.6009 (estimate)
+  openai-codex/gpt-6.2-sol               23 calls   74%  $2.4402
+  openrouter/meta/muse-ember-1.1:free     8 calls   26%  $0.0590
+Cost: $2.4992   cache hit rate: 87.1%   median call: 1.5s
+Pinned to openai-codex/gpt-6.2-sol: ~$2.1712 (estimate)   difference: cost ~$0.3280 (estimate)
 ────────────────────────────────────────────

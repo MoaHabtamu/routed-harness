@@ -36,7 +36,9 @@ import {
 } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-type Step = { tool: string; args: Record<string, unknown> } | { text: string };
+type ToolStep = { tool: string; args: Record<string, unknown> };
+// A step is one tool call, several tool calls in one response (`tools`), or final text.
+type Step = ToolStep | { tools: ToolStep[] } | { text: string };
 
 const SCRIPTS: Record<string, Step[]> = {
 	// Two failed commands in a row, then a fix and a passing check.
@@ -126,9 +128,12 @@ SCRIPTS.harmless = [
 ];
 
 // Interim scenario S2: a long debugging session on the strong tier grows the prefix close to its
-// 500k window; after the fix, a step-down to the cheap tier (1M window) for the wrap-up; the wrap-up
-// re-reads two logs, then a failing regression test steps back up to strong, past its window.
-const solReads: Step[] = Array.from({ length: 36 }, (_, i) => ({ tool: "read", args: { path: `logs/settle-${String(i + 1).padStart(2, "0")}.log` } }));
+// 500k window (three logs per response, so few calls are priced above Sol's 272k tier and the
+// session stays under the $3.00 budget); after the fix, a step-down to the cheap tier (1M window)
+// for the wrap-up; the wrap-up re-reads two logs, then the regression-test edit steps back up to
+// strong, past its window.
+const logPath = (i: number) => `logs/settle-${String(i).padStart(2, "0")}.log`;
+const solReads: Step[] = Array.from({ length: 12 }, (_, k) => ({ tools: [1, 2, 3].map((j) => ({ tool: "read", args: { path: logPath(k * 3 + j) } })) }));
 SCRIPTS.bigsession = [
 	{ tool: "bash", args: { command: `mkdir -p logs tests && for i in $(seq -w 1 36); do yes "2026-12-10T14:0$((10#$i % 10)):00Z batcher worker=$i settle txn=$i state=PENDING->SETTLED lock=acquired" | head -c 49000 > logs/settle-$i.log; done && ${FAKE_PYTEST_SETUP}` } },
 	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
@@ -199,7 +204,7 @@ SCRIPTS.ratelimit = [
 ];
 
 let stepNo = 0;
-const cacheByModel = new Map<string, { prompt: number; at: number }>();
+const cacheByModel = new Map<string, { prompt: number; at: number; sys: string }>();
 
 function charsOf(x: unknown): number {
 	return JSON.stringify(x ?? "").length;
@@ -225,7 +230,7 @@ export default function (pi: ExtensionAPI) {
 		api: "mock-api",
 		models: PROD
 			? [
-					{ id: "strong", name: "Mock strong (Sol-shaped)", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }, contextWindow: 500000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+					{ id: "strong", name: "Mock strong (Sol-shaped)", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, tiers: [{ inputTokensAbove: 272000, input: 4, output: 15, cacheRead: 0.2, cacheWrite: 5 }] }, contextWindow: 500000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
 					{ id: "cheap", name: "Mock cheap (Ember-shaped)", reasoning: true, input: ["text"], cost: { input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0 }, contextWindow: 1048576, maxTokens: 8000 },
 				]
 			: [
@@ -255,9 +260,12 @@ export default function (pi: ExtensionAPI) {
 				if (latencyMs > 0) await new Promise((r) => setTimeout(r, latencyMs));
 				const prompt = Math.ceil(messages.reduce((s, m) => s + charsOf(m.content), 0) / 4) + baseTokens;
 				const now = Date.now();
+				// A cache hit needs the same model, the same system prompt, a prompt at least as long as the
+				// last one (a compaction rewrites the prefix) and the cache lifetime not yet passed.
+				const sys = String((context as { systemPrompt?: string }).systemPrompt ?? "");
 				const prev = cacheByModel.get(model.id);
-				const cacheRead = prev && (now - prev.at) / 1000 < ttlOf(model.id) ? Math.min(prev.prompt, prompt) : 0;
-				cacheByModel.set(model.id, { prompt, at: now });
+				const cacheRead = prev && prev.sys === sys && prompt >= prev.prompt && (now - prev.at) / 1000 < ttlOf(model.id) ? prev.prompt : 0;
+				cacheByModel.set(model.id, { prompt, at: now, sys });
 
 				const out: AssistantMessage = {
 					role: "assistant",
@@ -285,7 +293,7 @@ export default function (pi: ExtensionAPI) {
 							? '429: {"message":"Provider returned error","code":429,"metadata":{"raw":"meta/muse-ember-1.1:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok","provider_name":"Meta","is_byok":false,"provider_error_code":"429","limit_source":"upstream_provider_shared_pool"}}'
 							: '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
 					out.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
-					cacheByModel.set(model.id, prev ?? { prompt: 0, at: 0 });
+					cacheByModel.set(model.id, prev ?? { prompt: 0, at: 0, sys: "" });
 					stream.push({ type: "error", reason: "error", error: out });
 					stream.end();
 					return;
@@ -294,9 +302,9 @@ export default function (pi: ExtensionAPI) {
 				if ("text" in step) {
 					out.content.push({ type: "text", text: `[${model.id} effort=${options?.reasoning ?? "none"}] ${step.text}` });
 				} else {
-					const tc: ToolCall = { type: "toolCall", id: `call_${done}_${now}`, name: step.tool, arguments: step.args as never };
+					const calls = "tools" in step ? step.tools : [step];
 					out.content.push({ type: "text", text: `[${model.id} effort=${options?.reasoning ?? "none"}]` });
-					out.content.push(tc);
+					calls.forEach((c, i) => out.content.push({ type: "toolCall", id: `call_${done}_${i}_${now}`, name: c.tool, arguments: c.args as never } as ToolCall));
 					out.stopReason = "toolUse";
 				}
 				calculateCost(model, out.usage);

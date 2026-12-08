@@ -4,5 +4,5 @@ Model mix:
   openai-codex/gpt-6.2-sol               10 calls   77%  $0.1070
   openrouter/meta/muse-ember-1.1:free     3 calls   23%  $0.0032
 Cost: $0.1102   cache hit rate: 84.6%   median call: 1.5s
-Pinned to openai-codex/gpt-6.2-sol: ~$0.1372 (estimate)   difference: saved ~$0.0271 (estimate)
+Pinned to openai-codex/gpt-6.2-sol: ~$0.1373 (estimate)   difference: saved ~$0.0271 (estimate)
 ────────────────────────────────────────────

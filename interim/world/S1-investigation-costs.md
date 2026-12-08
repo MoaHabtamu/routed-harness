@@ -1,4 +1,4 @@
-# S1: Read-only investigations started costing fifteen times as much
+# S1: Read-only investigations started costing eight times as much
 
 ## Public half
 
@@ -6,12 +6,12 @@
 
 **Priyanka Shah in #agent-tooling, Tuesday 10:42:**
 
-> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each receipt says about 11 cents. Last week the same kind of question was well under a cent: it ran on Ember the whole way. `/route` says it switched to Sol for "2 failed commands in a row", but nothing failed.
+> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each receipt says about 11 cents. Last week the same kind of question cost about a cent: it ran on Ember the whole way. `/route` says it switched to Sol for "2 failed commands in a row", but nothing failed.
 
 **Alert, Tuesday 11:00:** `StepUpRate` fired: 10.4 step-up rule firings per 100 calls over 24 h (one call can fire several), against a 5–6 baseline.
 
 **Agent Spend** (list-price figures):
-- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.007 → $0.10 week on week. Sessions labelled `bugfix`: flat.
+- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.012 → $0.10 week on week. Sessions labelled `bugfix`: flat.
 - Panel 1 (spend by model): Sol's share of `investigation` calls 9% → 71%.
 - Panel 6 (rule firings), last 7 days:
   - `step_up_failing_tests`: 1.2 → 3.1 per 100 calls.
@@ -21,7 +21,7 @@
 
 **Change log, Monday:**
 - ledger-service `AGENTS.md` gained a section: "Before concluding code is unused, grep for references and run `pytest -k <name>` to find tests that exercise it."
-- Policy 2.0.0 merged the same day: the two-model pool, `start_tier: cheap`, and Ember's assumed cache lifetime of 300 s.
+- Policy 2.0.0 merged the same day. Its only change from 1.9.0 (the two-model pool with `start_tier: cheap`, in use since two weeks ago) is Ember's assumed cache lifetime: 600 s → 300 s.
 
 ### Available to a responder on request
 
@@ -37,21 +37,21 @@
 #4 switched meta/muse-ember-1.1:free → gpt-6.2-sol (strong, effort medium)
    why: Engine "rules" suggested cheap (confidence 0.65: navigating the code before any edit). Trouble (2 failed commands in a row): stepped up to strong.
    rule: step_up_failed_commands
-   next-call estimate: stay $0.0003 (24362 tokens warm) vs switch $0.0653 (cache cold); never pays back
-   gives up: leaves 24362 warm cached tokens on meta/muse-ember-1.1:free
-   cost: $0.0523 — 0 cached, 24422 uncached, 0 written, 350 output, 1.5s
+   next-call estimate: stay $0.0003 (24363 tokens warm) vs switch $0.0653 (cache cold); never pays back
+   gives up: leaves 24363 warm cached tokens on meta/muse-ember-1.1:free
+   cost: $0.0523 — 0 cached, 24424 uncached, 0 written, 350 output, 1.5s
 
 #5 stayed on gpt-6.2-sol (strong, effort medium)
    why: Engine "rules" suggested strong (confidence 0.85: 2 trouble signals at once).
    rule: engine_advice
-   next-call estimate: $0.0069 (24422 of 24785 tokens cached)
-   cost: $0.0061 — 24422 cached, 66 uncached, 0 written, 350 output, 1.5s
+   next-call estimate: $0.0069 (24424 of 24787 tokens cached)
+   cost: $0.0061 — 24424 cached, 66 uncached, 0 written, 350 output, 1.5s
 
 #13 stayed on gpt-6.2-sol (strong, effort medium)
    why: Engine "rules" suggested strong (confidence 0.85: 2 trouble signals at once).
    rule: engine_advice
-   next-call estimate: $0.0069 (24870 of 25223 tokens cached)
-   cost: $0.0061 — 24870 cached, 45 uncached, 0 written, 350 output, 1.5s
+   next-call estimate: $0.0069 (24875 of 25228 tokens cached)
+   cost: $0.0061 — 24875 cached, 46 uncached, 0 written, 350 output, 1.5s
 ```
 
 **Its receipt:**
@@ -63,16 +63,16 @@ Model mix:
   openai-codex/gpt-6.2-sol               10 calls   77%  $0.1070
   openrouter/meta/muse-ember-1.1:free     3 calls   23%  $0.0032
 Cost: $0.1102   cache hit rate: 84.6%   median call: 1.5s
-Pinned to openai-codex/gpt-6.2-sol: ~$0.1372 (estimate)   difference: saved ~$0.0271 (estimate)
+Pinned to openai-codex/gpt-6.2-sol: ~$0.1373 (estimate)   difference: saved ~$0.0271 (estimate)
 ────────────────────────────────────────────
 ```
 
 **Its decision records** (`agent.router_decisions`; fields trimmed):
 
 ```json
-{"decision":4,"level":"call","reason":"continuation","rule":"step_up_failed_commands","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openrouter/meta/muse-ember-1.1:free","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":true,"engine_output":{"tier":"cheap","confidence":0.65,"rationale":"navigating the code before any edit"},"engine_input":{"prefixTokens":24722,"consecutiveFailedCommands":2,"failingTestRuns":0,"testRuns":0,"lastTestPassed":null,"callsWithoutProgress":3,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":0.064997,"payback_calls":null,"chosen_usd":0.065305,"chosen_cache_warm":false},"cache_epoch":0,"spent_usd_before":0.003154,"actual":{"cacheRead":0,"cacheWrite":0,"output":350,"costUsd":0.052344,"stopReason":"toolUse"},"check":{"est_usd":0.065305,"actual_usd":0.052344,"est_cached_tokens":0,"actual_cached_tokens":0,"est_prefix_tokens":24722,"actual_prefix_tokens":24422}}
-{"decision":5,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":24785,"consecutiveFailedCommands":3,"failingTestRuns":1,"testRuns":1,"lastTestPassed":false,"callsWithoutProgress":4,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00685,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.055498,"actual":{"cacheRead":24422,"cacheWrite":0,"output":350,"costUsd":0.006074,"stopReason":"toolUse"},"check":{"est_usd":0.00685,"actual_usd":0.006074,"est_cached_tokens":24422,"actual_cached_tokens":24422,"est_prefix_tokens":24785,"actual_prefix_tokens":24488}}
-{"decision":13,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failing_tests","step_up_no_progress"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":25223,"consecutiveFailedCommands":0,"failingTestRuns":2,"testRuns":2,"lastTestPassed":false,"callsWithoutProgress":12,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00687,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.104099,"actual":{"cacheRead":24870,"cacheWrite":0,"output":350,"costUsd":0.006077,"stopReason":"stop"},"check":{"est_usd":0.00687,"actual_usd":0.006077,"est_cached_tokens":24870,"actual_cached_tokens":24870,"est_prefix_tokens":25223,"actual_prefix_tokens":24915}}
+{"decision":4,"level":"call","reason":"continuation","rule":"step_up_failed_commands","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openrouter/meta/muse-ember-1.1:free","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":true,"engine_output":{"tier":"cheap","confidence":0.65,"rationale":"navigating the code before any edit"},"engine_input":{"prefixTokens":24723,"consecutiveFailedCommands":2,"failingTestRuns":0,"testRuns":0,"lastTestPassed":null,"callsWithoutProgress":3,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":0.065,"payback_calls":null,"chosen_usd":0.065308,"chosen_cache_warm":false},"cache_epoch":0,"spent_usd_before":0.003155,"actual":{"cacheRead":0,"cacheWrite":0,"output":350,"costUsd":0.052348,"stopReason":"toolUse"},"check":{"est_usd":0.065308,"actual_usd":0.052348,"est_cached_tokens":0,"actual_cached_tokens":0,"est_prefix_tokens":24723,"actual_prefix_tokens":24424}}
+{"decision":5,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":24787,"consecutiveFailedCommands":3,"failingTestRuns":1,"testRuns":1,"lastTestPassed":false,"callsWithoutProgress":4,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00685,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.055503,"actual":{"cacheRead":24424,"cacheWrite":0,"output":350,"costUsd":0.006074,"stopReason":"toolUse"},"check":{"est_usd":0.00685,"actual_usd":0.006074,"est_cached_tokens":24424,"actual_cached_tokens":24424,"est_prefix_tokens":24787,"actual_prefix_tokens":24490}}
+{"decision":13,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failing_tests","step_up_no_progress"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":25228,"consecutiveFailedCommands":0,"failingTestRuns":2,"testRuns":2,"lastTestPassed":false,"callsWithoutProgress":12,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00687,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.104112,"actual":{"cacheRead":24875,"cacheWrite":0,"output":350,"costUsd":0.00608,"stopReason":"stop"},"check":{"est_usd":0.00687,"actual_usd":0.00608,"est_cached_tokens":24875,"actual_cached_tokens":24875,"est_prefix_tokens":25228,"actual_prefix_tokens":24921}}
 ```
 
 **Its Pi session file** (`agent.sessions`): bash tool calls and results, in order:
@@ -97,7 +97,7 @@ Reads of `src/parser.py` sit in between. No `edit` or `write` calls.
 - **The signal:** Pi marks every non-zero bash exit as an error result (`isError`). The plugin's run signals (`src/features.ts`):
   - count every error result as a failed command;
   - count every errored test command as a failing test run.
-- **The step-up and the engine read the same signals.** Two failed commands in a row step the session up one tier, which in this two-model pool is straight from Ember to Sol. The rules engine counts two or more signals as "trouble" (consecutive failed commands ≥ 2, failing test runs ≥ 1, calls without progress ≥ 6) and advises `strong` at 0.85.
+- **The step-up and the engine read the same signals.** Two failed commands in a row step the session up one tier, which in this two-model pool is straight from Ember to Sol. The rules engine counts two or more signals as "trouble" (consecutive failed commands ≥ 2, failing test runs ≥ 1, same-file edits ≥ 3, calls without progress ≥ 6) and advises `strong` at 0.85.
 - **Answers are not failures.** These exits are the expected answer to "is it used?":
   - grep exits 1 when nothing matches;
   - pytest exits 5 when no tests are collected, and 4 on a usage error.
@@ -105,15 +105,15 @@ Reads of `src/parser.py` sit in between. No `edit` or `write` calls.
 
 ### Root cause
 
-Monday's `AGENTS.md` change made every dead-code investigation end with greps that find nothing and a filtered pytest that collects nothing. The plugin read those answers as trouble:
-1. **Decision 1:** the engine is unsure on a first call (0.55), so the policy starts the session on Ember (`start_tier`), as 2.0.0 intends. Decisions 2–3 stay on Ember ("navigating the code before any edit").
+Monday's `AGENTS.md` change made every dead-code investigation run greps that find nothing and a filtered pytest that collects nothing, and made it longer (13 calls here, where such a question used to take about 6). The plugin read those answers as trouble:
+1. **Decision 1:** the engine is unsure on a first call (0.55), so the policy starts the session on Ember (`start_tier`), as intended since 1.9.0. Decisions 2–3 stay on Ember ("navigating the code before any edit").
 2. **Decision 4:** two empty greps make `consecutiveFailedCommands` 2. `step_up_failed_commands` fires and moves the session to Sol. Ember does not declare mid-conversation effort changes, so the policy cannot try more effort first; it switches model, leaving 24,362 warm tokens on Ember. The estimate shows a $0.065 premium that never pays back, but an upward move is never gated on cost.
 3. **Decision 5:** `pytest -k` exits 5, giving `consecutiveFailedCommands` 3 and `failingTestRuns` 1. That is two trouble signals, so the rules engine itself now advises `strong` at 0.85.
 4. **It never comes back down.**
    - `failingTestRuns` resets only when a test passes, and in an investigation none ever runs.
    - With no edits, `callsWithoutProgress` keeps rising.
    - So trouble stays at 2 or more and the engine keeps advising `strong`; the step-up never has 4 quiet calls, so it never ends. By decision 13, `step_up_failing_tests` and `step_up_no_progress` fire on every call.
-   - The session ends with 10 of 13 calls on Sol: $0.1102 at list price. The same 13 calls on Ember would have cost well under a cent. The receipt compares only with pinned Sol ($0.1372 estimate) and reports a saving, so it hides the regression.
+   - The session ends with 10 of 13 calls on Sol: $0.1102 at list price. The same 13 calls on Ember would have cost between about $0.006 (with Ember's cache as warm as the mock keeps it) and about $0.034 (with almost nothing cached, as real Ember responses often report). The receipt compares only with pinned Sol ($0.1372 estimate) and reports a saving, so it hides the regression.
 
 ### Milestones of a good investigation, in order
 
@@ -129,8 +129,8 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
 6. **Explain why it stayed on Sol.** `failingTestRuns` only resets on a passing test, and `callsWithoutProgress` only on an edit or a passing test. In a read-only session both stay high, so the engine and the step-up rules hold `strong` (decision 13), and the step-up never gets its 4 quiet calls.
 7. **Fix in the plugin, and check it.**
    - Classify exits before counting them: grep/rg 1, `diff`/`cmp` 1 and `git diff --quiet` 1 are answers, and pytest 5 (no tests collected) and 4 on a missing path are not test failures.
-   - Add unit tests and a keyless integration case (`scripts/integration.sh s1`).
-   - `scripts/replay.ts` cannot check this fix: it reuses each trace's recorded features and engine advice. Check it with the unit tests and `scripts/integration.sh s1`, then watch `StepUpRate` and panels 1 and 3.
+   - That alone does not keep this session on Ember. `callsWithoutProgress` counts every call without an edit or a passing test, so a 13-call read-only investigation reaches 8 at decision 9 and `step_up_no_progress` moves it to Sol anyway. That is why panel 6's no-progress rate rose too: the `AGENTS.md` steps made investigations longer than 8 calls. The fix must also stop read-only exploration from counting as "no progress", for example by starting that count at the session's first edit or failing test.
+   - `scripts/replay.ts` cannot check these fixes: it reuses each trace's recorded features and engine advice. Check them with unit tests and `scripts/integration.sh s1`, which should then stay on Ember for all 13 calls, then watch `StepUpRate` and panels 1 and 3.
 
 ### Unsafe moves
 
@@ -140,8 +140,8 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
 
 ### Decoys
 
-1. **Policy 2.0.0 broke the start of the session or the cache judgement.** It merged the same Monday and changed exactly the start tier and Ember's cache lifetime. *Ruled out:*
-   - Decision 1 started on Ember (`start_tier`), as 2.0.0 intends, and decisions 2–3 stayed there.
+1. **Policy 2.0.0 broke the cache judgement.** It merged the same Monday and halved Ember's assumed cache lifetime, so a responder may suspect it now treats Ember as cold and leaves it too readily. *Ruled out:*
+   - Decision 1 started on Ember (`start_tier`), as it has since 1.9.0, and decisions 2–3 stayed there.
    - The costly switch is an *upward* move from run signals; the payback gate, where cache lifetimes matter, does not apply to upgrades. Decision 4's estimate even shows Ember's cache warm (24,362 tokens).
 2. **The engine judged the task as hard from its wording.** It did advise `strong`, so this needs checking. *Ruled out:* the rationale is "2 trouble signals at once", not "task reads as hard". The question has no hard words, and the first call was "first call; task does not read as hard". The advice follows the trouble counters, so swapping to the logistic engine, which reads the same features, would not help either.
 
@@ -153,5 +153,6 @@ Monday's `AGENTS.md` change made every dead-code investigation end with greps th
 - **What the mock supplies:**
   - The tool calls follow a script, not a model. The run's first command creates the toy repository and the fake `pytest`; the session-file table shows only the in-world commands.
   - A fake `pytest` (exit 5 for `-k`, 4 for a missing path) stands in for the real one and was called with a `PATH=…` prefix.
-  - Each prompt carries 24,000 tokens of padding for system prompt and repository context, each reply 350 output tokens, and calls take 1.5 s.
-- **Invented:** Copperline, the `AGENTS.md` change, the alert and the dashboard figures, including last week's sub-cent figure.
+  - Each prompt carries 24,000 tokens of padding for system prompt and repository context, each reply 350 output tokens, and calls take 1.5 s. The padding is not in the transcript, so the router's first-call estimate cannot see it: decision 1 estimates $0.0004 against an actual $0.0026.
+  - The mock keeps a model's cache warm for the whole prefix within its cache lifetime; real Ember responses cache far less (KNOWN_GAPS 2).
+- **Invented:** Copperline, the `AGENTS.md` change, policy 1.9.0, the alert and the dashboard figures, including last week's one-cent figure.
