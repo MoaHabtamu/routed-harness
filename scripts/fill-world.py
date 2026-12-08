@@ -5,7 +5,7 @@ root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 env=dict(os.environ,PATH=os.path.expanduser("~/.nvm/versions/node/v24.6.0/bin")+":"+os.environ["PATH"])
 def run(*a):
     return subprocess.run(["node","--experimental-strip-types","--no-warnings","scripts/render-evidence.ts",*a],cwd=root,env=env,capture_output=True,text=True,check=True).stdout.rstrip()
-RENAME={"mock/strong":"anthropic/claude-opus-5-5","mock/mid":"openai/gpt-6.2-sol","mock/cheap":"openai/gpt-6-luna"}
+RENAME={"mock/strong":"openai-codex/gpt-6.2-sol","mock/cheap":"openrouter/meta/muse-ember-1.1:free"}
 def ev(s): return f"interim/world/evidence/{s}-trace.jsonl"
 def sub(m):
     kind,s,arg=m.group(1),m.group(2),m.group(3)

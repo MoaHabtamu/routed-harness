@@ -49,7 +49,7 @@ if [[ $what == probe || $what == all ]]; then
   grep PROBE "$OUT/probe/stderr.txt" || true
 fi
 
-# Interim scenarios: production-shaped policy (policy.yaml 1.1.0 with mock models) and catalog.
+# Interim scenarios: production-shaped policy (policy.yaml 2.0.0 with mock models) and catalog.
 scenario() {
   local name="$1" script="$2" prompt="$3"; shift 3
   EXTRA_ENV=(-e PI_ROUTER_ENGINE=rules -e MOCK_CATALOG=prod -e MOCK_BASE_TOKENS="${MOCK_BASE_TOKENS:-24000}" -e MOCK_OUTPUT_TOKENS="${MOCK_OUTPUT_TOKENS:-350}" -e MOCK_LATENCY_MS="${MOCK_LATENCY_MS:-1500}" "$@")
@@ -58,6 +58,6 @@ scenario() {
 }
 [[ $what == s1 || $what == scenarios ]] && scenario s1 harmless "Is LegacyParser still used anywhere?"
 [[ $what == s2 || $what == scenarios ]] && scenario s2 bigsession "Find why the settlement batcher double-settles and fix it"
-[[ $what == s3 || $what == scenarios ]] && scenario s3 overload "Fix the failing build" -e MOCK_FAIL_MODEL=strong -e MOCK_FAIL_AT=4
+[[ $what == s3 || $what == scenarios ]] && scenario s3 ratelimit "How does the settlement batcher size its worker pool?" -e MOCK_FAIL_MODEL=cheap -e MOCK_FAIL_KIND=ratelimit -e MOCK_FAIL_AT=4
 [[ $what == s4 || $what == scenarios ]] && scenario s4 floorchild "Rename round_half_even to round_bankers" -e MOCK_CHILD_SCRIPT=floorchild -e PI_ROUTER_CHILD_EXTENSIONS=/plugin/test/fixtures/mock-provider.ts
 true

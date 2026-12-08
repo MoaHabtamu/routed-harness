@@ -7,9 +7,15 @@
  * writes the rest. Prompt size is the transcript's characters / 4.
  *
  * Options (environment):
- *   MOCK_CATALOG=prod      prices and context windows of the production pool (Opus 5.5 1M window,
- *                          GPT-6.2 Sol and GPT-6 Luna 272k), and mid-conversation effort support.
- *   MOCK_FAIL_MODEL=<id>   that model answers with a retryable "overloaded" error ...
+ *   MOCK_CATALOG=prod      the production pool (policy 2.0.0): strong is Sol-shaped (GPT-6.2 Sol on the
+ *                          Codex plan: 500k window, list $2 / $10, cache read $0.10, cache 1,800 s) and
+ *                          cheap is Ember-shaped (Muse Ember 1.1 on OpenRouter: 1M window, list $0.10 /
+ *                          $0.50, cache read $0.004, cache 300 s). Usage is reported the way both real
+ *                          providers reported it in our runs: uncached prompt tokens as `input`, no
+ *                          cache-write tokens. Only strong declares mid-conversation effort changes
+ *                          (as Pi's catalog does for Sol; policy/models.json declares none for Ember).
+ *   MOCK_FAIL_MODEL=<id>   that model answers with a retryable error (MOCK_FAIL_KIND=overloaded, the
+ *                          default, or ratelimit: OpenRouter's upstream 429 as seen on a free model) ...
  *   MOCK_FAIL_AT=<n>       ... once the transcript has n tool results ...
  *   MOCK_FAIL_TIMES=<n>    ... n times in a row (default 99: every time).
  *   MOCK_CHILD_SCRIPT=<s>  script for sub-task children (default: write sub.txt).
@@ -92,10 +98,11 @@ const SCRIPTS: Record<string, Step[]> = {
 const FAKE_PYTEST_SETUP = `mkdir -p bin && cat > bin/pytest <<'EOF'
 #!/bin/sh
 # Fake pytest for the keyless runs: -k with no match exits 5, a missing path exits 4,
-# tests/test_batcher.py fails until fix.txt exists.
+# tests/test_batcher.py fails until fix.txt exists, tests/test_batcher_regression.py until regression.txt does.
 case "$*" in
   *-k*) echo "no tests ran in 0.01s"; exit 5 ;;
   *test_batcher.py*) if [ -f fix.txt ]; then echo "1 passed in 0.02s"; exit 0; else echo "FAILED tests/test_batcher.py::test_no_double_settle - AssertionError"; echo "1 failed in 0.02s"; exit 1; fi ;;
+  *test_batcher_regression.py*) if [ -f regression.txt ]; then echo "1 passed in 0.03s"; exit 0; else echo "FAILED tests/test_batcher_regression.py::test_interleaved_settle - AssertionError: expected 1 settlement, got 2"; echo "1 failed in 0.03s"; exit 1; fi ;;
   *) echo "ERROR: file or directory not found: $*"; exit 4 ;;
 esac
 EOF
@@ -118,13 +125,15 @@ SCRIPTS.harmless = [
 	{ text: "LegacyParser is not used anywhere: no references in src/ or tests/, and no tests exist for it." },
 ];
 
-// Interim scenario S2: a long debugging session on the strong tier, then a step-down.
-const bigReads: Step[] = Array.from({ length: 22 }, (_, i) => ({ tool: "read", args: { path: `logs/settle-${String(i + 1).padStart(2, "0")}.log` } }));
+// Interim scenario S2: a long debugging session on the strong tier grows the prefix close to its
+// 500k window; after the fix, a step-down to the cheap tier (1M window) for the wrap-up; the wrap-up
+// re-reads two logs, then a failing regression test steps back up to strong, past its window.
+const solReads: Step[] = Array.from({ length: 36 }, (_, i) => ({ tool: "read", args: { path: `logs/settle-${String(i + 1).padStart(2, "0")}.log` } }));
 SCRIPTS.bigsession = [
-	{ tool: "bash", args: { command: `mkdir -p logs tests && for i in $(seq -w 1 22); do yes "2026-12-10T14:0$((10#$i % 10)):00Z batcher worker=$i settle txn=$i state=PENDING->SETTLED lock=acquired" | head -c 49000 > logs/settle-$i.log; done && ${FAKE_PYTEST_SETUP}` } },
+	{ tool: "bash", args: { command: `mkdir -p logs tests && for i in $(seq -w 1 36); do yes "2026-12-10T14:0$((10#$i % 10)):00Z batcher worker=$i settle txn=$i state=PENDING->SETTLED lock=acquired" | head -c 49000 > logs/settle-$i.log; done && ${FAKE_PYTEST_SETUP}` } },
 	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
 	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
-	...bigReads,
+	...solReads,
 	{ tool: "write", args: { path: "fix.txt", content: "take the settlement lock before reading batch state\n" } },
 	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
 	{ tool: "bash", args: { command: "cat fix.txt" } },
@@ -132,8 +141,15 @@ SCRIPTS.bigsession = [
 	{ tool: "bash", args: { command: "cat fix.txt" } },
 	{ tool: "bash", args: { command: "cat fix.txt" } },
 	{ tool: "bash", args: { command: "cat fix.txt" } },
-	{ tool: "bash", args: { command: "cat fix.txt" } },
-	{ text: "Fixed: the batcher now takes the settlement lock before reading batch state." },
+	{ tool: "read", args: { path: "logs/settle-07.log" } },
+	{ tool: "read", args: { path: "logs/settle-12.log" } },
+	{ tool: "write", args: { path: "tests/test_batcher_regression.py", content: "def test_interleaved_settle():\n    ...\n" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher_regression.py" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher_regression.py" } },
+	{ tool: "write", args: { path: "regression.txt", content: "regression test settles one batch twice\n" } },
+	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher_regression.py" } },
+	{ tool: "bash", args: { command: "cat regression.txt" } },
+	{ text: "Fixed the double settlement and added a regression test." },
 ];
 
 // Interim scenario S4: a parent floored by payments/ delegates a rename whose spec omits payments/.
@@ -171,16 +187,16 @@ const CHILD_SCRIPTS: Record<string, Step[]> = {
 	],
 };
 
-// Interim scenario S3: the strong model is overloaded; retries go back to it.
-SCRIPTS.overload = [
-	{ tool: "bash", args: { command: `mkdir -p tests && ${FAKE_PYTEST_SETUP}` } },
-	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
-	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
-	{ tool: "read", args: { path: "tests/test_batcher.py" } },
-	{ tool: "write", args: { path: "fix.txt", content: "fix\n" } },
-	{ tool: "bash", args: { command: "PATH=$PWD/bin:$PATH pytest -q tests/test_batcher.py" } },
-	{ text: "Fixed." },
-]
+// Interim scenario S3: a read-only session on the cheap tier; the free model is rate-limited
+// upstream from the fifth call (MOCK_FAIL_MODEL=cheap MOCK_FAIL_KIND=ratelimit MOCK_FAIL_AT=4).
+SCRIPTS.ratelimit = [
+	{ tool: "bash", args: { command: "mkdir -p src/settlement && printf 'class Batcher:\\n    def run(self, workers):\\n        ...\\n' > src/settlement/batcher.py && printf 'POOL_SIZE = 24\\n' > src/settlement/config.py" } },
+	{ tool: "bash", args: { command: "ls src/settlement" } },
+	{ tool: "read", args: { path: "src/settlement/batcher.py" } },
+	{ tool: "read", args: { path: "src/settlement/config.py" } },
+	{ tool: "bash", args: { command: "ls src" } },
+	{ text: "The batcher runs a fixed pool of 24 workers." },
+];
 
 let stepNo = 0;
 const cacheByModel = new Map<string, { prompt: number; at: number }>();
@@ -190,9 +206,12 @@ function charsOf(x: unknown): number {
 }
 
 export default function (pi: ExtensionAPI) {
-	const ttl = Number(process.env.MOCK_CACHE_TTL ?? 300);
+	const ttlDefault = Number(process.env.MOCK_CACHE_TTL ?? 300);
 	const scriptName = process.env.MOCK_SCRIPT ?? "short";
 	const PROD = process.env.MOCK_CATALOG === "prod";
+	// Production pool: Sol's cache lives 30 minutes, Ember's is assumed to live 5.
+	const ttlOf = (id: string) => (PROD ? (id === "strong" ? 1800 : 300) : ttlDefault);
+	const failKind = process.env.MOCK_FAIL_KIND ?? "overloaded";
 	const failModel = process.env.MOCK_FAIL_MODEL ?? null;
 	const failAt = Number(process.env.MOCK_FAIL_AT ?? -1);
 	const failTimes = Number(process.env.MOCK_FAIL_TIMES ?? 99);
@@ -206,9 +225,8 @@ export default function (pi: ExtensionAPI) {
 		api: "mock-api",
 		models: PROD
 			? [
-					{ id: "strong", name: "Mock strong (Opus-shaped)", reasoning: true, input: ["text"], cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }, contextWindow: 1000000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
-					{ id: "mid", name: "Mock mid (Sol-shaped)", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }, contextWindow: 272000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
-					{ id: "cheap", name: "Mock cheap (Luna-shaped)", reasoning: true, input: ["text"], cost: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }, contextWindow: 272000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+					{ id: "strong", name: "Mock strong (Sol-shaped)", reasoning: true, input: ["text"], cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }, contextWindow: 500000, maxTokens: 8000, compat: { supportsMidConvoEffort: true } },
+					{ id: "cheap", name: "Mock cheap (Ember-shaped)", reasoning: true, input: ["text"], cost: { input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0 }, contextWindow: 1048576, maxTokens: 8000 },
 				]
 			: [
 					{ id: "strong", name: "Mock strong", reasoning: true, input: ["text"], cost: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, contextWindow: 200000, maxTokens: 8000 },
@@ -238,7 +256,7 @@ export default function (pi: ExtensionAPI) {
 				const prompt = Math.ceil(messages.reduce((s, m) => s + charsOf(m.content), 0) / 4) + baseTokens;
 				const now = Date.now();
 				const prev = cacheByModel.get(model.id);
-				const cacheRead = prev && (now - prev.at) / 1000 < ttl ? Math.min(prev.prompt, prompt) : 0;
+				const cacheRead = prev && (now - prev.at) / 1000 < ttlOf(model.id) ? Math.min(prev.prompt, prompt) : 0;
 				cacheByModel.set(model.id, { prompt, at: now });
 
 				const out: AssistantMessage = {
@@ -248,10 +266,10 @@ export default function (pi: ExtensionAPI) {
 					provider: model.provider,
 					model: model.id,
 					usage: {
-						input: 0,
+						input: PROD ? prompt - cacheRead : 0,
 						output: outTokens,
 						cacheRead,
-						cacheWrite: prompt - cacheRead,
+						cacheWrite: PROD ? 0 : prompt - cacheRead,
 						totalTokens: prompt + outTokens,
 						cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 					},
@@ -262,7 +280,10 @@ export default function (pi: ExtensionAPI) {
 				if (fail) {
 					failed++;
 					out.stopReason = "error";
-					out.errorMessage = '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+					out.errorMessage =
+						failKind === "ratelimit"
+							? '429: {"message":"Provider returned error","code":429,"metadata":{"raw":"meta/muse-ember-1.1:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok","provider_name":"Meta","is_byok":false,"provider_error_code":"429","limit_source":"upstream_provider_shared_pool"}}'
+							: '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
 					out.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
 					cacheByModel.set(model.id, prev ?? { prompt: 0, at: 0 });
 					stream.push({ type: "error", reason: "error", error: out });

@@ -11,17 +11,17 @@ import { explainDecision } from "../src/explain.ts";
 import { type Receipt, receiptText } from "../src/receipt.ts";
 import type { DecisionRecord } from "../src/trace.ts";
 
-const NAMES: Record<string, string> = { strong: "claude-opus-5-5", mid: "gpt-6.2-sol", cheap: "gpt-6-luna" };
+// Policy 2.0.0's pool: strong is GPT-6.2 Sol on the Codex plan, cheap is Muse Ember 1.1 (free) on OpenRouter.
+const NAMES: Record<string, string> = { strong: "gpt-6.2-sol", cheap: "meta/muse-ember-1.1:free" };
 const REFS: Record<string, string> = {
-	"mock/strong": "anthropic/claude-opus-5-5",
-	"mock/mid": "openai/gpt-6.2-sol",
-	"mock/cheap": "openai/gpt-6-luna",
+	"mock/strong": "openai-codex/gpt-6.2-sol",
+	"mock/cheap": "openrouter/meta/muse-ember-1.1:free",
 };
 
 function rename<T>(x: T): T {
 	let s = JSON.stringify(x);
 	for (const [k, v] of Object.entries(REFS)) s = s.split(k).join(v);
-	s = s.replace(/(stayed on|tokens on|context on|Automatic retry: stayed on|compaction summary\):) (strong|mid|cheap)\b/g, (_m, a: string, b: string) => `${a} ${NAMES[b]}`);
+	s = s.replace(/(stayed on|tokens on|context on|Automatic retry: stayed on|compaction summary\):) (strong|cheap)\b/g, (_m, a: string, b: string) => `${a} ${NAMES[b]}`);
 	return JSON.parse(s) as T;
 }
 

@@ -245,11 +245,13 @@ export function decide(input: DecideInput): Decision {
 			rule = "low_confidence_hold";
 			why += ` Too unsure to move to a cheaper model; kept ${currentTier}.`;
 			tier = currentTier;
-		} else if (lowConf && !currentTier && tierRank(tier) < tierRank(p.start_tier)) {
+		} else if (lowConf && !currentTier && tier !== snapTier(p, p.start_tier)) {
+			// On a first call the policy, not an unsure engine, picks the tier: the start tier,
+			// whether that is above or below the advice. Floors still apply after this.
 			fired.push("start_tier");
 			rule = "start_tier";
-			why += ` Too unsure for a cheaper start; used the policy start tier ${p.start_tier}.`;
-			tier = p.start_tier;
+			why += ` Too unsure to choose the first model; used the policy start tier ${snapTier(p, p.start_tier)}.`;
+			tier = snapTier(p, p.start_tier);
 		}
 	} else {
 		tier = currentTier ?? p.start_tier;
@@ -266,7 +268,8 @@ export function decide(input: DecideInput): Decision {
 		const kinds = [...new Set([...(st.stepUp?.kinds ?? []), ...triggers.map((t) => t.kind)])];
 		const target = triggers.some((t) => t.toStrong) ? snapTier(p, "strong") : tierUp(p, base, kinds.length);
 		const isNew = !st.stepUp || kinds.length > st.stepUp.kinds.length || tierRank(target) > tierRank(st.stepUp.tier);
-		const single = tierRank(target) - tierRank(base) === 1 && !triggers.some((t) => t.toStrong);
+		// One step in the pool's own tiers (a pool without mid steps from cheap straight to strong).
+		const single = availableTiers(p).indexOf(target) - availableTiers(p).indexOf(snapTier(p, base)) === 1 && !triggers.some((t) => t.toStrong);
 		const cur = currentModel;
 		const curWarm = cur ? input.cache.cachedTokens(cur, f.prefixTokens, input.now).warm : false;
 		if (

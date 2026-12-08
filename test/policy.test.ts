@@ -12,17 +12,42 @@ test("policy file parses and names its version", () => {
 	assert.equal(policy().models.mid?.cache_ttl_seconds, 1800);
 });
 
-test("production policy: two tiers, Sol strong and Ember cheap, start strong, summaries on cheap", () => {
+test("production policy: two tiers, Sol strong and Ember cheap, start cheap, summaries on cheap", () => {
 	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
 	assert.equal(prod.version, "2.0.0");
 	assert.deepEqual(availableTiers(prod), ["cheap", "strong"]);
 	assert.equal(prod.models.strong?.model, "openai-codex/gpt-6.2-sol");
 	assert.equal(prod.models.cheap?.model, "openrouter/meta/muse-ember-1.1:free");
-	assert.equal(prod.start_tier, "strong");
+	assert.equal(prod.start_tier, "cheap");
 	assert.equal(prod.compaction.summary_tier, "cheap");
 	// With no mid model, "up one tier" from cheap is strong and a mid request snaps up to strong.
 	assert.equal(tierUp(prod, "cheap"), "strong");
 	assert.equal(snapTier(prod, "mid"), "strong");
+});
+
+test("two-tier pool: an unsure first call starts on the start tier (cheap), a confident one does not", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	const { mid: _mid, ...twoTier } = pool();
+	const unsure = decide(input({ policy: prod, pool: twoTier as never, advice: advice("mid", 0.55) }));
+	assert.equal(unsure.tier, "cheap");
+	assert.equal(unsure.rule, "start_tier");
+	const sure = decide(input({ policy: prod, pool: twoTier as never, advice: advice("strong", 0.7) }));
+	assert.equal(sure.tier, "strong");
+	assert.equal(sure.rule, "engine_advice");
+});
+
+test("two-tier pool: cheap to strong is a one-tier step-up, so effort goes up first on a warm model that allows it", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	const { mid: _mid, ...twoTier } = pool();
+	const cache = new CacheTracker();
+	cache.recordCall(twoTier.cheap.ref, 5000, 1_000_000 - 10_000);
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+	]);
+	const d = decide(input({ policy: prod, pool: twoTier as never, cache, state: stateOn("cheap"), features: extractFeatures(msgs), advice: advice("cheap", 0.9) }));
+	assert.equal(d.tier, "cheap");
+	assert.match(d.explanation, /raised effort/);
 });
 
 test("two-tier pool: a step-up from cheap goes to strong", () => {

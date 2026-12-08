@@ -34,8 +34,9 @@ models:
 pinned: strong
 
 # The tier used for the first call when the engine is unsure (confidence below
-# no_switch.min_confidence_to_step_down).
-start_tier: strong
+# no_switch.min_confidence_to_step_down). With two tiers, unsure work starts on the cheap
+# model: the step-up rules move it to strong when the run shows trouble.
+start_tier: cheap
 
 budget:
   # Spending ceiling for one task, in US dollars.

@@ -1,6 +1,6 @@
 # routed-harness
 
-A model router for the [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) coding agent. Before each LLM call, and for each sub-task handed to a fresh context, it decides which model and how much reasoning effort does the next piece of work. Decision engines only advise; a policy a non-engineer can read ([`POLICY.md`](POLICY.md)) decides. Every switch is priced against the warm prompt cache before it happens, every decision is logged with what the provider actually billed, and one command switches it off.
+A model router for the [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) coding agent. Before each LLM call, and for each sub-task handed to a fresh context, it decides which model and how much reasoning effort does the next piece of work. Decision engines only advise; a policy a non-engineer can read ([`POLICY.md`](POLICY.md)) decides. Every switch is priced against the warm prompt cache before it happens, every decision is logged with the tokens the provider reported and their cost at list price, and one command switches it off. The production pool is two models: GPT-6.2 Sol through a Codex plan (strong) and Muse Ember 1.1 through OpenRouter's free endpoint (cheap).
 
 | | |
 |---|---|
@@ -16,6 +16,8 @@ npm install -g @earendil-works/pi-coding-agent@1.8.0 && git clone <this repo> ro
 ```
 
 Then in Pi: `/model router/auto` (or start Pi with `pi --model router/auto`).
+
+The production pool needs both models available to Pi: sign in to the Codex plan with `/login` (stored in `~/.pi/agent/auth.json`), add Ember to Pi's registry by copying [`policy/models.json`](policy/models.json) to `~/.pi/agent/models.json` (or merging it into yours), and set `OPENROUTER_API_KEY`. [`scripts/real-smoke.sh`](scripts/real-smoke.sh) runs one small task this way in a container.
 
 | Command | What it does |
 |---|---|

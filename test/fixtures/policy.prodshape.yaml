@@ -1,39 +1,44 @@
-# policy/policy.yaml (1.1.0) with the keyless mock models in place of the real ones.
-# Run with MOCK_CATALOG=prod so prices and context windows match the production pool.
+# policy/policy.yaml (2.0.0) with the keyless mock models in place of the real ones.
+# Run with MOCK_CATALOG=prod so prices, context windows and usage reporting match the production pool.
 # Copperline model-routing policy.
 # Read POLICY.md for what each rule means in plain words.
 # The decision engines only advise; this file decides. Change it through a pull request,
 # bump the version, and re-check the change against past traces (scripts/replay.ts).
 
-version: "1.1.0-mock"
+version: "2.0.0-mock"
 
-# The models the router may use, one per tier. Prices and cache lifetimes come from Pi's
-# model catalog unless overridden here (US dollars per million tokens).
-# Pi's catalog gives no cache lifetime for the OpenAI models. OpenAI documents a default
-# lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
-# (Prompt caching prices B), so cache_ttl_seconds is set here. Anthropic's 5-minute lifetime
-# comes from the catalog.
+# The models the router may use, one per tier (a tier may be left out; this pool has two).
+# Prices, context windows and cache lifetimes come from Pi's model catalog unless overridden
+# here (US dollars per million tokens).
+# - Sol 6.2 runs through the Codex (ChatGPT) plan: Pi's openai-codex provider, 500k window,
+#   list price $2 / $10. Pi's catalog gives no cache lifetime; OpenAI documents a default
+#   lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
+#   (Prompt caching prices B), so cache_ttl_seconds is set here.
+# - Muse Ember 1.1 runs free through OpenRouter (meta/muse-ember-1.1:free), added to Pi by
+#   policy/models.json with a 1M window. It is priced here at the list price of the paid
+#   Muse Ember ($0.10 / $0.50, cache read $0.004), so estimates and receipts show what the
+#   same tokens cost at list price. Its cache lifetime is not published; 5 minutes is assumed.
+# Both models cost nothing at the margin this week (plan and free tier): every dollar figure
+# is a list-price equivalent.
 models:
   strong:
     model: mock/strong
-    effort: medium
-    cache_ttl_seconds: 300
-  mid:
-    model: mock/mid
-    effort: medium
+    effort: medium   # Pi's default effort, so Best's strong tier matches configuration A
     cache_ttl_seconds: 1800
   cheap:
     model: mock/cheap
     effort: medium
-    cache_ttl_seconds: 1800
+    cache_ttl_seconds: 300
+    price: { input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0 }
 
 # The single model Pi uses when routing is switched off (/route off or PI_ROUTER=off).
 # This is also configuration A in the evaluation.
 pinned: strong
 
 # The tier used for the first call when the engine is unsure (confidence below
-# no_switch.min_confidence_to_step_down).
-start_tier: mid
+# no_switch.min_confidence_to_step_down). With two tiers, unsure work starts on the cheap
+# model: the step-up rules move it to strong when the run shows trouble.
+start_tier: cheap
 
 budget:
   # Spending ceiling for one task, in US dollars.
@@ -60,7 +65,7 @@ sensitive_paths:
 
 # Signals from the run that move work to a stronger model.
 step_up:
-  failed_commands_in_a_row: 2   # two failed shell commands in a row: up one tier
+  failed_commands_in_a_row: 2   # two failed shell commands in a row: up one tier (with two tiers: strong)
   failing_test_runs: 2          # two failing test runs since the last pass: straight to strong
   same_file_edits: 4            # the same file edited four times: up one tier
   calls_without_progress: 8     # eight calls with no successful edit or passing test: up one tier
@@ -97,4 +102,4 @@ subtasks:
 
 # Requests outside the agent loop, such as Pi's compaction summaries.
 compaction:
-  summary_tier: mid
+  summary_tier: cheap

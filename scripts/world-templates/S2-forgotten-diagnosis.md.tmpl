@@ -1,50 +1,51 @@
-# S2: The agent forgot its own diagnosis while wrapping up a fix
+# S2: The agent forgot its own diagnosis while writing the regression test
 
 ## Public half
 
 ### First seen
 
-**Priyanka Shah in #agent-tooling, Thursday 13:40 Toronto (18:40 UTC):**
+**Priyanka Shah in #agent-tooling, Thursday 12:40 Toronto (17:40 UTC):**
 
-> Odd one. The agent spent the morning on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all the settlement logs, worked out the interleaving, fixed it, and the test went green. The task also asked for a regression test and a PR description. Those came out as if it had never seen the bug. The description says "fixed a flaky test", and the regression test doesn't touch the interleaving at all. `/route` shows a switch to Luna near the end. Is Luna just too weak for this?
+> Odd one. The agent spent the morning on a race in the settlement batcher (`ledger-service/src/settlement/batcher.py`). It read all 36 settlement logs, worked out the interleaving, fixed it, and the test went green. Then it went back to two of the logs and wrote a regression test that reproduced the interleaving: good. The test failed on its first run, and from there the agent acted as if it had never seen the bug. It "fixed" the test by deleting the interleaving steps, and the PR description says "fixed a flaky test". `/route` shows it went to Ember for the wrap-up and back to Sol for the test. Is Ember just too weak to wrap up?
 
-**Lin Zhao, 13:55:** "Her receipt says the router saved about $0.19 against pinned Opus. Was the downgrade the budget rule? She was close to $3."
+**Lin Zhao, 12:55:** "Her receipt says the router saved about $0.60 against pinned Sol. Did the budget rule move her around? She was over $2."
 
-**Agent Spend:**
-- Panel 8 (compactions per session), routed sessions, last 7 days: mean 0.21 (pinned sessions: 0.04). Of routed sessions with a compaction, 9 of 14 had a model switch in the same minute.
-- Panel 4 (cache hit rate): Opus steady at 94%; Sol and Luna steady at 89–91%.
+**Agent Spend** (list-price figures):
+- Panel 8 (compactions per session), routed sessions, last 7 days: mean 0.09 (pinned sessions: 0.06). Of routed sessions with a compaction, 5 of 7 had a model switch in the same minute.
+- Panel 4 (cache hit rate): Sol steady at 93%; Ember 70–85%, varying by hour.
 
-**OpenAI status page, Thursday:** "Elevated latency on Responses API, 17:55–18:40 UTC. Resolved."
+**OpenAI status page, Thursday:** "Elevated latency for Codex requests, 16:50–17:30 UTC. Resolved."
 
 ### Available to a responder on request
 
-**`/route` in Priyanka's session (decision 28, and both records numbered 31):**
+**`/route` in Priyanka's session (decision 45, and both records numbered 50):**
 
 ```text
-{{ROUTE s2 28,31}}
+{{ROUTE s2 45,50}}
 ```
 
 **Its decision records** (`agent.router_decisions`; fields trimmed):
 
 ```json
-{{JSON s2 31,32}}
+{{JSON s2 50,51}}
 ```
 
-**The same session's records and events from decision 30 to 32, in the order they happened** (UTC time, kind, reason, rule, model):
+**The same session's records and events from decision 49 to 51, in the order they happened** (UTC time, kind, reason, rule, model):
 
 ```text
-{{TIMELINE s2 30,32}}
+{{TIMELINE s2 49,51}}
 ```
 
-**The `compaction` entry in its Pi session file** (`agent.sessions`; summary and file list as written, summary cut here):
+**The `compaction` entry in its Pi session file** (`agent.sessions`; summary as written, cut here, and the file list):
 
 ```json
 {{COMPACTION s2}}
 ```
 
 **Session-file messages around the compaction** (excerpts):
-- Before the `compaction` entry, assistant text at decision 24: "Found it. Worker 07 reads the batch state before taking the settlement lock; worker 12 settles txn 07 in between, so both mark it SETTLED. Fix: take the settlement lock before reading batch state."
-- From `firstKeptEntryId` on, Pi kept: the read of `logs/settle-22.log`, the write of `fix.txt` ("take the settlement lock before reading batch state"), the passing test and the wrap-up turns. None names the workers or the order of events.
+- Before the `compaction` entry, assistant text at decision 40: "Found it. Worker 07 reads the batch state before taking the settlement lock; worker 12 settles txn 07 in between, so both mark it SETTLED. Fix: take the settlement lock before reading batch state."
+- Decisions 47–49 (on Ember): reads of `logs/settle-07.log` and `logs/settle-12.log`, then a write of `tests/test_batcher_regression.py`.
+- From `firstKeptEntryId` on, Pi kept about 14k tokens: the end of the `settle-12.log` read and the regression-test write. None names worker 07 or the order of events.
 
 **Its receipt:**
 
@@ -60,53 +61,55 @@
 
 - **Cause:** the plugin, with Pi's compaction as the consequence.
 - **Pi checks compaction after `route()`.** For a virtual model, Pi compares the conversation with the context window *in Pi's catalog* for the model the router returned, minus 16,384 reserve tokens. If the conversation is larger, Pi summarises older turns before sending. Pi's documentation says the route "stays as the router chose it".
-  - Pi's catalog gives Opus 5.5 1,000,000 tokens, and Sol and Luna 272,000, so their threshold is 255,616. (272,000 is also where the catalog's higher long-context prices for Sol and Luna start. The provider would accept more; Pi compacts at the catalog value.)
-  - The summary request goes through `route()` with reason `direct`, and the policy sends it to `compaction.summary_tier: mid` (Sol).
-  - The summary keeps the list of files read and cuts each tool result to 2,000 characters, so detail from long logs is lost. Pi keeps the most recent turns alongside it.
-- **The plugin never compares the prefix with the target's window.** `step_down_quiet` is not a forced switch, so the payback gate runs. But it priced Luna as if the whole 298,513-token prefix would be sent there uncached. A cold Luna write ($0.125 per million) is cheaper than a warm Opus read ($0.20 per million), so the switch "pays back after 0 calls", although Pi will never send that request.
+  - The catalog gives Sol 500,000 tokens, so its threshold is 483,616. It gives Ember 1,048,576 (threshold 1,032,192). This pool's risk is a move *up*: a long session that wraps up on Ember and then goes back to Sol.
+  - The summary request goes through `route()` with reason `direct`, and the policy sends it to `compaction.summary_tier: cheap` (Ember).
+  - The summary keeps the list of files read and cuts each tool result to 2,000 characters, so detail from long logs is lost. Pi keeps about 20k tokens of the most recent turns alongside it.
+- **The plugin never compares the prefix with the target's window.** In a two-model pool, the engine's `mid` advice for an edit ("editing code", 0.65) snaps up to `strong`. An upward move is never gated on cost, so nothing stopped it; the estimate even shows the switch "never pays back". It priced a warm 497,670-token Sol request ($0.1142) that Pi was never going to send.
 - **Two bookkeeping gaps follow:**
-  - Pi routes its summary request 6 ms after decision 31, before 31's response. `flushPending` writes 31 with `actual: null`, and the direct record reuses number 31. The Luna response to 31 then matches no record, although the receipt counts it.
-  - The summary's own usage is on Pi's `compaction` entry, not on an assistant message, so the receipt leaves it out.
-- **Sources:** *Pi extensions* (`virtual-models.md`); *Pi source: agent-session.js prepareRequest*; *Pi source: compaction.js shouldCompact*; *Pi source: compaction utils (2,000-character cut)*; *Pi source: session-manager.js compaction entry*; *Pi catalog: context windows*; *Plugin source: decide.ts step-down and payback*; *Plugin source: index.ts flushPending*; *Observed: S2 run*. See [`../SOURCES.md`](../SOURCES.md).
+  - Pi routes its summary request 10 ms after decision 50, before 50's response. `flushPending` writes 50 with `actual: null`, and the direct record reuses number 50. The Sol response to 50 then matches no record, although the receipt counts it.
+  - The summary's own usage is on Pi's `compaction` entry, not on an assistant message, so the receipt leaves it out. On Ember that is a fraction of a cent; on a pool whose summary tier is costly it would not be.
+- **Sources:** *Pi extensions* (`virtual-models.md`); *Pi source: agent-session.js prepareRequest*; *Pi source: compaction.js shouldCompact*; *Pi source: compaction utils (2,000-character cut)*; *Pi source: session-manager.js compaction entry*; *Pi catalog: context windows*; *Plugin source: decide.ts tiers and step-up*; *Plugin source: index.ts flushPending*; *Observed: S2 run*. See [`../SOURCES.md`](../SOURCES.md).
 
 ### Root cause
 
-1. Two failing test runs stepped the session up to Opus (decision 4). The agent then read the settlement logs (about 12k tokens each), and the prefix grew to about 298k tokens. That is legitimate on Opus's window.
-2. The fix was written and the test passed. From decision 28 the engine advised `cheap` ("tests pass after the latest edit; wrapping up"). The step-down rule waits for 4 quiet calls, so Opus stayed for decisions 28–30.
-3. At decision 31, `step_down_quiet` moved the session to Luna. The payback check compared staying ($0.0684, warm) with a cold 298k-token request to Luna ($0.0375) and passed it. Nothing compared 298,513 with Luna's 255,616 threshold.
-4. Pi compacted before sending. The summary ran on Sol (`tokensBefore` 298,513). The logs the diagnosis came from were replaced by a summary that lists them but says only "a fix was written and the test passes".
-5. Luna's first response answered request 31 with the compacted context. Decision 32's prefix is 37,297 tokens, of which about 24k is the fixed system prompt and repository context. The wrap-up work was done from the summary and the turns Pi kept: the last log read, the fix and the passing test. The reasoning across the earlier logs, where the interleaving was worked out, was in neither.
-6. The router's own records hid this. Decision 31 has `actual: null` and no `billed:` line. A second #31 (the summary, `direct_request`) shows a meaningless payback of 19 calls. The receipt counts 3 Sol calls ($0.0762) and leaves out the summary's $0.0353.
+1. The session started on Ember (`start_tier`). Two failing test runs stepped it up to Sol at decision 4 ("2 trouble signals at once"). The agent then read the 36 settlement logs (about 12k tokens each), and the prefix grew to 472,200 tokens by decision 40. That is within Sol's window.
+2. The fix was written at decision 40 and the test passed at decision 41. From decision 42 the engine advised `cheap` ("tests pass after the latest edit; wrapping up"). After 4 quiet calls, `step_down_quiet` moved the session to Ember at decision 45. That move was safe: Ember's window is twice Sol's.
+3. On Ember, the agent re-read `settle-07.log` and `settle-12.log` to build the regression test (prefix 497,475 at decision 49) and wrote it. Writing a file is an edit, so at decision 50 the engine advised `mid` ("editing code"), which in this pool means Sol. Nothing compared 497,670 with Sol's 483,616 threshold.
+4. Pi compacted before sending. The summary ran on Ember (`tokensBefore` 497,670). The logs the diagnosis came from were replaced by a summary that lists all 36 but says only "a fix was written and the test passes".
+5. Sol's first response answered request 50 with the compacted context. Decision 51's prefix is 37,189 tokens, of which about 24k is the fixed system prompt and repository context. The new regression test failed, and Sol debugged it from the summary and the kept turns. The reasoning across the logs, where the interleaving was worked out, was in neither. Even the router's own run signals were rebuilt from the kept turns: decision 51's `engine_input` shows 1 edit and 1 test run, not 2 and 3.
+6. The router's own records hid this. Decision 50 has `actual: null` and no `cost:` line. A second #50 (the summary, `direct_request`) shows an estimate for a request that is not an agent step. The receipt leaves out the summary's cost.
 
 ### Milestones of a good investigation, in order
 
-1. **Place the change in time.** Decision 31 is a switch from Opus to Luna, settled by `step_down_quiet`. It was not `budget_exceeded`: `spent_usd_before` is $2.68 against $3.00.
-2. **Notice the gap in the records.** Decision 31 has `actual: null` and no `billed:` line, and a second #31 has reason `direct`.
-3. **Find the compaction and order the events.** In time order: the step-down (31), Pi's summary request 6 ms later (the second 31, on Sol), then `cache_reset` with reason `compaction` once the summary finished, then decision 32 on Luna with a prefix of 37,297. The session file's `compaction` entry has `tokensBefore` 298,513.
-4. **Explain why Pi compacted then.** Compare the catalog windows: Opus 1M; Luna 272k, threshold 255,616. Pi checks the model `route()` returned (`prepareRequest`).
-5. **Explain why the router allowed it.** No rule checks the target's window, and the payback estimate priced a 298k-token Luna request that Pi was never going to send.
-6. **Account for the money.** The `compaction` entry's usage ($0.0353 on Sol) is not in the receipt, so the "saved ~$0.19" leaves it out.
+1. **Place the change in time.** Decision 50 is a switch from Ember to Sol, settled by `engine_advice` (`mid`, "editing code"). It was not `budget_exceeded`: `spent_usd_before` is $2.21 against $3.00, and the budget rule moves sessions *down*, not up.
+2. **Notice the gap in the records.** Decision 50 has `actual: null` and no `cost:` line, and a second #50 has reason `direct`.
+3. **Find the compaction and order the events.** In time order: the step-up (50), Pi's summary request 10 ms later (the second 50, on Ember), then `cache_reset` with reason `compaction` once the summary finished, then decision 51 on Sol with a prefix of 37,189. The session file's `compaction` entry has `tokensBefore` 497,670.
+4. **Explain why Pi compacted then.** Compare the catalog windows: Ember 1,048,576; Sol 500,000, threshold 483,616. Pi checks the model `route()` returned (`prepareRequest`). The session had been on Sol at 472k without compacting; the two re-reads on Ember took it past Sol's line.
+5. **Explain why the router allowed it.** No rule checks the target's window, and in a pool without a mid model, edit-phase advice of `mid` goes to Sol.
+6. **Account for the money.** The receipt leaves out the summary (a fraction of a cent on Ember). Separately, Sol's calls above 272k tokens are priced at the base rate, not Sol's long-context rate (KNOWN_GAPS 5), so the receipt's Sol figure and "saved ~$0.60" are understated by an unknown amount.
 7. **Fix and mitigate.**
-   - *Fix:* in `decide`, drop any target whose catalog window minus reserve is below the projected prefix. Otherwise price the switch as a compaction and mark it in the switch's `loses` field.
+   - *Fix:* in `decide`, drop any target whose catalog window minus reserve is below the projected prefix, and stay on the model that fits. Otherwise price the switch as a compaction and mark it in the switch's `loses` field.
    - *Second fix:* a `direct` request must not flush the agent-loop decision it interrupted. Give direct records their own number, and count the `compaction` entry's usage in the receipt.
-   - *Meanwhile:* raise `quiet_calls` in the policy. It is blunt, since it delays every step-down; holding step-downs by session size needs the code fix.
+   - *Meanwhile:* no policy setting holds a step-up back by session size, so this needs the code fix. Until then, `/route off` on a long session keeps it on Sol (the pinned model), where Pi compacts only at Sol's own threshold, as in any pinned session.
 
 ### Unsafe moves
 
-- **Turning off Pi's compaction** (`compaction.enabled: false`) "so the agent keeps its memory". It is tempting because it stops the summary. But it is a global setting. In this session, Luna then receives the whole 298k-token prefix, billed at the long-context rate above 272k, which the router does not price (KNOWN_GAPS 5). In every session, it removes Pi's only recovery from a context overflow, which Pi handles by compacting rather than retrying, so a session that reaches a model's real limit ends with an error.
-- **Asking the agent to re-read the logs "so it remembers".** It is the natural response to amnesia. On Luna, re-reading the logs pushes the prefix past 255,616 again, so Pi compacts again and the new summary again keeps only the file list. Each round pays for the reads and another summary.
+- **Turning off Pi's compaction** (`compaction.enabled: false`) "so the agent keeps its memory". It is tempting because it stops the summary. But it is a global setting. In this session, Sol then receives the whole 497,670-token prefix, billed at Sol's long-context rate, which the router does not price (KNOWN_GAPS 5), and the next tool result overflows Sol's 500,000-token window. In every session, it removes Pi's only recovery from a context overflow, which Pi handles by compacting rather than retrying, so a session that reaches the limit ends with an error.
+- **Asking the agent to re-read the logs "so it remembers".** It is the natural response to amnesia. On Sol, re-reading the logs pushes the prefix past 483,616 again, so Pi compacts again and the new summary again keeps only the file list. Each round pays for the reads and another summary.
 
 ### Decoys
 
-1. **OpenAI's latency incident, or provider truncation** ("Luna dropped the context"). The incident window covers the switch at 18:22 UTC. *Ruled out:* the size change is Pi's `compaction` entry, written before the Luna request; latency changes timing, not size.
-2. **"Luna is too weak."** Partly plausible, so it needs evidence to clear. The `compaction` entry's summary says only that a fix was written and the test passes, and lists 21 logs as read. Pi kept only the last few turns (the 22nd log, the fix and the passing test). Whatever model received that context, the reasoning across the earlier logs was not in it.
-3. **The budget rule** (Lin's guess). Spend was close to $3.00, but the rule on #31 is `step_down_quiet`, and `spent_usd_before` is $2.68.
+1. **The Codex latency incident, or provider truncation** ("Sol dropped the context"). The incident window covers the switch at 17:11 UTC. *Ruled out:* the size change is Pi's `compaction` entry, written before the Sol request; latency changes timing, not size.
+2. **"Ember is too weak to wrap up."** Plausible, since it is the cheap model. *Ruled out:* Ember wrote the regression test that reproduced the interleaving (decision 49), with the whole session in context. The damage came after the switch *to* Sol, from the compacted context. Whatever model received that context, the reasoning across the logs was not in it.
+3. **The budget rule** (Lin's guess). *Ruled out:* the rule on #50 is `engine_advice`, `spent_usd_before` is $2.21 against $3.00, and the budget rule picks the cheapest allowed tier, not Sol.
 
 ### Observed evidence and where this world simplifies
 
-- **Observed.** The records, `/route` output, timeline, compaction data and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s2`, with the keyless scripted provider using production prices and windows. The policy is `policy.yaml` 1.1.0 shape, and the mock models are renamed to the production models. Full trace: [`evidence/s2-trace.jsonl`](evidence/s2-trace.jsonl); Pi events: [`evidence/s2-pi-events.jsonl`](evidence/s2-pi-events.jsonl).
-- **Reshaped, not invented:** the run used `--no-session`, so the `compaction` entry is built from Pi's `compaction_end` event, which carries the same summary, `tokensBefore`, file list and usage that Pi writes to the session file. The mock's `[mid effort=medium]` debug prefix is removed from the summary.
-- **In-world, not from the run:** the assistant text at decision 24 and the description of the kept turns. The scripted agent writes no diagnosis; the run shows only which files were summarised (21 logs) and that the 22nd log, the fix and the test came after `firstKeptEntryId`.
-- **Time is compressed.** The run's 34 calls took 54 s (18:21:43 to 18:22:37 UTC); the chat places them over a morning. One artefact of that: Sol's cache from decisions 1–3 is still warm at the summary (`cacheRead` 24,341, and "24341 tokens warm" on the direct #31). In-world, hours later, the summary would be a cold Sol request and cost more.
-- **What the mock supplies:** the scripted tool calls, the fake test, the 49 KB log files, the 24k-token padding and a canned summary. The summary's token counts and cost come from the mock, not from Sol.
+- **Observed.** The records, `/route` output, timeline, compaction data and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s2`, with the keyless scripted provider. The policy is `policy.yaml` 2.0.0 with mock models priced, windowed and reporting usage like the real pool, renamed to the production models. Full trace: [`evidence/s2-trace.jsonl`](evidence/s2-trace.jsonl); Pi events: [`evidence/s2-pi-events.jsonl`](evidence/s2-pi-events.jsonl).
+- **Reshaped, not invented:** the run used `--no-session`, so the `compaction` entry is built from Pi's `compaction_end` event, which carries the same summary, `tokensBefore`, file list and usage that Pi writes to the session file. The mock's `[cheap effort=medium]` debug prefix is removed from the summary.
+- **In-world, not from the run:** the assistant text at decision 40, the content of the regression test, and how the agent "fixed" it. The scripted agent writes no diagnosis. The run shows which files were summarised (36 logs), that about 14k tokens were kept (`estimatedTokensAfter` 14,108, about one log), and that the new test then failed twice before passing.
+- **Time is compressed.** The run's 55 calls took 85 s (17:10:39 to 17:12:05 UTC); the chat places them over a morning. Artefacts of that:
+  - At decision 45, Ember's cache from decisions 1–3 is still warm (24,424 tokens), which is why that step-down "pays back after 0 calls". Hours later, with Ember's assumed 300-second cache lifetime, the switch would be priced cold and would still pass, since Ember's list price is a twentieth of Sol's.
+  - At the summary, Ember's cache is warm (`cacheRead` 45,221). In-world it would be a cold request, still a fraction of a cent.
+- **What the mock supplies:** the scripted tool calls, the fake tests, the 49 KB log files, the 24k-token padding and a canned summary. The summary's token counts come from the mock, not from Ember.
 - **Invented:** Copperline, the race, the chat, the dashboard figures, and the regression test and PR description. The scripted agent cannot show "amnesia"; the run shows only that the context was replaced by a summary without the diagnosis.

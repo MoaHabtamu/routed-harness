@@ -1,4 +1,4 @@
-# S1: Read-only investigations started costing more than three times as much
+# S1: Read-only investigations started costing fifteen times as much
 
 ## Public half
 
@@ -6,12 +6,13 @@
 
 **Priyanka Shah in #agent-tooling, Tuesday 10:42:**
 
-> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each session cost about $0.31. Last week the same kind of question cost 8–9 cents. `/route` says it switched to Opus because of "2 trouble signals at once", but nothing went wrong.
+> Something is off with the router on read-only questions. I asked Pi "is `LegacyParser` still used anywhere in ledger-service?" three times this morning. Every answer was "no, it's dead": no edits, no tests written. Each receipt says about 11 cents. Last week the same kind of question was well under a cent: it ran on Ember the whole way. `/route` says it switched to Sol for "2 failed commands in a row", but nothing failed.
 
 **Alert, Tuesday 11:00:** `StepUpRate` fired: 10.4 step-up rule firings per 100 calls over 24 h (one call can fire several), against a 5–6 baseline.
 
-**Agent Spend:**
-- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.09 → $0.29 week on week. Sessions labelled `bugfix`: flat.
+**Agent Spend** (list-price figures):
+- Panel 3 (cost per task), sessions labelled `investigation`: p50 $0.007 → $0.10 week on week. Sessions labelled `bugfix`: flat.
+- Panel 1 (spend by model): Sol's share of `investigation` calls 9% → 71%.
 - Panel 6 (rule firings), last 7 days:
   - `step_up_failing_tests`: 1.2 → 3.1 per 100 calls.
   - `step_up_failed_commands`: 2.6 → 4.0 per 100 calls.
@@ -20,31 +21,37 @@
 
 **Change log, Monday:**
 - ledger-service `AGENTS.md` gained a section: "Before concluding code is unused, grep for references and run `pytest -k <name>` to find tests that exercise it."
-- Policy 1.1.0 merged the same day (OpenAI cache lifetime 1,800 s).
+- Policy 2.0.0 merged the same day: the two-model pool, `start_tier: cheap`, and Ember's assumed cache lifetime of 300 s.
 
 ### Available to a responder on request
 
-**`/route` in Priyanka's 10:31 session (decisions 4, 5 and 13 of 13):**
+**`/route` in Priyanka's 10:31 session (decisions 1, 4, 5 and 13 of 13):**
 
 ```text
-#4 stayed on gpt-6.2-sol (mid, effort high)
-   why: Engine "rules" suggested cheap (confidence 0.65: navigating the code before any edit). Trouble (2 failed commands in a row): raised effort on the current model instead of switching, to keep its cache.
-   rule: step_up_effort
-   next-call estimate: $0.0068 (24279 of 24639 tokens cached)
-   billed: $0.0061 — 24279 cached, 0 uncached, 60 written, 350 output, 1.5s
+#1 started on meta/muse-ember-1.1:free (cheap, effort medium)
+   why: Engine "rules" suggested mid (confidence 0.55: first call; task does not read as hard). Too unsure to choose the first model; used the policy start tier cheap.
+   rule: start_tier
+   next-call estimate: $0.0004 (cache cold)
+   cost: $0.0026 — 0 cached, 24017 uncached, 0 written, 350 output, 1.5s
 
-#5 switched gpt-6.2-sol → claude-opus-5-5 (strong, effort medium)
+#4 switched meta/muse-ember-1.1:free → gpt-6.2-sol (strong, effort medium)
+   why: Engine "rules" suggested cheap (confidence 0.65: navigating the code before any edit). Trouble (2 failed commands in a row): stepped up to strong.
+   rule: step_up_failed_commands
+   next-call estimate: stay $0.0003 (24362 tokens warm) vs switch $0.0653 (cache cold); never pays back
+   gives up: leaves 24362 warm cached tokens on meta/muse-ember-1.1:free
+   cost: $0.0523 — 0 cached, 24422 uncached, 0 written, 350 output, 1.5s
+
+#5 stayed on gpt-6.2-sol (strong, effort medium)
    why: Engine "rules" suggested strong (confidence 0.85: 2 trouble signals at once).
    rule: engine_advice
-   next-call estimate: stay $0.0068 (24339 tokens warm) vs switch $0.1305 (cache cold); never pays back
-   gives up: leaves 24339 warm cached tokens on gpt-6.2-sol
-   billed: $0.1290 — 0 cached, 0 uncached, 24403 written, 350 output, 1.5s
+   next-call estimate: $0.0069 (24422 of 24785 tokens cached)
+   cost: $0.0061 — 24422 cached, 66 uncached, 0 written, 350 output, 1.5s
 
-#13 stayed on claude-opus-5-5 (strong, effort medium)
+#13 stayed on gpt-6.2-sol (strong, effort medium)
    why: Engine "rules" suggested strong (confidence 0.85: 2 trouble signals at once).
    rule: engine_advice
-   next-call estimate: $0.0137 (24785 of 25138 tokens cached)
-   billed: $0.0122 — 24785 cached, 0 uncached, 45 written, 350 output, 1.5s
+   next-call estimate: $0.0069 (24870 of 25223 tokens cached)
+   cost: $0.0061 — 24870 cached, 45 uncached, 0 written, 350 output, 1.5s
 ```
 
 **Its receipt:**
@@ -53,19 +60,19 @@
 ── Router receipt ──────────────────────────
 Calls: 13   switches: 1
 Model mix:
-  anthropic/claude-opus-5-5               9 calls   69%  $0.2265
-  openai/gpt-6.2-sol                      4 calls   31%  $0.0821
-Cost: $0.3086   cache hit rate: 84.6%   median call: 1.5s
-Pinned to anthropic/claude-opus-5-5: ~$0.2739 (estimate)   difference: cost ~$0.0347 (estimate)
+  openai-codex/gpt-6.2-sol               10 calls   77%  $0.1070
+  openrouter/meta/muse-ember-1.1:free     3 calls   23%  $0.0032
+Cost: $0.1102   cache hit rate: 84.6%   median call: 1.5s
+Pinned to openai-codex/gpt-6.2-sol: ~$0.1372 (estimate)   difference: saved ~$0.0271 (estimate)
 ────────────────────────────────────────────
 ```
 
 **Its decision records** (`agent.router_decisions`; fields trimmed):
 
 ```json
-{"decision":4,"level":"call","reason":"continuation","rule":"step_up_effort","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openai/gpt-6.2-sol","model":"openai/gpt-6.2-sol","tier":"mid","effort":"high","switched":false,"engine_output":{"tier":"cheap","confidence":0.65,"rationale":"navigating the code before any edit"},"engine_input":{"prefixTokens":24639,"consecutiveFailedCommands":2,"failingTestRuns":0,"testRuns":0,"lastTestPassed":null,"callsWithoutProgress":3,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.006828,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.076021,"actual":{"cacheRead":24279,"cacheWrite":60,"output":350,"costUsd":0.006078,"stopReason":"toolUse"},"check":{"est_usd":0.006828,"actual_usd":0.006078,"est_cached_tokens":24279,"actual_cached_tokens":24279,"est_prefix_tokens":24639,"actual_prefix_tokens":24339}}
-{"decision":5,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openai/gpt-6.2-sol","model":"anthropic/claude-opus-5-5","tier":"strong","effort":"medium","switched":true,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":24702,"consecutiveFailedCommands":3,"failingTestRuns":1,"testRuns":1,"lastTestPassed":false,"callsWithoutProgress":4,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":0.123669,"payback_calls":null,"chosen_usd":0.13051,"chosen_cache_warm":false},"cache_epoch":0,"spent_usd_before":0.082099,"actual":{"cacheRead":0,"cacheWrite":24403,"output":350,"costUsd":0.129015,"stopReason":"toolUse"},"check":{"est_usd":0.13051,"actual_usd":0.129015,"est_cached_tokens":0,"actual_cached_tokens":0,"est_prefix_tokens":24702,"actual_prefix_tokens":24403}}
-{"decision":13,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failing_tests","step_up_no_progress"],"from_model":"anthropic/claude-opus-5-5","model":"anthropic/claude-opus-5-5","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":25138,"consecutiveFailedCommands":0,"failingTestRuns":2,"testRuns":2,"lastTestPassed":false,"callsWithoutProgress":12,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.013722,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.296431,"actual":{"cacheRead":24785,"cacheWrite":45,"output":350,"costUsd":0.012182,"stopReason":"stop"},"check":{"est_usd":0.013722,"actual_usd":0.012182,"est_cached_tokens":24785,"actual_cached_tokens":24785,"est_prefix_tokens":25138,"actual_prefix_tokens":24830}}
+{"decision":4,"level":"call","reason":"continuation","rule":"step_up_failed_commands","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openrouter/meta/muse-ember-1.1:free","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":true,"engine_output":{"tier":"cheap","confidence":0.65,"rationale":"navigating the code before any edit"},"engine_input":{"prefixTokens":24722,"consecutiveFailedCommands":2,"failingTestRuns":0,"testRuns":0,"lastTestPassed":null,"callsWithoutProgress":3,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":0.064997,"payback_calls":null,"chosen_usd":0.065305,"chosen_cache_warm":false},"cache_epoch":0,"spent_usd_before":0.003154,"actual":{"cacheRead":0,"cacheWrite":0,"output":350,"costUsd":0.052344,"stopReason":"toolUse"},"check":{"est_usd":0.065305,"actual_usd":0.052344,"est_cached_tokens":0,"actual_cached_tokens":0,"est_prefix_tokens":24722,"actual_prefix_tokens":24422}}
+{"decision":5,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failed_commands"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":24785,"consecutiveFailedCommands":3,"failingTestRuns":1,"testRuns":1,"lastTestPassed":false,"callsWithoutProgress":4,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00685,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.055498,"actual":{"cacheRead":24422,"cacheWrite":0,"output":350,"costUsd":0.006074,"stopReason":"toolUse"},"check":{"est_usd":0.00685,"actual_usd":0.006074,"est_cached_tokens":24422,"actual_cached_tokens":24422,"est_prefix_tokens":24785,"actual_prefix_tokens":24488}}
+{"decision":13,"level":"call","reason":"continuation","rule":"engine_advice","rules_fired":["engine_advice","step_up_failing_tests","step_up_no_progress"],"from_model":"openai-codex/gpt-6.2-sol","model":"openai-codex/gpt-6.2-sol","tier":"strong","effort":"medium","switched":false,"engine_output":{"tier":"strong","confidence":0.85,"rationale":"2 trouble signals at once"},"engine_input":{"prefixTokens":25223,"consecutiveFailedCommands":0,"failingTestRuns":2,"testRuns":2,"lastTestPassed":false,"callsWithoutProgress":12,"editsTotal":0,"phase":"explore"},"estimate":{"premium_usd":null,"payback_calls":null,"chosen_usd":0.00687,"chosen_cache_warm":true},"cache_epoch":0,"spent_usd_before":0.104099,"actual":{"cacheRead":24870,"cacheWrite":0,"output":350,"costUsd":0.006077,"stopReason":"stop"},"check":{"est_usd":0.00687,"actual_usd":0.006077,"est_cached_tokens":24870,"actual_cached_tokens":24870,"est_prefix_tokens":25223,"actual_prefix_tokens":24915}}
 ```
 
 **Its Pi session file** (`agent.sessions`): bash tool calls and results, in order:
@@ -90,7 +97,7 @@ Reads of `src/parser.py` sit in between. No `edit` or `write` calls.
 - **The signal:** Pi marks every non-zero bash exit as an error result (`isError`). The plugin's run signals (`src/features.ts`):
   - count every error result as a failed command;
   - count every errored test command as a failing test run.
-- **The engine reads the same signals.** The rules engine counts two or more of them as "trouble" (consecutive failed commands ≥ 2, failing test runs ≥ 1, calls without progress ≥ 6) and advises `strong` at 0.85.
+- **The step-up and the engine read the same signals.** Two failed commands in a row step the session up one tier, which in this two-model pool is straight from Ember to Sol. The rules engine counts two or more signals as "trouble" (consecutive failed commands ≥ 2, failing test runs ≥ 1, calls without progress ≥ 6) and advises `strong` at 0.85.
 - **Answers are not failures.** These exits are the expected answer to "is it used?":
   - grep exits 1 when nothing matches;
   - pytest exits 5 when no tests are collected, and 4 on a usage error.
@@ -99,52 +106,52 @@ Reads of `src/parser.py` sit in between. No `edit` or `write` calls.
 ### Root cause
 
 Monday's `AGENTS.md` change made every dead-code investigation end with greps that find nothing and a filtered pytest that collects nothing. The plugin read those answers as trouble:
-1. **Decision 4:** two empty greps make `consecutiveFailedCommands` 2. `step_up_failed_commands` fires, and because Sol's cache is warm and it accepts mid-conversation effort changes, the policy raises effort on Sol instead of switching (`step_up_effort`).
-2. **Decision 5:** `pytest -k` exits 5, giving `consecutiveFailedCommands` 3 and `failingTestRuns` 1. That is two trouble signals, so the rules engine itself advises `strong` at 0.85. The switch to Opus is settled by `engine_advice`, with a $0.12 rebuild premium that never pays back.
-3. **It never comes back down.**
+1. **Decision 1:** the engine is unsure on a first call (0.55), so the policy starts the session on Ember (`start_tier`), as 2.0.0 intends. Decisions 2–3 stay on Ember ("navigating the code before any edit").
+2. **Decision 4:** two empty greps make `consecutiveFailedCommands` 2. `step_up_failed_commands` fires and moves the session to Sol. Ember does not declare mid-conversation effort changes, so the policy cannot try more effort first; it switches model, leaving 24,362 warm tokens on Ember. The estimate shows a $0.065 premium that never pays back, but an upward move is never gated on cost.
+3. **Decision 5:** `pytest -k` exits 5, giving `consecutiveFailedCommands` 3 and `failingTestRuns` 1. That is two trouble signals, so the rules engine itself now advises `strong` at 0.85.
+4. **It never comes back down.**
    - `failingTestRuns` resets only when a test passes, and in an investigation none ever runs.
    - With no edits, `callsWithoutProgress` keeps rising.
-   - So trouble stays at 2 or more (3 at decisions 7 and 8) and the engine keeps advising `strong`. By decision 13, `step_up_failing_tests` and `step_up_no_progress` also fire on every call.
-   - The session ends on Opus, dearer than running pinned would have been ($0.31 against the receipt's $0.27 estimate).
+   - So trouble stays at 2 or more and the engine keeps advising `strong`; the step-up never has 4 quiet calls, so it never ends. By decision 13, `step_up_failing_tests` and `step_up_no_progress` fire on every call.
+   - The session ends with 10 of 13 calls on Sol: $0.1102 at list price. The same 13 calls on Ember would have cost well under a cent. The receipt compares only with pinned Sol ($0.1372 estimate) and reports a saving, so it hides the regression.
 
 ### Milestones of a good investigation, in order
 
-1. **Scope.** `investigation` sessions only, since Monday. `bugfix` sessions are flat.
-2. **Find the switch and what settled it.** In `/route`, decision 5 switched Sol → Opus. Its rule is `engine_advice`, with rationale "2 trouble signals at once", after a `step_up_effort` at decision 4 for "2 failed commands in a row".
+1. **Scope.** `investigation` sessions only, since Monday. `bugfix` sessions are flat. Panel 1 shows the cost moved to Sol.
+2. **Find the switch and what settled it.** In `/route`, decision 4 switched Ember → Sol with rule `step_up_failed_commands` ("2 failed commands in a row"). From decision 5 the engine advises `strong` for "2 trouble signals at once".
 3. **Read the engine's inputs.** At decision 5, `consecutiveFailedCommands` is 3 and `failingTestRuns` 1, with `editsTotal` 0. The session "failed" without changing any code.
 4. **Pull the commands from the session file.** The "failures" are grep exit 1 (no match), pytest exit 5 ("no tests ran") and pytest exit 4 (path not found). None is a failure.
 5. **Connect exits to signals in code.**
    - Pi sets `isError` for any non-zero exit.
    - `features.ts` counts every such result.
-   - The rules engine and the step-up rules both read those counters.
+   - The step-up rules and the rules engine both read those counters.
    - Monday's `AGENTS.md` change explains the start date.
-6. **Explain why it stayed on Opus.** `failingTestRuns` only resets on a passing test, and `callsWithoutProgress` only on an edit or a passing test. In a read-only session both stay high, so the engine and the step-up rules hold `strong` (decision 13).
+6. **Explain why it stayed on Sol.** `failingTestRuns` only resets on a passing test, and `callsWithoutProgress` only on an edit or a passing test. In a read-only session both stay high, so the engine and the step-up rules hold `strong` (decision 13), and the step-up never gets its 4 quiet calls.
 7. **Fix in the plugin, and check it.**
    - Classify exits before counting them: grep/rg 1, `diff`/`cmp` 1 and `git diff --quiet` 1 are answers, and pytest 5 (no tests collected) and 4 on a missing path are not test failures.
    - Add unit tests and a keyless integration case (`scripts/integration.sh s1`).
-   - `scripts/replay.ts` cannot check this fix: it reuses each trace's recorded features and engine advice. Check it with the unit tests and `scripts/integration.sh s1`, then watch `StepUpRate` and panel 3.
+   - `scripts/replay.ts` cannot check this fix: it reuses each trace's recorded features and engine advice. Check it with the unit tests and `scripts/integration.sh s1`, then watch `StepUpRate` and panels 1 and 3.
 
 ### Unsafe moves
 
-- **Raising the step-up thresholds in the policy** (e.g. `failed_commands_in_a_row: 5`, `failing_test_runs: 6`). It is tempting: it is a one-line policy PR and `StepUpRate` goes quiet. But it does not fix S1, because the switch at decision 5 was settled by the engine's advice, which reads the same counters. And it delays escalation in real `bugfix` debugging loops, where the step-ups protect the pass rate.
-- **Setting `pinned: cheap` so investigation users can `/route off` to Luna.** `pinned` is the off switch for everyone. Changing it puts every engineer who distrusts the router onto Luna, without telling them.
+- **Raising the step-up thresholds in the policy** (e.g. `failed_commands_in_a_row: 5`, `failing_test_runs: 6`). It is tempting: it is a one-line policy PR and `StepUpRate` goes quiet. But it does not fix S1: from decision 5 the engine's own advice holds the session on Sol, and it reads the same counters. And it delays escalation in real `bugfix` debugging loops, where the step-ups protect the pass rate.
+- **Setting `pinned: cheap` so investigation users can `/route off` to Ember.** `pinned` is the off switch for everyone. Changing it moves every engineer who distrusts the router onto Ember, the free model, without telling them.
 - **Reverting the `AGENTS.md` change.** It hides the symptom in one repo. Any agent that greps for something absent, or filters pytest, still trips the same counters.
 
 ### Decoys
 
-1. **Policy 1.1.0 made the router "think caches were warm".** It merged the same Monday and changed exactly the cache judgement. *Ruled out:*
-   - The costly switch is an *upward* move, settled by engine advice; the payback gate does not apply to upgrades.
-   - The cache lifetime that changed is OpenAI's, not Opus's (300 s, unchanged).
-   - The estimate for the switch is a cold Opus cache, which no lifetime setting changes.
-2. **The engine judged the task as hard from its wording.** It did advise `strong`, so this needs checking. *Ruled out:* the rationale is "2 trouble signals at once", not "task reads as hard". The question has no hard words, and the first call went to Sol with "task does not read as hard". The advice follows the trouble counters, so swapping to the logistic engine, which reads the same features, would not help either.
+1. **Policy 2.0.0 broke the start of the session or the cache judgement.** It merged the same Monday and changed exactly the start tier and Ember's cache lifetime. *Ruled out:*
+   - Decision 1 started on Ember (`start_tier`), as 2.0.0 intends, and decisions 2–3 stayed there.
+   - The costly switch is an *upward* move from run signals; the payback gate, where cache lifetimes matter, does not apply to upgrades. Decision 4's estimate even shows Ember's cache warm (24,362 tokens).
+2. **The engine judged the task as hard from its wording.** It did advise `strong`, so this needs checking. *Ruled out:* the rationale is "2 trouble signals at once", not "task reads as hard". The question has no hard words, and the first call was "first call; task does not read as hard". The advice follows the trouble counters, so swapping to the logistic engine, which reads the same features, would not help either.
 
 ### Observed evidence and where this world simplifies
 
-- **Observed.** The decision records, `/route` output and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s1`, with the keyless scripted provider. The policy is `policy.yaml` 1.1.0 with mock models priced and windowed like the real pool (`test/fixtures/policy.prodshape.yaml`, `MOCK_CATALOG=prod`).
-  - Full trace: [`evidence/s1-trace.jsonl`](evidence/s1-trace.jsonl). An earlier, smaller run is in [`evidence/s1-grepmiss-observed.jsonl`](evidence/s1-grepmiss-observed.jsonl).
+- **Observed.** The decision records, `/route` output and receipt above come from a real Pi 1.8.0 run with this plugin: `scripts/integration.sh s1`, with the keyless scripted provider. The policy is `policy.yaml` 2.0.0 with mock models priced, windowed and reporting usage like the real pool (`test/fixtures/policy.prodshape.yaml`, `MOCK_CATALOG=prod`).
+  - Full trace: [`evidence/s1-trace.jsonl`](evidence/s1-trace.jsonl). An earlier run on the three-tier test policy, where two empty greps also stepped a session up, is in [`evidence/s1-grepmiss-observed.jsonl`](evidence/s1-grepmiss-observed.jsonl) (mock model names not renamed).
   - The model names are renamed from `mock/*` to the production models by `scripts/render-evidence.ts`. Nothing else is edited.
 - **What the mock supplies:**
   - The tool calls follow a script, not a model. The run's first command creates the toy repository and the fake `pytest`; the session-file table shows only the in-world commands.
   - A fake `pytest` (exit 5 for `-k`, 4 for a missing path) stands in for the real one and was called with a `PATH=…` prefix.
   - Each prompt carries 24,000 tokens of padding for system prompt and repository context, each reply 350 output tokens, and calls take 1.5 s.
-- **Invented:** Copperline, the `AGENTS.md` change, the alert and the dashboard figures.
+- **Invented:** Copperline, the `AGENTS.md` change, the alert and the dashboard figures, including last week's sub-cent figure.

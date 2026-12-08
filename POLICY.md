@@ -1,4 +1,4 @@
-# Copperline model-routing policy, version 1.1.0
+# Copperline model-routing policy, version 2.0.0
 
 This page explains, in plain words, the rules in [`policy/policy.yaml`](policy/policy.yaml). That file is what the router obeys. This page and that file must say the same thing; if they ever disagree, the file wins and this page is wrong.
 
@@ -8,38 +8,39 @@ Each rule has a short name in `code font`. That name appears in every decision r
 
 ## The models
 
-| Tier | Model | Reasoning effort | Price (USD per million tokens: input / cached read / cache write / output) |
-|---|---|---|---|
-| strong | anthropic/claude-opus-5-5 | medium (Pi's default) | 4.00 / 0.20 / 5.00 / 20.00 |
-| mid | openai/gpt-6.2-sol | medium | 2.00 / 0.10 / 2.50 / 10.00 |
-| cheap | openai/gpt-6-luna | medium | 0.10 / 0.01 / 0.125 / 0.50 |
+| Tier | Model | How it is reached | Reasoning effort | List price (USD per million tokens: input / cached read / cache write / output) | Context window |
+|---|---|---|---|---|---|
+| strong | GPT-6.2 Sol (`openai-codex/gpt-6.2-sol`) | Pi's Codex (ChatGPT plan) login | medium (Pi's default) | 2.00 / 0.10 / 2.50 / 10.00 | 500,000 |
+| cheap | Muse Ember 1.1 (`openrouter/meta/muse-ember-1.1:free`) | OpenRouter, free tier | medium | 0.10 / 0.004 / — / 0.50 | 1,048,576 |
 
-Prices are from the model catalog in Pi 1.8.0. They matched the providers' prompt-caching pages on 7 December 2026, and should be checked again before each evaluation. The strong model costs 40 times the cheap one per input token.
+There is no mid tier in this version. An engine that suggests "mid" gets strong (a missing tier rounds up), and a one-tier step-up from cheap goes to strong.
 
-**How long a cache stays warm.** The router assumes 300 s for the strong model (Pi's catalog, refreshed on every use) and 1,800 s for mid and cheap (`cache_ttl_seconds`). Pi's catalog has no lifetime for OpenAI models, and OpenAI documents at least 30 minutes for GPT-5.6 and later. Version 1.0.0 used 300 s for all three.
+**Prices.** Sol's prices are from Pi 1.8.0's catalog. Ember 1.1's free tier has no price, so the policy gives it the list price of the paid Muse Ember on OpenRouter (`price:` in the file). The strong model costs 20 times the cheap one per input token. Neither model is billed per token this week (a flat plan and a free tier), so **every dollar figure the router shows is a list-price figure**: what the same tokens would cost at those prices. When a provider reports its own price ($0 for the free tier), the router keeps that figure in the record as well. Prices should be checked again before each evaluation.
+
+**How long a cache stays warm.** The router assumes 1,800 s for Sol (OpenAI documents at least 30 minutes for GPT-5.6 and later; Pi's catalog has none) and 300 s for Ember, whose cache lifetime is not published (`cache_ttl_seconds`).
 
 **Pinned model:** strong. When routing is switched off, Pi uses only this model. This is also "configuration A" in the evaluation.
 
-**Start tier:** mid. Used on the first call when the engine is unsure.
+**Start tier:** cheap. Used on the first call when the engine is unsure. Unsure work starts on the cheap model, and the step-up rules move it to strong when the run shows trouble.
 
 ## The rules, in the order they are applied
 
 1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, every call goes to the pinned model and nothing else on this page applies. `/route on` turns routing back on.
 
-2. **Work outside the conversation** (`direct_request`). When Pi needs a model for its own housekeeping, such as summarising a long conversation to make room ("compaction"), it uses the **mid** model.
+2. **Work outside the conversation** (`direct_request`). When Pi needs a model for its own housekeeping, such as summarising a long conversation to make room ("compaction"), it uses the **cheap** model, which also has the larger context window.
 
 3. **Retries** (`retry_same_model`). When a call fails and Pi retries it automatically, the retry goes to the same model that failed. Switching here would throw away that model's cache for no reason.
 
 4. **Start from the engine's advice** (`engine_advice`), with two limits:
    - **An unsure engine cannot save money** (`low_confidence_hold`). The engine must be at least **60% confident** to move work to a cheaper model. Below that, the current model stays.
-   - **An unsure engine on the first call** (`start_tier`). If the engine is under 60% confident and suggests something cheaper than the start tier, the first call uses the start tier (mid).
+   - **An unsure engine on the first call** (`start_tier`). If the engine is under 60% confident on the first call, the first call uses the start tier, whether the engine suggested something cheaper or something stronger.
 
 5. **Step up when the work is going badly.** These signals come from what actually happened in the session, not from the task text:
    - **Failing tests** (`step_up_failing_tests`): **2** failing test runs since the last passing run → go straight to **strong**.
-   - **Failed commands** (`step_up_failed_commands`): **2** failed shell commands in a row → **one tier up**.
+   - **Failed commands** (`step_up_failed_commands`): **2** failed shell commands in a row → **one tier up** (with two tiers, from cheap to strong).
    - **Going in circles** (`step_up_same_file_edits`): the same file edited **4** times → **one tier up**.
    - **No progress** (`step_up_no_progress`): **8** calls in a row without a successful edit or a passing test → **one tier up**.
-   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. If the same trouble is still there on the next call, the step-up's target becomes the next tier up (a new kind of trouble, or failing tests, can raise it further, up to strong); the actual model switch is still subject to the later rules (floors, budget, the no-switch gates and the switch cap). Once on the stepped-up tier, continuing trouble keeps that tier, and a new kind of trouble raises again.
+   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. In this pool only Sol declares that it can change effort mid-conversation, and Sol is already the top tier, so this rule does not fire with these two models. If the same trouble is still there on the next call, the step-up's target becomes the next tier up (a new kind of trouble, or failing tests, can raise it further, up to strong); the actual model switch is still subject to the later rules (floors, budget, the no-switch gates and the switch cap). Once on the stepped-up tier, continuing trouble keeps that tier, and a new kind of trouble raises again.
 
 6. **Step down again** (`step_down_quiet`). A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
 
@@ -68,7 +69,7 @@ The main agent can hand a self-contained piece of work to a fresh agent that see
 
 ## What every decision leaves behind
 
-Each decision writes one line to the decision record: the engine's inputs and suggestion, every rule that fired and the one that settled it, the estimated cost of the next call if the router stays and if it switches, the tokens and cost the provider actually billed, and, after the run, whether the task passed. `/route` shows the latest decisions in plain words. At the end of a task Pi prints a receipt: models used, cost, cache hit rate, and an *estimate* of what the same work would have cost on the pinned model.
+Each decision writes one line to the decision record: the engine's inputs and suggestion, every rule that fired and the one that settled it, the estimated cost of the next call if the router stays and if it switches, the tokens the provider actually reported with their list-price cost (and the provider's own figure, when it gave one), and, after the run, whether the task passed. `/route` shows the latest decisions in plain words. At the end of a task Pi prints a receipt: models used, cost, cache hit rate, and an *estimate* of what the same work would have cost on the pinned model.
 
 ## Changing this policy
 
@@ -78,6 +79,6 @@ Edit `policy/policy.yaml`, bump `version`, update this page, and check the chang
 node --experimental-strip-types scripts/replay.ts <candidate policy> traces/
 ```
 
-Replay runs offline, without Pi's catalog, so the candidate policy file must give each model's `price:` (a copy of `policy.yaml` with the catalog prices above filled in).
+Replay runs offline, without Pi's catalog, so the candidate policy file must give each model's `price:` (a copy of `policy.yaml` with Sol's catalog prices filled in; Ember's is already in the file).
 
 The router refuses to start if the file has an unknown rule or is missing one, so the file and the code cannot drift apart silently.
