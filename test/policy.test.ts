@@ -3,12 +3,37 @@ import { test } from "node:test";
 import { CacheTracker } from "../src/economics.ts";
 import { extractFeatures } from "../src/features.ts";
 import { decide, initialState } from "../src/policy/decide.ts";
-import { parsePolicy } from "../src/policy/schema.ts";
+import { availableTiers, parsePolicy, snapTier, tierUp } from "../src/policy/schema.ts";
+import { readFileSync } from "node:fs";
 import { advice, features, input, POLICY_TEXT, policy, pool, stateOn, transcript } from "./helpers.ts";
 
 test("policy file parses and names its version", () => {
 	assert.equal(policy().version, "1.1.0");
 	assert.equal(policy().models.mid?.cache_ttl_seconds, 1800);
+});
+
+test("production policy: two tiers, Sol strong and Ember cheap, start strong, summaries on cheap", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	assert.equal(prod.version, "2.0.0");
+	assert.deepEqual(availableTiers(prod), ["cheap", "strong"]);
+	assert.equal(prod.models.strong?.model, "openai-codex/gpt-6.2-sol");
+	assert.equal(prod.models.cheap?.model, "openrouter/meta/muse-ember-1.1:free");
+	assert.equal(prod.start_tier, "strong");
+	assert.equal(prod.compaction.summary_tier, "cheap");
+	// With no mid model, "up one tier" from cheap is strong and a mid request snaps up to strong.
+	assert.equal(tierUp(prod, "cheap"), "strong");
+	assert.equal(snapTier(prod, "mid"), "strong");
+});
+
+test("two-tier pool: a step-up from cheap goes to strong", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	const { mid: _mid, ...twoTier } = pool();
+	const msgs = transcript("Fix it", [
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+		{ name: "bash", args: { command: "cat build/out.log" }, isError: true },
+	]);
+	const d = decide(input({ policy: prod, pool: twoTier as never, state: stateOn("cheap"), features: extractFeatures(msgs), advice: advice("cheap", 0.9) }));
+	assert.equal(d.tier, "strong");
 });
 
 test("policy rejects unknown keys and missing rules", () => {

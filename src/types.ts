@@ -141,8 +141,12 @@ export interface ReportedUsage {
 	output: number;
 	cacheRead: number;
 	cacheWrite: number;
+	/** List-price cost of the reported tokens (see listPriceUsd). Every dollar figure the router shows uses this. */
 	costUsd: number;
+	/** True when the provider reported its own price (e.g. OpenRouter): costUsd then reprices the tokens at list price. */
 	costFromProvider: boolean;
+	/** The provider's own figure when it reported one ($0 on a free tier), else null. */
+	providerCostUsd: number | null;
 	durationMs: number | null;
 	model: string;
 	stopReason: string;

@@ -56,6 +56,8 @@ export interface ChildUsageRow {
 	cacheRead: number;
 	cacheWrite: number;
 	costUsd: number;
+	/** The provider reported this price itself (e.g. OpenRouter); the parent reprices it at list price. */
+	fromProvider: boolean;
 	timestamp: number;
 	durationMs: number | null;
 }
@@ -116,7 +118,7 @@ export function runChild(opts: {
 			const m = ev.message as {
 				provider: string;
 				model: string;
-				usage: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: { total?: number } };
+				usage: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: { total?: number; totalFromProvider?: boolean } };
 				content: { type: string; text?: string }[];
 				timestamp: number;
 				durationMs?: number;
@@ -131,6 +133,7 @@ export function runChild(opts: {
 				cacheRead: m.usage.cacheRead,
 				cacheWrite: m.usage.cacheWrite,
 				costUsd: m.usage.cost?.total ?? 0,
+				fromProvider: m.usage.cost?.totalFromProvider === true,
 				timestamp: m.timestamp,
 				durationMs: m.durationMs ?? null,
 			});

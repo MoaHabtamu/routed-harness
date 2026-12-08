@@ -27,7 +27,7 @@ export function explainDecision(r: DecisionRecord): string {
 	if (r.loses.notes.length) lines.push(`   gives up: ${r.loses.notes.join("; ")}`);
 	if (r.actual) {
 		lines.push(
-			`   billed: ${usd(r.actual.costUsd)} — ${r.actual.cacheRead} cached, ${r.actual.input} uncached, ${r.actual.cacheWrite} written, ${r.actual.output} output` +
+			`   cost: ${usd(r.actual.costUsd)}${r.actual.costFromProvider ? ` at list price (provider charged ${usd(r.actual.providerCostUsd ?? 0)})` : ""} — ${r.actual.cacheRead} cached, ${r.actual.input} uncached, ${r.actual.cacheWrite} written, ${r.actual.output} output` +
 				(r.actual.durationMs !== null ? `, ${(r.actual.durationMs / 1000).toFixed(1)}s` : ""),
 		);
 	}

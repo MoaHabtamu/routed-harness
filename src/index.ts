@@ -124,6 +124,20 @@ export default function routedHarness(pi: ExtensionAPI) {
 		return r.rows.reduce((s, x) => s + x.costUsd, 0);
 	}
 
+	/**
+	 * Cost of a response at list price. Pi prices most responses from its catalog (list price, with
+	 * long-context tiers); OpenRouter reports its own price instead ($0 on a free model), so those
+	 * are repriced from the reported tokens at the pool model's policy price. Every dollar figure the
+	 * router shows (receipt, budget, checks) uses this, so a free model and a plan-billed model are
+	 * measured the same way. The provider's own figure is kept in providerCostUsd.
+	 */
+	function listPriceUsd(ctx: ExtensionContext, ref: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number }, piCost: number, fromProvider: boolean): number {
+		if (!fromProvider) return piCost;
+		const m = Object.values(pool(ctx)).find((x) => x?.ref === ref);
+		if (!m) return piCost;
+		return (u.input * m.price.input + u.cacheRead * m.price.cacheRead + u.cacheWrite * m.price.cacheWrite + u.output * m.price.output) / 1e6;
+	}
+
 	/** Write a pending decision whose response never arrived (aborted, or a direct request). */
 	function flushPending(r: Runtime): void {
 		for (const rec of r.pending.splice(0)) {
@@ -244,13 +258,15 @@ export default function routedHarness(pi: ExtensionAPI) {
 		const prompt = a.usage.input + a.usage.cacheRead + a.usage.cacheWrite;
 		const end = a.timestamp + (a.durationMs ?? 0);
 		if (prompt > 0) r.cache.recordCall(ref, prompt, end || Date.now());
+		const fromProvider = a.usage.cost?.totalFromProvider === true;
+		const costUsd = listPriceUsd(ctx, ref, a.usage, a.usage.cost?.total ?? 0, fromProvider);
 		r.rows.push({
 			model: ref,
 			input: a.usage.input,
 			output: a.usage.output,
 			cacheRead: a.usage.cacheRead,
 			cacheWrite: a.usage.cacheWrite,
-			costUsd: a.usage.cost?.total ?? 0,
+			costUsd,
 			startedAt: a.timestamp,
 			durationMs: a.durationMs ?? null,
 			epoch: r.cache.currentEpoch,
@@ -264,8 +280,9 @@ export default function routedHarness(pi: ExtensionAPI) {
 			output: a.usage.output,
 			cacheRead: a.usage.cacheRead,
 			cacheWrite: a.usage.cacheWrite,
-			costUsd: a.usage.cost?.total ?? 0,
-			costFromProvider: a.usage.cost?.totalFromProvider === true,
+			costUsd,
+			costFromProvider: fromProvider,
+			providerCostUsd: fromProvider ? (a.usage.cost?.total ?? 0) : null,
 			durationMs: a.durationMs ?? null,
 			model: ref,
 			stopReason: a.stopReason,
@@ -468,7 +485,10 @@ export default function routedHarness(pi: ExtensionAPI) {
 
 				const started = Date.now();
 				const res = await runChild({ modelRef: target.ref, effort: target.effort, prompt, cwd: ctx.cwd, timeoutSec: policy.subtasks.timeout_seconds, signal });
+				const childFromProvider = res.rows.some((x) => x.fromProvider);
+				const childProviderUsd = childFromProvider ? res.rows.filter((x) => x.fromProvider).reduce((s, x) => s + x.costUsd, 0) : null;
 				for (const row of res.rows) {
+					row.costUsd = listPriceUsd(ctx, row.model, row, row.costUsd, row.fromProvider);
 					r.rows.push({
 						model: row.model,
 						input: row.input,
@@ -505,7 +525,8 @@ export default function routedHarness(pi: ExtensionAPI) {
 							cacheRead: res.rows.reduce((s, x) => s + x.cacheRead, 0),
 							cacheWrite: res.rows.reduce((s, x) => s + x.cacheWrite, 0),
 							costUsd: total,
-							costFromProvider: false,
+							costFromProvider: childFromProvider,
+							providerCostUsd: childProviderUsd,
 							durationMs: Date.now() - started,
 							model: target.ref,
 							stopReason: res.exit,

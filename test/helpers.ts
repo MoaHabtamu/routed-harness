@@ -6,7 +6,7 @@ import { parsePolicy, type Policy } from "../src/policy/schema.ts";
 import { readFileSync } from "node:fs";
 import type { Advice, PoolModel, SessionFeatures, Tier } from "../src/types.ts";
 
-export const POLICY_TEXT = readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8");
+export const POLICY_TEXT = readFileSync(new URL("./fixtures/policy.threetier.yaml", import.meta.url), "utf8");
 export function policy(): Policy {
 	return parsePolicy(POLICY_TEXT);
 }
