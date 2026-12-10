@@ -55,7 +55,7 @@ export interface DecisionRecord {
 		est_prefix_tokens: number;
 		actual_prefix_tokens: number;
 	};
-	/** Filled after the run by scripts/attach-outcomes.ts from the verifier's result. */
+	/** Filled after the run by scripts/collect_traces.py from the verifier's result. */
 	outcome: null | { passed: boolean; source: string };
 	subtask?: { title: string; spec_chars: number; exit: string; turns: number; stderr_tail?: string };
 }

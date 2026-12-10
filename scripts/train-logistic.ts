@@ -4,7 +4,7 @@
  *   node --experimental-strip-types scripts/train-logistic.ts <tuning-traces-dir> <labels.json> [out.json]
  *
  * Labels: { "<task id>": { "A": true|false, "B": true|false } } — whether the strong-pinned and the
- * cheap-pinned configuration passed that tuning task (scripts/labels.py builds it from runs/tuning).
+ * cheap-pinned configuration passed that tuning task (built from tuning runs' result.json files).
  * Each decision point of a routed tuning run becomes one example with the task's label:
  *   y = 1  if the cheap model failed the task and the strong model passed it (the task needs strong)
  *   y = 0  if the cheap model passed it

@@ -56,6 +56,8 @@ export interface ChildUsageRow {
 	cacheRead: number;
 	cacheWrite: number;
 	costUsd: number;
+	/** Per-component catalog cost split when reported by Pi, so parent usage entries stay balanced. */
+	costSplit?: { input: number; output: number; cacheRead: number; cacheWrite: number };
 	/** The provider reported this price itself (e.g. OpenRouter); the parent reprices it at list price. */
 	fromProvider: boolean;
 	timestamp: number;
@@ -118,7 +120,13 @@ export function runChild(opts: {
 			const m = ev.message as {
 				provider: string;
 				model: string;
-				usage: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: { total?: number; totalFromProvider?: boolean } };
+				usage: {
+					input: number;
+					output: number;
+					cacheRead: number;
+					cacheWrite: number;
+					cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number; total?: number; totalFromProvider?: boolean };
+				};
 				content: { type: string; text?: string }[];
 				timestamp: number;
 				durationMs?: number;
@@ -133,6 +141,14 @@ export function runChild(opts: {
 				cacheRead: m.usage.cacheRead,
 				cacheWrite: m.usage.cacheWrite,
 				costUsd: m.usage.cost?.total ?? 0,
+				costSplit: m.usage.cost
+					? {
+							input: m.usage.cost.input ?? 0,
+							output: m.usage.cost.output ?? 0,
+							cacheRead: m.usage.cost.cacheRead ?? 0,
+							cacheWrite: m.usage.cost.cacheWrite ?? 0,
+						}
+					: undefined,
 				fromProvider: m.usage.cost?.totalFromProvider === true,
 				timestamp: m.timestamp,
 				durationMs: m.durationMs ?? null,

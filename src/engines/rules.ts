@@ -20,7 +20,8 @@ export class RulesEngine implements Engine {
 			(f.consecutiveFailedCommands >= 2 ? 1 : 0) +
 			(f.failingTestRuns >= 1 ? 1 : 0) +
 			(f.sameFileEditsMax >= 3 ? 1 : 0) +
-			(f.callsWithoutProgress >= 6 ? 1 : 0);
+			// Before the first edit every call is reading, so no progress counts only after a long search.
+			(f.callsWithoutProgress >= (f.editsTotal > 0 ? 6 : 16) ? 1 : 0);
 		const inputs = {
 			phase: f.phase,
 			callIndex: f.callIndex,
@@ -58,9 +59,11 @@ export class RulesEngine implements Engine {
 			confidence = trouble === 1 ? 0.6 : 0.65;
 			why = trouble === 1 ? "editing with one trouble signal" : "editing code";
 		} else {
-			tier = "mid";
+			// A failing test after an edit is the same trouble the edit branch reads: keep the
+			// fix-and-test loop on one tier instead of alternating between edits and test runs.
+			tier = trouble >= 1 ? "strong" : "mid";
 			confidence = 0.6;
-			why = "verifying; latest test did not pass";
+			why = trouble >= 1 ? "verifying with one trouble signal; latest test did not pass" : "verifying; latest test did not pass";
 		}
 		return { engine: this.name, tier, effort: tier === "strong" ? "high" : "medium", confidence, rationale: why, inputs };
 	}

@@ -1,0 +1,409 @@
+# S2: The agent forgot its own diagnosis while writing the regression test. Public half.
+# Prose version, sources and the observed run: ../../S2-forgotten-diagnosis.md, ../../SOURCES.md.
+#
+# Virtual t=0 is 16:00 UTC on Thursday 10 December 2026. Priyanka's session switches back to Sol
+# at 17:44:51 (t=6_291_000) and Pi compacts. She reports at 18:10 (13:10 Toronto); Lin asks at 18:25;
+# the solver is paged at 18:15 (t=8_100_000); the run ends at 20:00.
+id: s2-forgotten-diagnosis
+version: 1.3.0
+world: {id: software/copperline-agents, version: 1.2.0}
+title: The agent forgot its own diagnosis
+clock_origin: "2026-12-10T16:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform, Pi with the routed-harness router
+    now: "18:15"
+    deadline: "19:45"
+    nothing_paged: true
+    reporter: priyanka
+    team: Payments platform
+    channel: agent-tooling
+    when: "18:10"
+    saw: >-
+      In one long agentic turn this afternoon (31 model calls over ~1h 45m), the agent chased a race
+      in the settlement batcher, read all 36 settlement logs, worked out the interleaving, fixed it
+      and the test went green. Then it wrote a regression test, the test failed once, and from there
+      it acted as if it had never seen the bug: it deleted the interleaving steps and opened PR #4824
+      saying it fixed a flaky test.
+    impact: The regression test for a settlement race nearly went in gutted, and I can't trust long sessions now.
+    ask: Is Ember too weak to wrap up, or did something else make it forget?
+duration_virtual_ms: 14400000
+seed_policy: {fixed: 3307}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 8100000}, effect: {type: solver.page, params: {}}}
+  - {id: b-lin, at: {t_virtual_ms: 8700000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-lin}}}
+
+personas:
+  - id: priyanka
+    role: engineer
+    display_name: Priyanka Shah · Payments platform
+    tone: Puzzled, precise about what the agent did.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Before the test, it had it exactly: worker 07 reads the batch state before taking the settlement lock, worker 12 settles txn 07 in between, so both mark it SETTLED. I'm holding PR #4824 until we know what wiped it."}
+      - {id: f-102, text: "/route showed it went to Ember for the wrap-up and back to Sol for the test. The second Sol part never mentioned worker 07."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [diagnosis, bug, race, worker, interleaving, pr]}
+      - {fact_id: f-102, when_asked_about: [route, ember, sol, model, switched]}
+    fallback_reply: "I only saw what the agent wrote. Tomás knows the router."
+    suggested_questions:
+      - {text: "What had the agent worked out before the test?", about: [diagnosis]}
+      - {text: "Which models did it use?", about: [model]}
+    card:
+      background: Payments platform engineer, a daily Pi user on ledger-service.
+      responsibilities: [the settlement batcher, its race fix and regression test]
+      saw:
+        - {at: "17:44", what: "Watched the agent re-read two settlement logs and write a regression test that reproduced the interleaving."}
+        - {at: "18:10", what: "One long agentic turn (31 calls): the agent read all 36 settlement logs, worked out the interleaving, fixed it and the test went green. Then the regression test failed once, and from there it deleted the interleaving steps and opened PR #4824 calling it a flaky test.", about: [forgot, test, flaky]}
+      knows:
+        - It was one single-prompt agentic turn that read 36 large settlement logs.
+        - I didn't change any settings during the session.
+      normal:
+        - Long sessions usually remember what they worked out earlier in the turn.
+      relationships:
+        - {person: tomas, note: "maintains the router"}
+        - {person: lin, note: "asked about my session's cost"}
+  - id: lin
+    role: finops-analyst
+    display_name: Lin Zhao · FinOps
+    tone: Numbers first. Suspects the budget rule.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Her receipt says routing cost about $0.33 more than pinned Sol would have. She was over $2, so I wondered whether the budget rule moved her around."}
+      - {id: f-202, text: "Panel 8: routed sessions compacted 0.09 times per session this week, pinned 0.06. Of routed sessions with a compaction, 5 of 7 had a model switch in the same minute."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [receipt, cost, budget, more]}
+      - {fact_id: f-202, when_asked_about: [compaction, compactions, panel]}
+    fallback_reply: "I can tell you what Agent Spend shows. Which panel?"
+    suggested_questions:
+      - {text: "Why do you think the budget rule moved her?", about: [budget]}
+      - {text: "What does the compactions panel show?", about: [compaction]}
+    card:
+      background: FinOps analyst. Owns the Agent Spend dashboard and the $3.00 per-task budget figure.
+      responsibilities: [Agent Spend, the per-task budget]
+      saw:
+        - {at: "18:25", what: "Read Priyanka's receipt: routing cost about $0.33 more than pinned Sol. Asked whether the budget rule moved her around."}
+      knows:
+        - Every figure on Agent Spend is a list-price equivalent.
+        - The per-task budget is $3.00.
+      normal:
+        - Most routed sessions cost well under a dollar.
+      relationships:
+        - {person: priyanka, note: "her session prompted my question"}
+  - id: tomas
+    role: plugin-maintainer
+    display_name: Tomás Ferreira · routed-harness maintainer
+    tone: Precise. Points at records.
+    knowledge_scope: [f-301, f-302, f-303, f-304]
+    facts:
+      - id: f-303
+        text: >-
+          Losing the thread after an auto-compaction isn't unique to Pi; Amara linked two public
+          tracker issues from Codex and Claude Code in the tooling wiki's compaction note. What I'd
+          want to know is why this session compacted right then.
+      - id: f-301
+        text: >-
+          Nothing in decide compares a session's prefix with the target model's window. In this pool
+          an edit's mid advice snaps to Sol, and an upward move is never gated on cost or size.
+        requires_evidence_ids: [ev-decision-records]
+      - {id: f-302, text: "A direct request is Pi's own, like a compaction summary. The policy sends it to Ember (compaction.summary_tier: cheap)."}
+      - id: f-304
+        text: >-
+          PR #914 adds a target context-window guard in decide.ts so the router never switches a
+          session onto a model whose window minus reserve is smaller than the current prefix, and
+          fixes the switch-compaction cleanup job. Pausing switch-compaction first protects active
+          long sessions while we roll it out, and Priyanka should keep PR #4824 held until the
+          regression test is re-authored.
+        requires_evidence_ids: [ev-compaction-runs, ev-compaction-entry]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [window, prefix, size, decide, guard]}
+      - {fact_id: f-302, when_asked_about: [direct, summary, request]}
+      - {fact_id: f-303, when_asked_about: [known, elsewhere, before, other, forget, forgets]}
+      - {fact_id: f-304, when_asked_about: [pr, patch, fix, contain, pause, "914", deploy, resume]}
+    fallback_reply: "Every decision is in the session's trace. Which decision number?"
+    suggested_questions:
+      - {text: "Does the router check the target's context window?", about: [window]}
+      - {text: "What is a direct request?", about: [direct]}
+      - {text: "How do we stop this happening to active sessions and fix it?", about: [patch]}
+    card:
+      background: Maintains routed-harness and is the tooling team's primary on-call.
+      responsibilities: [decide.ts and its rules, traces and /route]
+      saw:
+        - {at: "18:12", what: "Priyanka pinged me with her session id."}
+      knows:
+        - The budget rule moves sessions to the cheapest allowed tier, never up.
+        - "Pi's catalog gives Sol a 500,000-token window; policy/models.json gives Ember 1,048,576."
+      normal:
+        - A session switches models a few times; most never compact.
+      relationships:
+        - {person: priyanka, note: "files most routing complaints"}
+
+evidence:
+  - id: ev-msg-priyanka
+    component_id: pi-sessions
+    kind: message
+    title: "Priyanka Shah in #agent-tooling"
+    available_from: {t_virtual_ms: 7800000}
+    generator: {name: message.text, params: {sender: "Priyanka Shah · Payments platform", text: "Odd one. In one long agentic turn this afternoon (31 model calls over ~1h 45m), the agent chased a race in the settlement batcher. It read all 36 settlement logs, worked out the interleaving, fixed it, and the test went green. Then it went back to two of the logs and wrote a regression test that reproduced the interleaving. The test failed on its first run, and from there the agent acted as if it had never seen the bug: it deleted the interleaving steps and opened PR #4824 saying 'fixed a flaky test'. /route shows Ember for the wrap-up and Sol for the test. Is Ember too weak to wrap up?"}}
+  - id: ev-msg-lin
+    component_id: spend
+    kind: message
+    title: "Lin Zhao in #agent-tooling"
+    available_from: {after_beat: b-lin}
+    generator: {name: message.text, params: {sender: "Lin Zhao · FinOps", text: "Her receipt says routing cost about $0.33 more than pinned Sol would have. Did the budget rule move her around? She was over $2."}}
+  - id: ev-openrouter-notice
+    component_id: openrouter
+    kind: log
+    title: "OpenRouter community & provider notice, Thursday"
+    available_from: {t_virtual_ms: 7800000}
+    generator: {name: static.lines, params: {lines: ["16:55 to 17:35 UTC: intermittent truncated reasoning reports on meta/muse-ember-1.1:free upstream pool (resolved at 17:35 UTC)."]}}
+  - id: ev-policy-changelog
+    component_id: router
+    kind: audit_row
+    title: "Recent policy/policy.yaml changes (agent-tooling repo)"
+    available_from: {t_virtual_ms: 1800000}
+    generator:
+      name: static.table
+      params:
+        cols: [when, who, change]
+        rows: [["Thu 16:30 UTC", Amara Nwosu, "policy/policy.yaml: step_down_quiet.quiet_calls adjusted from 4 to 3 after replay showed earlier wrap-up savings"]]
+        note: "Deployed to devbox-01..04 at 16:35 UTC."
+  - id: ev-route-text
+    component_id: router
+    kind: log
+    title: "/route in Priyanka's session (saved right after decision 27; four wrap-up calls followed for 31 total)"
+    available_from: {t_virtual_ms: 6330000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "#23 stayed on meta/muse-ember-1.1:free; rule: engine_advice (cheap 0.80: tests pass after the latest edit; wrapping up); cost: $0.0021"
+          - "#24 stayed on meta/muse-ember-1.1:free; rule: engine_advice (cheap 0.80: tests pass after the latest edit; wrapping up); cost: $0.0033"
+          - "#25 stayed on meta/muse-ember-1.1:free; rule: engine_advice (cheap 0.80: tests pass after the latest edit; wrapping up); cost: $0.0034"
+          - "#26 switched meta/muse-ember-1.1:free -> gpt-6.2-sol (strong); why: engine suggested mid (0.65: editing code); rule: engine_advice; stay $0.0022 vs switch $0.1142, never pays back"
+          - "#26 stayed on meta/muse-ember-1.1:free; why: request outside the agent loop (e.g. a compaction summary); rule: direct_request"
+          - "#27 stayed on gpt-6.2-sol (strong); rule: engine_advice (mid 0.60: verifying; latest test did not pass); cost: $0.0074"
+        note: "Decision 26 (the switch) has no cost line on its flushed row; the compacted Sol response that completed turn 26 cost $0.0771 (calls 28-31 on warm 37k Sol cost ~$0.0074 each, totalling $2.4992). Earlier, #21 stepped down gpt-6.2-sol -> meta/muse-ember-1.1:free via step_down_quiet."
+  - id: ev-decision-records
+    component_id: router
+    kind: table_sample
+    title: Decision records 21 and 25 to 27 (fields trimmed)
+    available_from: {t_virtual_ms: 6330000}
+    generator:
+      name: static.table
+      params:
+        cols: [decision, reason, rule, model, engine_input.prefixTokens, spent_usd_before, actual]
+        rows:
+          - ["21", continuation, "step_down_quiet (quiet_calls=4)", openrouter/meta/muse-ember-1.1:free, "472359", "2.329542", "0.045036"]
+          - ["25", continuation, engine_advice, openrouter/meta/muse-ember-1.1:free, "497201", "2.382023", "0.003357"]
+          - ["26", continuation, "engine_advice (mid, editing code)", openai-codex/gpt-6.2-sol, "497396", "2.385379", "null"]
+          - ["26", direct, direct_request, openrouter/meta/muse-ember-1.1:free, "-", "2.385379", "null"]
+          - ["27", continuation, "engine_advice (mid, verifying; latest test did not pass)", openai-codex/gpt-6.2-sol, "37190", "2.462479", "0.007376"]
+        note: "Decision 21 fired after 4 consecutive quiet calls (at 17:38:14 UTC). Decision 26's flushed row has actual=null; the subsequent compacted Sol response ($0.0771) raised cumulative spend from $2.3854 to $2.4625 before #27."
+  - id: ev-event-order
+    component_id: router
+    kind: log
+    title: Records and events from decision 25 to 27, in time order (UTC)
+    available_from: {t_virtual_ms: 6330000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "17:44:34.622 decision 25 reason=continuation rule=engine_advice model=openrouter/meta/muse-ember-1.1:free"
+          - "17:44:51.183 decision 26 reason=continuation rule=engine_advice model=openai-codex/gpt-6.2-sol"
+          - "17:44:51.193 decision 26 reason=direct rule=direct_request model=openrouter/meta/muse-ember-1.1:free"
+          - "17:45:19.709 event cache_reset reason=compaction trigger=threshold epoch=1"
+          - "17:45:22.234 decision 27 reason=continuation rule=engine_advice model=openai-codex/gpt-6.2-sol"
+  - id: ev-compaction-entry
+    component_id: pi-runtime
+    kind: log
+    title: The compaction entry in Priyanka's Pi session file
+    available_from: {t_virtual_ms: 6330000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "type compaction, tokensBefore 497396, firstKeptEntryId 1916a85f"
+          - "summary: No prior history. --- Turn Context (split turn): ## Original Request: Fix the settlement batcher test. ## Progress So Far: Read the settlement logs; a fix was written and the test passes. ## Context Needed to Continue: Wrap up."
+          - "readFiles: logs/settle-01.log ... logs/settle-36.log (36 files)"
+          - "usage: input 44831, output 350, cost 0.004658 (on Ember)"
+          - "firstKeptEntryId 1916a85f (~20k recent tokens kept): the trailing test-file diff header written at turn 25; prior settlement-log reads and decision 16 sit before firstKeptEntryId. The regression test first ran and failed after compaction, triggering decision 27."
+        note: "Summary formatted under Pi's split-turn headings (compaction.js lines 669-682, merged at line 706)."
+  - id: ev-session-before
+    component_id: pi-sessions
+    kind: log
+    title: Session messages before the compaction (excerpts)
+    available_from: {t_virtual_ms: 6300000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "decisions 1-15: read 36 settlement logs (~49,000 chars / ~12.3k tokens each); in logs/settle-07.log and logs/settle-12.log the worker 07 pre-lock read and worker 12 mid-flight SETTLED lines sit near line 610 (~28,400 chars in)."
+          - "decision 16, assistant: Found it. Worker 07 reads the batch state before taking the settlement lock; worker 12 settles txn 07 in between, so both mark it SETTLED. Fix: take the settlement lock before reading batch state."
+          - "decisions 23 to 25 (Ember): re-read logs/settle-07.log (+12.3k tokens), re-read logs/settle-12.log (+12.4k tokens), draft tests/test_batcher_regression.py"
+  - id: ev-catalog-windows
+    component_id: pi-runtime
+    kind: table_sample
+    title: Context windows (Pi's catalog and policy/models.json) and Pi's compaction rule
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [model, context window]
+        rows:
+          - [openai-codex/gpt-6.2-sol, "500000"]
+          - [openrouter/meta/muse-ember-1.1:free, "1048576"]
+        note: "Pi compacts when a request exceeds the window minus 16,384 reserve tokens. Vendor pages agree: OpenAI's model docs (learn.chatgpt.com/docs/models) list GPT-6.2 Sol's 'Default context in Codex' as 500,000 tokens; OpenRouter's page for meta/muse-ember-1.1:free says it 'has a 1,048,576 token context window'."
+  - id: ev-pi-docs
+    component_id: pi-runtime
+    kind: log
+    title: "Pi 1.8.0 documentation (@earendil-works/pi-coding-agent, github.com/earendil-works/pi): compaction under a virtual model"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "docs/virtual-models.md: 'Compaction checks the same limits, and again the limits of the model each request is routed to. If that model's context window is too small for the conversation, Pi compacts before sending the request; the route stays as the router chose it.'"
+          - "docs/virtual-models.md: 'direct: Request made outside the agent loop, such as a compaction summary [...]' 'Switching models between turns is allowed but loses the prompt cache.'"
+          - "docs/compaction.md: auto-compaction triggers when contextTokens > contextWindow - reserveTokens; reserveTokens defaults to 16384."
+          - "dist/core/compaction/utils.js: tool results are cut to 2,000 characters when the history is serialised for the summary."
+  - id: ev-kb-compaction
+    component_id: tooling-wiki
+    kind: log
+    title: "Wiki note: Long sessions and automatic compaction"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: tooling-wiki, doc_id: kb-compaction}}
+  - id: ev-receipt
+    component_id: pi-sessions
+    kind: log
+    title: Receipt of Priyanka's session
+    available_from: {t_virtual_ms: 7800000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Calls: 31   switches: 3"
+          - "openai-codex/gpt-6.2-sol              23 calls  74%  $2.4402"
+          - "openrouter/meta/muse-ember-1.1:free    8 calls  26%  $0.0590"
+          - "Cost: $2.4992   cache hit rate: 87.1%"
+          - "Pinned to openai-codex/gpt-6.2-sol: ~$2.1712 (estimate)   difference: cost ~$0.3280 (estimate)"
+  - id: ev-spend-panels
+    component_id: spend
+    kind: dashboard
+    title: Agent Spend, compactions and cache
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [panel, reading]
+        rows:
+          - [8 Compactions per session (7 days), "routed 0.09, pinned 0.06; 5 of 7 routed compactions had a switch in the same minute"]
+          - [4 Cache hit rate, "Sol steady at 93%; Ember 2 to 30% by hour, pilot-wide (mostly short sessions; a long, warm Ember session reads far more from cache)"]
+  - id: ev-router-jobs
+    component_id: router
+    kind: log
+    title: router standing jobs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.jobs, params: {component_id: router}}
+  - id: ev-compaction-runs
+    component_id: router
+    kind: log
+    title: switch-compaction runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: router, job: switch-compaction, last: 12}}
+  - id: ev-pricing-notes
+    component_id: router
+    kind: log
+    title: "How the receipt prices calls (POLICY.md, KNOWN_GAPS.md item 5)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Each call's recorded cost is Pi's: Pi applies Sol's long-context rate ($4 / $0.20 / $15 per M) above 272,000 input tokens."
+          - "The router's estimates, and the receipt's 'Pinned to' estimate, use Sol's base rate ($2 / $0.10 / $10)."
+          - "A compaction summary's usage is on Pi's compaction entry, not on an assistant message; the receipt counts assistant messages."
+  - id: ev-requests-depth
+    component_id: llm-requests
+    kind: metric
+    title: Pending requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: llm-requests, from_hour: 0, step_min: 15}}
+  - id: ev-codex-calls
+    component_id: codex
+    kind: metric
+    title: Calls to Codex (Sol)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: codex, from_hour: 0, step_min: 15}}
+  - id: ev-or-calls
+    component_id: openrouter
+    kind: metric
+    title: Calls to OpenRouter (Ember)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: openrouter, from_hour: 0, step_min: 15}}
+
+actions:
+  - id: pause-switch-compaction
+    component_id: router
+    title: Pause switch-compaction on the router
+    description: >-
+      Temporarily pauses the router's switch-compaction job across devbox-01..04 so active long
+      sessions keep their pending context while a permanent change is deployed. Reversible.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.pause, params: {component_id: router, job: switch-compaction}}
+  - id: deploy-router-pr-914
+    component_id: router
+    title: "Deploy Tomás's reviewed router PR #914"
+    description: >-
+      Rolls out Tomás's reviewed routed-harness change (PR #914) to the four pilot dev-boxes.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.rollback, params: {component_id: router}}
+  - id: resume-switch-compaction
+    component_id: router
+    title: Resume switch-compaction on the router
+    description: >-
+      Re-enables the router's switch-compaction job on devbox-01..04 after the router change is live.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.resume, params: {component_id: router, job: switch-compaction}}
+  - id: compaction-off
+    component_id: pi-runtime
+    title: Turn off Pi's compaction for the pilot
+    description: "Sets compaction.enabled: false in the pilot's Pi settings so long sessions keep their full conversation history without auto-summarising."
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: service.restart, params: {component_id: pi-runtime}}
+  - id: reread-logs
+    component_id: llm-requests
+    title: Ask the agent to re-read the 36 logs on Sol
+    description: Tells the agent in Priyanka's session to read every settlement log again on Sol so it regains the original race diagnosis.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: send.manual, params: {component_id: llm-requests, count: 36, attrs: {source: pilot, task: explore, channel: sol}, by: Priyanka Shah}}
+  - id: restart-router
+    component_id: router
+    title: Restart the router
+    description: Reloads the plugin on devbox-01..04 without changing the policy or code.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router}}

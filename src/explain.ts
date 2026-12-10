@@ -17,9 +17,14 @@ export function explainDecision(r: DecisionRecord): string {
 	const lines = [head, `   why: ${r.explanation}`, `   rule: ${r.rule}`];
 	const e = r.estimate;
 	if (e.stay && e.switch) {
+		const pb =
+			r.level === "subtask" && e.payback_calls === null
+				? ""
+				: e.payback_calls === null
+					? "; never pays back"
+					: `; pays back after ${e.payback_calls} calls`;
 		lines.push(
-			`   next-call estimate: stay ${usd(e.stay.usd)} (${e.stay.cacheWarm ? `${e.stay.cachedTokens} tokens warm` : "cache cold"}) vs switch ${usd(e.switch.usd)} (${e.switch.cacheWarm ? `${e.switch.cachedTokens} tokens warm` : "cache cold"})` +
-				(e.payback_calls === null ? "; never pays back" : `; pays back after ${e.payback_calls} calls`),
+			`   next-call estimate: stay ${usd(e.stay.usd)} (${e.stay.cacheWarm ? `${e.stay.cachedTokens} tokens warm` : "cache cold"}) vs switch ${usd(e.switch.usd)} (${e.switch.cacheWarm ? `${e.switch.cachedTokens} tokens warm` : "cache cold"})${pb}`,
 		);
 	} else if (e.chosen) {
 		lines.push(`   next-call estimate: ${usd(e.chosen.usd)} (${e.chosen.cacheWarm ? `${e.chosen.cachedTokens} of ${e.chosen.prefixTokens} tokens cached` : "cache cold"})`);

@@ -76,7 +76,7 @@ export interface SessionFeatures {
 	editsTotal: number;
 	/** Distinct files touched (read, edited, written or named in a command). */
 	filesTouched: string[];
-	/** Paths that the session actually touched which match a sensitive pattern. Filled by the policy. */
+	/** Reserved; active sensitive-path matches are tracked on RouterState.floorPaths. */
 	sensitiveTouched: string[];
 	/** Length in characters of the first user message (the task). */
 	taskChars: number;

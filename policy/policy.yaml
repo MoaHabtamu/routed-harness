@@ -3,7 +3,7 @@
 # The decision engines only advise; this file decides. Change it through a pull request,
 # bump the version, and re-check the change against past traces (scripts/replay.ts).
 
-version: "2.0.0"
+version: "2.2.0"
 
 # The models the router may use, one per tier (a tier may be left out; this pool has two).
 # Prices, context windows and cache lifetimes come from Pi's model catalog unless overridden
@@ -12,11 +12,11 @@ version: "2.0.0"
 #   list price $2 / $10 ($4 / $15 above 272,000 input tokens). Pi's catalog gives no cache lifetime; OpenAI documents a default
 #   lifetime of at least 30 minutes for GPT-5.6 and later, refreshed by each read
 #   (Prompt caching prices B), so cache_ttl_seconds is set here.
-# - Muse Ember 1.1 runs free through OpenRouter (meta/muse-ember-1.1:free), added to Pi by
-#   policy/models.json with a 1M window. It is priced here at the list price of the paid
-#   Muse Ember ($0.10 / $0.50, cache read $0.004), so estimates and receipts show what the
-#   same tokens cost at list price. Its cache lifetime is not published; 5 minutes is assumed.
-# Both models cost nothing at the margin this week (plan and free tier): every dollar figure
+# - Muse Ember 1.1 runs directly through Meta's Model API (dev.meta.ai, https://api.meta.ai/v1,
+#   provider `meta`, env var META_API_KEY), added to Pi by policy/models.json with a 1M window.
+#   Standard list price is $0.07 / $0.35, cached input $0.002 (free promotion through 15 Dec 2026;
+#   no long-context surcharge tiers). Its cache lifetime is not published; 5 minutes is assumed.
+# Both models cost nothing at the margin this week (plan and promo period): every dollar figure
 # is a list-price equivalent.
 models:
   strong:
@@ -24,10 +24,10 @@ models:
     effort: medium   # Pi's default effort, so Best's strong tier matches configuration A
     cache_ttl_seconds: 1800
   cheap:
-    model: openrouter/meta/muse-ember-1.1:free
+    model: meta/muse-ember-1.1
     effort: medium
     cache_ttl_seconds: 300
-    price: { input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0 }
+    price: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 }
 
 # The single model Pi uses when routing is switched off (/route off or PI_ROUTER=off).
 # This is also configuration A in the evaluation.
@@ -37,6 +37,12 @@ pinned: strong
 # no_switch.min_confidence_to_step_down). With two tiers, unsure work starts on the cheap
 # model: the step-up rules move it to strong when the run shows trouble.
 start_tier: cheap
+
+# Engine advice for a tier this pool does not have (the rules engine's "mid") rounds down to
+# cheap: routine edits and checks stay on Ember, and Sol is reached through trouble signals,
+# step-ups and floors, which always round up. Live runs on 8-9 December showed rounding up sent
+# every untroubled edit to Sol, while Ember alone passed the same tasks at a tenth of the cost.
+missing_tier_advice: down
 
 budget:
   # Spending ceiling for one task, in US dollars.
@@ -68,6 +74,7 @@ step_up:
   failing_test_runs: 2          # two failing test runs since the last pass: straight to strong
   same_file_edits: 4            # the same file edited four times: up one tier
   calls_without_progress: 8     # eight calls with no successful edit or passing test: up one tier
+  calls_without_progress_before_edit: 20   # before the first edit every call is reading: allow a longer search
   # When a step-up is a single tier and the current model can change effort without losing
   # its cache, raise effort first and switch model only if trouble continues.
   raise_effort_first: true

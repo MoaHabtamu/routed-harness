@@ -31,8 +31,8 @@ CONFIGS = ("A", "B", "Best")
 def heldout_ids(path: Path) -> list[str]:
     ids: list[str] = []
     for line in path.read_text().splitlines():
-        line = line.strip().strip("`").lstrip("-* ").strip("`").strip()
-        m = re.match(r"^([A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+)", line)
+        line = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", line).strip().strip("`").strip()
+        m = re.match(r"^(?:[A-Za-z0-9_.-]+/)?([A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+)", line)
         if m and m.group(1) not in ids:
             ids.append(m.group(1))
     return ids
@@ -126,10 +126,13 @@ def summarize(ids: list[str], trials: dict[str, list[Trial]]) -> dict:
         for c in t.calls:
             u = c["usage"]
             cost = u.get("cost") or {}
-            cached += cost.get("cacheRead", 0) or 0
-            uncached += (cost.get("input", 0) or 0) + (cost.get("cacheWrite", 0) or 0)
-            output += cost.get("output", 0) or 0
-            total += cost.get("total", 0) or 0
+            c_cr = cost.get("cacheRead", 0) or 0
+            c_un = (cost.get("input", 0) or 0) + (cost.get("cacheWrite", 0) or 0)
+            c_out = cost.get("output", 0) or 0
+            cached += c_cr
+            uncached += c_un
+            output += c_out
+            total += (cost.get("total") or (c_cr + c_un + c_out))
             tok_in += u.get("input", 0) or 0
             tok_cr += u.get("cacheRead", 0) or 0
             tok_cw += u.get("cacheWrite", 0) or 0
@@ -196,7 +199,7 @@ def main() -> None:
     row("Wall-clock per task (median / mean)", lambda s: "n/a" if s["wall_median"] is None else f"{s['wall_median'] / 60:.1f} / {s['wall_mean'] / 60:.1f} min")
     row("Model switches", lambda s: str(s["switches"]))
     L.append("")
-    L.append("Cost is the catalog-priced cost Pi recorded for each response (`usage.cost`), at the prices in Pi 1.8.0's model catalog; cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time. Switches count consecutive responses from different models in a session.")
+    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model is billed per token this week, so every dollar figure is a list-price equivalent); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time. Switches count consecutive responses from different models in a session.")
     L.append("")
     L.append("## Per task")
     L.append("")
@@ -208,7 +211,10 @@ def main() -> None:
             t = S[c]["chosen"][i]
             cells.append("missing" if t is None else ("pass" if t.passed else (f"fail ({t.error})" if t.error else "fail")))
         tb = S["Best"]["chosen"][i]
-        bc = sum((c["usage"].get("cost") or {}).get("total", 0) or 0 for c in tb.calls) if tb else None
+        def call_cost(c: dict) -> float:
+            cost = (c["usage"].get("cost") or {})
+            return cost.get("total") or ((cost.get("cacheRead", 0) or 0) + (cost.get("input", 0) or 0) + (cost.get("cacheWrite", 0) or 0) + (cost.get("output", 0) or 0))
+        bc = sum(call_cost(c) for c in tb.calls) if tb else None
         L.append(f"| `{i}` | " + " | ".join(cells) + f" | {tb.switches if tb else 'n/a'} | {fmt(bc)} |")
     L.append("")
     worse = [i for i in ids if S["A"]["chosen"][i] and S["A"]["chosen"][i].passed and not (S["Best"]["chosen"][i] and S["Best"]["chosen"][i].passed)]

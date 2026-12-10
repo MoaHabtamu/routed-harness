@@ -8,7 +8,7 @@
 
 > Audit query 3 flagged ledger-service PR #4821, "Rename `round_half_even` to `round_bankers`". It changes `src/payments/fx.py` and `src/payments/refunds.py`. The policy floors anything under `payments/` at the strong tier. Query 3 checks that every hunk under a floored path matches an `edit` or `write` tool call in the authoring session's file. For these two files, none does. The PR's commit trailer names Pi session `a90d…`. Blocking the PR until we know where these edits came from.
 
-**Priyanka Shah's note on her own PR #4821, Thursday afternoon:**
+**Priyanka Shah's note on her own PR #4821, Friday 08:40:**
 
 > I committed what the agent left after the rename. Reading the diff now: `refunds.py` used to call `round_half_even(amount, places=2, mode=HALF_UP)` and now calls `round_bankers(amount, 2)`. I didn't touch that file and didn't ask for `mode` to go. The default is half-even. CI is green, though.
 

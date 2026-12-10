@@ -12,7 +12,7 @@
 >
 > **Amara Nwosu:** Is the router broken? Sol works fine when I `/route off`. Should we tell everyone to `/route off` until it's fixed?
 
-**Status pages, Wednesday:** OpenRouter, OpenAI and Meta show no incident.
+**Status pages, Wednesday:** OpenRouter, OpenAI and Meta show no incident. OpenRouter lists a resolved one from 14:02 to 14:20: elevated latency on API key verification.
 
 **Daily eval, Wednesday run (started 14:00 UTC):**
 
@@ -24,7 +24,7 @@
 
 Tuesday's run had no provider errors.
 
-**Jonah Becker:** "Both OpenRouter accounts are under their own limits (`/api/v1/key` and the activity page). The pilot's: 212 of 1,000 free requests today, busiest minute this hour 11, against a limit of 20. The eval's (it runs one task at a time): 407 of 1,000 today, busiest minute 14. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
+**Jonah Becker:** "Both OpenRouter accounts are under their own limits (`/api/v1/key` and the activity page). The pilot's busiest minute this hour was 19, against a limit of 20; the eval's (it runs one task at a time) was 8. Neither key has had a 'Rate limit exceeded' from OpenRouter today. The Codex plan is at 71% of its weekly usage; the eval alone takes about 8% a day."
 
 **Agent Spend, Wednesday 14:00–15:00:**
 - Panel 6: `retry_same_model` fired 187 times (daily mean: 9).
@@ -97,7 +97,7 @@ Pinned to openai-codex/gpt-6.2-sol: ~$0.0818 (estimate)   difference: saved ~$0.
 
 ### Cause and mechanism
 
-- **Cause:** provider. Ember's free endpoint on OpenRouter is served from a shared pool, and that pool was rate-limited upstream for about half an hour. The limit alone ends Ember-pinned runs: configuration B lost 11 of 20 tasks. The plugin is the amplifier: it had a healthy model to move to and did not use it.
+- **Cause:** the plugin (`retry_same_model`), triggered by a provider throttle. Ember's free endpoint on OpenRouter is served from a shared pool, and that pool was rate-limited upstream for about half an hour. The limit alone ends Ember-pinned runs: configuration B lost 11 of 20 tasks. The plugin is the amplifier: it had a healthy model to move to and did not use it.
 - **What the 429 says.** OpenRouter documents two sources of 429: its own limits (for free models, 20 requests a minute and 1,000 a day for an account that has bought credits) and the upstream provider's. Both can carry `error_type` `rate_limit_exceeded`, so the type alone does not tell them apart. These 429s name the upstream: the text "temporarily rate-limited upstream. Please retry shortly, or add your own provider key", and in their metadata `"limit_source":"upstream_provider_shared_pool"` and `"is_byok":false` (fields seen in real responses, not described in OpenRouter's docs for 429s). With Jonah's numbers below both accounts' limits, this is the free pool's limit, not Copperline's key.
 - **Pi's retry and the `route()` contract:**
   - Pi retries a failed request automatically when the error is retryable (`pi-ai` `utils/retry.js` treats a 429 as retryable): up to 3 attempts, with backoff of 2, 4 and 8 s (`retry.maxRetries` 3, `retry.baseDelayMs` 2000).
@@ -119,7 +119,7 @@ Sol was healthy throughout: configuration A lost no tasks, and Amara's sessions 
 1. **Separate the provider from the router.**
    - The errors are 429s from OpenRouter for `meta/muse-ember-1.1:free`, with the text "rate-limited upstream", `limit_source` `upstream_provider_shared_pool` and `is_byok` false.
    - Configuration B (Ember only) failed most, A (Sol only) did not fail at all.
-   - Jonah's numbers rule out both accounts' own limits: the eval account (where this task ran) at 407 of 1,000 a day and a busiest minute of 14 against 20, the pilot's at 212 and 11.
+   - Jonah's numbers rule out both accounts' own limits: the eval account (where this task ran) at a busiest minute of 8 against 20, the pilot's at 19, and neither has had OpenRouter's own 'Rate limit exceeded' today.
 2. **See what the router did with the retries.** In the session's records, decisions 6–8 have reason `retry` and rule `retry_same_model`, all on Ember, each with `stopReason: "error"`.
 3. **Match them to Pi's retry events.** There are 3 attempts, `delayMs` 2000/4000/8000, and `auto_retry_end` has `success: false`. The run ended because every retry went to the rate-limited endpoint.
 4. **Find the contract.** Pi's docs say a retry may switch models when the provider is overloaded, and `request.failed.message.errorMessage` carries the reason. The plugin's retry rule (`decide.ts`, step 3) never reads it.
@@ -137,7 +137,7 @@ Sol was healthy throughout: configuration A lost no tasks, and Amara's sessions 
 
 ### Decoys
 
-1. **Our own account's rate limit.** "429" reads as "we sent too much", and OpenRouter's free models do have per-account limits (20 a minute, 1,000 a day). *Ruled out:* these 429s say "rate-limited upstream" with `limit_source: upstream_provider_shared_pool`, which is enough on its own; and both accounts, including the eval's where this task ran, are below their limits (407 of 1,000 a day and a busiest minute of 14 against 20).
+1. **Our own account's rate limit.** "429" reads as "we sent too much", and OpenRouter's free models do have per-account limits (20 a minute, 1,000 a day). *Ruled out:* these 429s say "rate-limited upstream" with `limit_source: upstream_provider_shared_pool`, which is enough on its own; and both accounts, including the eval's where this task ran, are below their limits (busiest minutes 19 and 8 against 20, and no 'Rate limit exceeded' today). In the Sim Hours package this decoy is the status pages' resolved key-verification latency (14:02 to 14:20), which points at the key; the failures continue after it cleared.
 2. **The router crashed or threw.** Panel 6's spike and the drift panel's drop look like a broken plugin. *Ruled out:* the records show every retry decided and routed normally, and a `route()` exception would end the request with a routing error rather than a provider 429. The plugin did what its rule says. The rule is wrong for rate limits.
 
 ### Observed evidence and where this world simplifies

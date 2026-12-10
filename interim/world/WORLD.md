@@ -30,7 +30,7 @@ Pi reaches Sol through the Codex plan's login (an OAuth token in `~/.pi/agent/au
 
 | Part | Where | What it does |
 |---|---|---|
-| Policy | `policy/policy.yaml`, plain-language guide `POLICY.md` | Allowed models per tier (two in 2.0.0), $3.00 budget per task, 60 s latency target, sensitive-path floors, step-up and step-down rules, when not to switch |
+| Policy | `policy/policy.yaml`, plain-language guide `POLICY.md` (both at commit `9fafcb0`, policy 2.0.0) | Allowed models per tier (two in 2.0.0), $3.00 budget per task, 60 s latency target, sensitive-path floors, step-up and step-down rules, when not to switch |
 | Engines | `rules` (default, no LLM), `logistic` (no LLM, hand-set weights), `llm` (asks a cheap model) | Suggest a tier, effort and confidence. Advice only: the policy decides. The rules engine reads the same failed-command and test signals as the step-up rules |
 | Decision code | `src/policy/decide.ts` | Applies rules in a fixed order: routing_off → direct_request → retry_same_model → engine_advice → step_up_* / step_down_quiet → sensitive_floor → budget_exceeded → no_switch_* → latency_lower_effort |
 | Switch pricing | `src/economics.ts` | Before each call, prices staying against switching using each model's cache state. Logs premium, steady saving and payback in calls |
@@ -102,6 +102,8 @@ Status pages (OpenAI, OpenRouter, Meta), Jonah's plan dashboard and the OpenRout
   8. Compactions per session, routed and pinned.
   9. `cache_warm` refresh cost.
   10. Sessions with routing off.
+- **Routing mix** (Grafana, owner Tomás; built from the warehouse table `agent.router_decisions`, which loads hourly from the router trace files): the share of agent-loop requests the router sends to Ember, normally about 65%.
+- **Agent usage meter** (the Sim Hours software library's `usage-meter`, a budget alert at 5,000 minor units a day). Agent Spend, not the meter, is the spend record the runbooks use.
 - **Alerts** (to tooling on-call):
   - `RouterEstimateDrift`: p90 drift for one model above 1.5 for an hour.
   - `StepUpRate`: more than 8 step-up rule firings per 100 calls over a day, counted from `rules_fired` (one call can fire several).

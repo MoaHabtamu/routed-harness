@@ -23,6 +23,8 @@ export interface Policy {
 	models: Partial<Record<Tier, TierModel>>;
 	pinned: Tier;
 	start_tier: Tier;
+	/** Engine advice for a tier the pool lacks rounds up (default) or down. Floors and step-ups always round up. */
+	missing_tier_advice: "up" | "down";
 	budget: { max_cost_per_task_usd: number; when_exceeded: "cheapest_allowed" };
 	latency: { target_seconds_per_call: number; when_exceeded: "lower_effort" | "ignore" };
 	sensitive_paths: SensitivePath[];
@@ -31,6 +33,8 @@ export interface Policy {
 		failing_test_runs: number;
 		same_file_edits: number;
 		calls_without_progress: number;
+		/** The same trigger before the session's first edit, when every call is reading (default: calls_without_progress). */
+		calls_without_progress_before_edit: number;
 		raise_effort_first: boolean;
 	};
 	step_down: { quiet_calls: number; require_passing_test: boolean };
@@ -49,6 +53,7 @@ const TOP_KEYS = [
 	"models",
 	"pinned",
 	"start_tier",
+	"missing_tier_advice",
 	"budget",
 	"latency",
 	"sensitive_paths",
@@ -70,9 +75,12 @@ function obj(v: unknown, where: string): Record<string, unknown> {
 	return v as Record<string, unknown>;
 }
 
+/** Keys a policy may leave out; each has a default that keeps older policies' behaviour. */
+const OPTIONAL_KEYS = new Set(["missing_tier_advice", "calls_without_progress_before_edit"]);
+
 function onlyKeys(o: Record<string, unknown>, keys: readonly string[], where: string): void {
 	for (const k of Object.keys(o)) if (!keys.includes(k)) fail(`unknown key ${where}.${k}`);
-	for (const k of keys) if (!(k in o)) fail(`missing key ${where}.${k}`);
+	for (const k of keys) if (!(k in o) && !OPTIONAL_KEYS.has(k)) fail(`missing key ${where}.${k}`);
 }
 
 function num(v: unknown, where: string, min = 0): number {
@@ -150,7 +158,7 @@ export function parsePolicy(text: string): Policy {
 	});
 
 	const up = obj(raw.step_up, "step_up");
-	onlyKeys(up, ["failed_commands_in_a_row", "failing_test_runs", "same_file_edits", "calls_without_progress", "raise_effort_first"], "step_up");
+	onlyKeys(up, ["failed_commands_in_a_row", "failing_test_runs", "same_file_edits", "calls_without_progress", "calls_without_progress_before_edit", "raise_effort_first"], "step_up");
 	const down = obj(raw.step_down, "step_down");
 	onlyKeys(down, ["quiet_calls", "require_passing_test"], "step_down");
 	const ns = obj(raw.no_switch, "no_switch");
@@ -160,6 +168,10 @@ export function parsePolicy(text: string): Policy {
 	const comp = obj(raw.compaction, "compaction");
 	onlyKeys(comp, ["summary_tier"], "compaction");
 
+	const missing = raw.missing_tier_advice ?? "up";
+	if (missing !== "up" && missing !== "down") fail("missing_tier_advice must be up or down");
+	const cwp = num(up.calls_without_progress, "step_up.calls_without_progress", 1);
+
 	const conf = num(ns.min_confidence_to_step_down, "no_switch.min_confidence_to_step_down");
 	if (conf > 1) fail("no_switch.min_confidence_to_step_down must be at most 1");
 
@@ -168,6 +180,7 @@ export function parsePolicy(text: string): Policy {
 		models,
 		pinned: definedTier(raw.pinned, "pinned"),
 		start_tier: definedTier(raw.start_tier, "start_tier"),
+		missing_tier_advice: missing,
 		budget: { max_cost_per_task_usd: num(budget.max_cost_per_task_usd, "budget.max_cost_per_task_usd"), when_exceeded: "cheapest_allowed" },
 		latency: {
 			target_seconds_per_call: num(latency.target_seconds_per_call, "latency.target_seconds_per_call", 1),
@@ -178,7 +191,11 @@ export function parsePolicy(text: string): Policy {
 			failed_commands_in_a_row: num(up.failed_commands_in_a_row, "step_up.failed_commands_in_a_row", 1),
 			failing_test_runs: num(up.failing_test_runs, "step_up.failing_test_runs", 1),
 			same_file_edits: num(up.same_file_edits, "step_up.same_file_edits", 1),
-			calls_without_progress: num(up.calls_without_progress, "step_up.calls_without_progress", 1),
+			calls_without_progress: cwp,
+			calls_without_progress_before_edit:
+				up.calls_without_progress_before_edit === undefined
+					? cwp
+					: num(up.calls_without_progress_before_edit, "step_up.calls_without_progress_before_edit", 1),
 			raise_effort_first: bool(up.raise_effort_first, "step_up.raise_effort_first"),
 		},
 		step_down: {
@@ -215,6 +232,13 @@ export function tierUp(p: Policy, t: Tier, steps = 1): Tier {
 	let i = tiers.indexOf(t);
 	if (i < 0) i = 0;
 	return tiers[Math.min(tiers.length - 1, i + steps)]!;
+}
+
+/** Snap a tier to one that has a model, rounding down; up when nothing is below. */
+export function snapTierDown(p: Policy, t: Tier): Tier {
+	const tiers = availableTiers(p);
+	const below = tiers.filter((x) => TIER_ORDER.indexOf(x) <= TIER_ORDER.indexOf(t));
+	return below.length ? below[below.length - 1]! : snapTier(p, t);
 }
 
 /** Snap a tier to one that has a model, rounding up. */

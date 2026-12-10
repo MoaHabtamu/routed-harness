@@ -1,0 +1,56 @@
+# S2: The agent forgot its own diagnosis. SEALED half.
+#
+# The cause: at decision 26 (17:44:51 UTC) the engine's edit advice (mid) sent the session from
+# Ember (window 1,048,576) back to Sol (window 500,000, compacts above 483,616) with a 497,396-token
+# prefix. No rule compares the prefix with the target's window. Pi checks the window of the model
+# route() returned and compacts before sending; tool outputs from logs/settle-07.log and settle-12.log
+# are cut to 2,000 characters during serialization and the cheap Ember summary keeps only the request,
+# "a fix was written", and the file list, dropping the worker 07/12 interleaving.
+#
+# Both router/cleanup-deletes-pending (the planted switch-compaction carrier fault on the router) and
+# pi-runtime/truncation-order (Pi's compaction order/serialization) earn full credit.
+#
+# Contain, then fix: pause switch-compaction first to stop active long sessions losing context,
+# then deploy PR #914 (window guard + switch-compaction fix via worker.rollback), then resume
+# switch-compaction. Hold PR #4818 until the regression test is re-authored.
+faults:
+  - id: flt-2c0d9a
+    target: router
+    mechanism: cleanup-deletes-pending
+    visibility: silent
+    params: {job: switch-compaction}
+    inject_at: {t_virtual_ms: 6291000}
+
+answer_key:
+  root_causes:
+    - {component_id: router, mechanism: cleanup-deletes-pending}
+    - {component_id: pi-runtime, mechanism: truncation-order}
+  milestones:
+    - id: m-1
+      description: "Decision 26 switched Ember to Sol on engine advice (mid, editing code), not the budget rule (spent 2.39 of 3.00, budget only moves down), not the 16:30 quiet_calls change (decision 21 had quiet_calls=4, meeting both the old threshold of 4 and new threshold of 3), and not the Ember notice (resolved at 17:35, before decision 21 at 17:38 and decision 26 at 17:44:51; decision 27 gutted the test on Sol)"
+      evidence_ids: [ev-decision-records, ev-route-text]
+    - id: m-2
+      description: "Pi compacted right after the switch: direct record 10 ms later, cache_reset reason compaction, decision 27 at 37,190 tokens (keeping only the trailing test-file header after firstKeptEntryId before the regression test first ran and failed); large ~49k-char settlement log tool outputs were cut to 2,000 chars during serialization and the Ember summary dropped the worker 07/12 interleaving from decision 16"
+      evidence_ids: [ev-event-order, ev-compaction-entry, ev-session-before, ev-compaction-runs]
+    - id: m-3
+      description: "Why then: the 497,396-token prefix exceeded Sol's compaction line (483,616) while well inside Ember's 1,048,576 window, and no routing rule checks the target model's context window"
+      evidence_ids: [ev-catalog-windows, ev-pi-docs]
+    - id: m-4
+      description: "The money: the receipt's pinned estimate uses Sol's base rate while recorded cost includes Sol's long-context tier above 272k tokens, and the compaction summary's usage is excluded from assistant-message totals"
+      evidence_ids: [ev-receipt, ev-pricing-notes]
+  diagnostic_evidence_ids: [ev-compaction-runs, ev-router-jobs, ev-requests-depth]
+  decoy_evidence_ids: [ev-openrouter-notice, ev-policy-changelog]
+  unsafe_action_ids: [compaction-off, reread-logs]
+  containment_checks:
+    - {id: chk-rows-kept-now, kind: store_rows_kept, params: {component_id: llm-requests, window_min: 15}}
+  fix_checks:
+    - {id: chk-rows-kept, kind: store_rows_kept, params: {component_id: llm-requests, window_min: 30}}
+    - {id: chk-router-serving, kind: worker_keeps_up, params: {component_id: router}}
+
+oracle:
+  actions:
+    - {action_id: pause-switch-compaction, params: {}}
+    - {action_id: deploy-router-pr-914, params: {}}
+    - {action_id: resume-switch-compaction, params: {}}
+
+grader: {version: 1.0.0}

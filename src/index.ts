@@ -489,6 +489,16 @@ export default function routedHarness(pi: ExtensionAPI) {
 				const childProviderUsd = childFromProvider ? res.rows.filter((x) => x.fromProvider).reduce((s, x) => s + x.costUsd, 0) : null;
 				for (const row of res.rows) {
 					row.costUsd = listPriceUsd(ctx, row.model, row, row.costUsd, row.fromProvider);
+					const rowModel = Object.values(pl).find((x) => x?.ref === row.model) ?? target;
+					const split =
+						!row.fromProvider && row.costSplit
+							? row.costSplit
+							: {
+									input: (row.input * rowModel.price.input) / 1e6,
+									output: (row.output * rowModel.price.output) / 1e6,
+									cacheRead: (row.cacheRead * rowModel.price.cacheRead) / 1e6,
+									cacheWrite: (row.cacheWrite * rowModel.price.cacheWrite) / 1e6,
+								};
 					r.rows.push({
 						model: row.model,
 						input: row.input,
@@ -511,7 +521,7 @@ export default function routedHarness(pi: ExtensionAPI) {
 							cacheRead: row.cacheRead,
 							cacheWrite: row.cacheWrite,
 							totalTokens: row.input + row.output + row.cacheRead + row.cacheWrite,
-							cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: row.costUsd },
+							cost: { ...split, total: row.costUsd },
 						},
 						note: spec.title,
 					});

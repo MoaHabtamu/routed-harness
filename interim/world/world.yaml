@@ -1,0 +1,644 @@
+# Copperline's agent platform, December 2026: the world for the TRP2 Week 1 interim scenarios.
+# A healthy world: it holds no fault. Scenarios plant faults on top of it and never edit it.
+#
+# Copperline is a fictional payments company (Toronto, 220 engineers). Its tooling team runs the
+# Pi coding agent (1.8.0) with one plugin, routed-harness, which picks the model and effort for
+# every LLM call and every sub-task. The pilot (tooling + ledger-service, 34 engineers working
+# across four shared remote dev-box hosts, devbox-01..04) and a daily eval use it. WORLD.md in
+# this folder describes the same platform in prose.
+#
+# Every agent-loop model request enters `llm-requests`. The `router` worker (routed-harness across
+# the four dev-box hosts) routes each request to the provider its tier names: `codex` (Sol, strong)
+# or `openrouter` (Ember, cheap). Sub-task specs from `delegate_subtask` wait in `subtasks`;
+# `subtask-runner` runs each child Pi session and sends its model requests through `llm-requests`
+# and the router. `sensitive-floor` enforces the sensitive-path floor so payments work never goes
+# out on the cheap tier. `usage-meter` is the software library's composed daily budget meter.
+id: software/copperline-agents
+version: 1.2.0
+domain: software
+title: Copperline agent platform
+components:
+- id: pi-sessions
+  use: builtin/ui_app@1
+  title: pi (engineers' sessions)
+  props:
+    team: engineering
+    label: UI APP · PI IN THE TERMINAL
+    stat: 34 pilot engineers (4 dev-boxes)
+    layout:
+      col: 0
+      row: 1
+    config:
+    - - Pi
+      - 1.8.0
+    - - Hosts
+      - devbox-01 to devbox-04 (shared pilot dev-boxes; ~4-6 active sessions at peak)
+    - - Default model
+      - router/auto (the router's virtual model)
+    - - Off switch
+      - /route off pins the session to Sol
+    - - Commands
+      - /route, /route receipt, /route status, /route off|on
+    card:
+      purpose: Engineers run pi over SSH on four shared pilot dev-boxes (devbox-01..04); each session sends its model requests through the router.
+      owner: Tooling (Amara Nwosu)
+      quirks:
+      - /route explains the last five routing decisions; /route receipt prints the session's model mix and cost.
+      - Session files (one JSONL per session) hold every message with its provider-reported usage; they ship hourly
+        to agent.sessions.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: pi-runtime
+  use: builtin/service@1
+  title: Pi agent runtime
+  props:
+    team: tooling
+    label: SERVICE · AGENT LOOP
+    stat: compaction on, retries 3
+    layout:
+      col: 1
+      row: 1
+    config:
+    - - Compaction
+      - on, reserve 16,384 tokens, keep ~20,000 recent tokens
+    - - Summary model
+      - "compaction.summary_tier: cheap (Ember)"
+    - - Retries
+      - 3, after 2, 4 and 8 s (429, 5xx, overload)
+    - - Not retried
+      - Codex usage-limit errors, 401
+    card:
+      purpose: "Pi's agent loop inside each session: builds each request, asks the router for a model, checks the\
+        \ request against that model's context window, sends it, and retries retryable errors."
+      owner: Tooling (Amara Nwosu)
+      quirks:
+      - When a request would exceed the chosen model's window minus 16,384 tokens, Pi summarises older turns first
+        (a compaction entry in the session file).
+      - Under the router, Pi checks the window of the model route() returned, after the router has decided.
+      - A summary keeps the list of files read and cuts each tool result to 2,000 characters.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: llm-requests
+  use: builtin/queue@1
+  title: agent-loop requests
+  props:
+    team: tooling
+    label: QUEUE · MODEL REQUESTS
+    stat: in flight + floor-held
+    layout:
+      col: 2
+      row: 1
+    config:
+    - - Holds
+      - one row per agent-loop model request
+    - - Attempts
+      - 4 (the first try and Pi's 3 retries)
+    - - Tags
+      - "source (pilot, eval, subtask), task, channel (the tier: ember or sol)"
+    producers:
+    - id: pilot
+      per_min: 10
+      attrs:
+        source: pilot
+    - id: eval
+      per_min: 4
+      attrs:
+        source: eval
+    mix:
+      task:
+        explore: 4500
+        edit: 2500
+        test: 2000
+        payments: 1000
+      channel:
+        ember: 6500
+        sol: 3500
+    first_id: 100001
+    max_attempts: 4
+    retry_after_min: 1
+    backoff: linear
+    card:
+      purpose: Every model request a Pi session makes, waiting for the router to send it to a provider. Peak afternoon rate (Toronto UTC-5) is ~10/min across the pilot dev-boxes plus ~4/min when the daily eval runs.
+      owner: Tooling (Tomás Ferreira)
+      quirks:
+      - "A request that fails four times is the end of that agent run: Pi reports the provider's error."
+      - "channel is the tier the router chose: ember (cheap) or sol (strong)."
+      - "task: payments stands for all sensitive-floor workloads (payments, auth, secrets); held requests wait as pending until routed on Sol."
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: router
+  use: builtin/worker@1
+  title: routed-harness (router)
+  props:
+    team: tooling
+    label: WORKER · PI PLUGIN (4 DEV-BOXES)
+    stat: policy 2.0.0 · 4 hosts
+    layout:
+      col: 3
+      row: 1
+    config:
+    - - Policy
+      - policy/policy.yaml 2.0.0 (POLICY.md)
+    - - Deployment
+      - routed-harness on devbox-01..04 with tooling /health probe
+    - - Engine
+      - rules (default), logistic, llm
+    - - Rule order
+      - routing_off, direct_request, retry_same_model, engine_advice, step_up_*/step_down_quiet, sensitive_floor,
+        budget_exceeded, no_switch_*
+    - - Budget
+      - $3.00 per task
+    - - Traces
+      - ~/.pi/router/traces/<session>.jsonl → agent.router_decisions
+    source: llm-requests
+    target: openrouter
+    routes:
+      channel:
+        ember: openrouter
+        sol: codex
+    batch_per_min: 200
+    jobs:
+    - id: switch-compaction
+      every_min: 5
+      do: cleanup
+      store: llm-requests
+      keep_min: 60
+    card:
+      purpose: Chooses the model and effort for every agent-loop request and every sub-task across the four pilot dev-boxes, records one decision per call, and exposes host limiter status on its tooling health probe.
+      owner: Tooling (Tomás Ferreira, on-call)
+      schedule: per request; switch-compaction sweep every 5 min
+      quirks:
+      - "Engine advice is advice only: the policy's rules decide."
+      - Run signals (failed commands, failing test runs, same-file edits, calls without progress) are rebuilt from
+        the transcript on every call.
+      - Every cost it shows is a list-price equivalent, not a bill.
+      - "switch-compaction: periodic post-switch compaction sweep (every 5 minutes) that trims completed turns older than 60 minutes once a session switches to a smaller-window model."
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: codex
+  use: builtin/external_api@1
+  title: OpenAI Codex (Sol)
+  props:
+    team: platform-infra
+    label: EXTERNAL API · STRONG TIER
+    stat: gpt-6.2-sol, 500k window
+    layout:
+      col: 4
+      row: 0
+    config:
+    - - Model
+      - openai-codex/gpt-6.2-sol
+    - - Access
+      - Codex plan login (OAuth)
+    - - Context window
+      - 500,000 (Pi's catalog)
+    - - List price
+      - $2 in / $0.10 cached / $10 out per M; $4 / $0.20 / $15 above 272k input
+    - - Limits
+      - plan usage limits over hours and a week
+    key_version: 1
+    card:
+      purpose: The strong tier. Reached through Copperline's Codex plan, a flat fee with usage limits.
+      owner: Platform Infra (Jonah Becker)
+      quirks:
+      - Caching is automatic and best-effort, in blocks of 1,024 tokens; no cache-write tokens are reported.
+      - A plan usage-limit error is not retried by Pi.
+    ports:
+    - id: in
+      direction: in
+- id: openrouter
+  use: builtin/external_api@1
+  title: OpenRouter (Ember)
+  props:
+    team: platform-infra
+    label: EXTERNAL API · CHEAP TIER
+    stat: "muse-ember-1.1:free, 1M window"
+    layout:
+      col: 4
+      row: 2
+    config:
+    - - Model
+      - "openrouter/meta/muse-ember-1.1:free"
+    - - Accounts
+      - pilot and eval, one key each (Vault)
+    - - Free-model limits
+      - 20 requests a minute, 1,000 a day per account
+    - - Context window
+      - 1,048,576 (policy/models.json)
+    - - List price
+      - $0.10 in / $0.004 cached / $0.50 out per M (paid Muse Ember)
+    key_version: 3
+    card:
+      purpose: "The cheap tier: Meta's Muse Ember 1.1 on OpenRouter's free endpoint."
+      owner: Platform Infra (Jonah Becker)
+      quirks:
+      - Free traffic is served from the upstream provider's shared pool, which can be rate-limited for everyone
+        at once.
+      - OpenRouter's own limit answers 'Rate limit exceeded'; an upstream limit says 'rate-limited upstream'.
+      - Many responses report only 116 cached tokens.
+    ports:
+    - id: in
+      direction: in
+- id: subtasks
+  use: builtin/queue@1
+  title: delegate_subtask specs
+  props:
+    team: tooling
+    label: QUEUE · SUB-TASKS
+    stat: pending 0
+    layout:
+      col: 2
+      row: 3
+    config:
+    - - Holds
+      - "one written spec per delegate_subtask call: goal, files, tier"
+    rate_per_min: 4
+    mix:
+      task:
+        explore: 4000
+        edit: 4000
+        payments: 2000
+      channel:
+        ember: 6000
+        sol: 4000
+    first_id: 900001
+    max_attempts: 2
+    card:
+      purpose: Sub-task specs a parent session hands to delegate_subtask.
+      owner: Tooling (Tomás Ferreira)
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: subtask-runner
+  use: builtin/worker@1
+  title: sub-task runner
+  props:
+    team: tooling
+    label: WORKER · CHILD PI
+    stat: up to 10 children a minute
+    layout:
+      col: 3
+      row: 3
+    config:
+    - - Runs
+      - routed child Pi sessions (inherit parent policy and sensitive-path floor)
+    - - Tier
+      - decide() from the written spec with parent policy floor
+    - - Records
+      - subtask decision record in parent trace plus child calls routed through llm-requests
+    source: subtasks
+    target: llm-requests
+    batch_per_min: 10
+    card:
+      purpose: Runs each sub-task spec as a child Pi process whose model calls go through the router and sensitive-path floor, and reports the result to the parent.
+      owner: Tooling (Tomás Ferreira)
+      quirks:
+      - The parent's trace holds a subtask decision record and the receipt counts the child's calls as +N in sub-tasks.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: sensitive-floor
+  use: builtin/gate@1
+  title: sensitive-path floor
+  props:
+    team: security
+    label: GATE · POLICY FLOOR
+    stat: engaged
+    layout:
+      col: 3
+      row: 2
+    config:
+    - - Paths
+      - '**/payments/**, **/auth/**, **/*secret*'
+    - - Floor
+      - strong (Sol), sticky for the session
+    - - Owner
+      - Security (Rafael Duarte) with tooling
+    target: router
+    holds:
+      task:
+      - payments
+      channel:
+      - ember
+    engaged: 1
+    card:
+      purpose: "The policy's sensitive-path floor: work on payments, auth or secret paths never goes out on the\
+        \ cheap tier."
+      owner: Security (Rafael Duarte)
+      quirks:
+      - Held requests are routed onto Sol instead of Ember; in queue telemetry, task tag payments represents all sensitive-floor paths (payments, auth, secrets).
+    ports:
+    - id: in
+      direction: in
+- id: spend
+  use: builtin/stats_board@1
+  title: Agent Spend
+  props:
+    team: finops
+    label: DASHBOARD · GRAFANA
+    stat: 10 panels
+    layout:
+      col: 5
+      row: 1
+    config:
+    - - Panels
+      - spend by model, by team, cost per task, cache hit rate, estimate drift, rule firings, switches, compactions,
+        cache_warm cost, routing off
+    - - Built from
+      - agent.sessions and agent.router_decisions, hourly
+    - - Alerts
+      - RouterEstimateDrift, StepUpRate, TaskOverBudget
+    sources:
+    - llm-requests
+    - codex
+    - openrouter
+    window_hours: 24
+    card:
+      purpose: FinOps' view of agent spend, at list-price equivalents.
+      owner: FinOps (Lin Zhao)
+      schedule: rebuilt hourly
+    ports:
+    - id: in
+      direction: in
+- id: tooling-wiki
+  use: builtin/knowledge_base@1
+  title: tooling wiki
+  props:
+    team: tooling
+    label: KNOWLEDGE BASE
+    stat: 6 pages
+    layout:
+      col: 0
+      row: 3
+    docs:
+    - id: kb-distrust
+      title: An engineer distrusts a routing decision
+      kind: runbook
+      owner: Tooling
+      updated: '2026-11-24'
+      status: current
+      keywords:
+      - route
+      - distrust
+      - "off"
+      - receipt
+      lines:
+      - 1. Ask them to run /route (explains the last 5 decisions) or /route receipt.
+      - 2. If they want out, have them run /route off. It is always allowed.
+    - id: kb-cost-spike
+      title: Cost spike
+      kind: runbook
+      owner: Tooling
+      updated: '2026-11-24'
+      status: current
+      keywords:
+      - cost
+      - spike
+      - spend
+      - budget
+      lines:
+      - Agent Spend panels 1 and 3, then filter agent.router_decisions by session and rule.
+    - id: kb-policy-change
+      title: Changing the policy
+      kind: policy
+      owner: Tooling
+      updated: '2026-11-24'
+      status: current
+      keywords:
+      - policy
+      - pr
+      - replay
+      - sensitive
+      lines:
+      - Open a PR to policy/policy.yaml with scripts/replay.ts output over last week's traces.
+      - "Replay reuses each trace's recorded run signals and engine advice: it checks rules and thresholds, not\
+        \ how signals are computed."
+      - A sensitive_paths change also needs Security (Rafael).
+    - id: kb-traces
+      title: Traces are the audit record
+      kind: policy
+      owner: Security
+      updated: '2026-11-24'
+      status: current
+      keywords:
+      - trace
+      - audit
+      - delete
+      lines:
+      - Never edit or delete trace files. They are the audit record for routing and for Security's weekly review.
+    - id: kb-compaction
+      title: Long sessions and automatic compaction
+      kind: note
+      owner: Tooling
+      updated: '2026-12-02'
+      status: current
+      keywords:
+      - compaction
+      - context
+      - window
+      - forget
+      - summary
+      lines:
+      - Pi compacts automatically when contextTokens > contextWindow - reserveTokens (default reserve 16,384, keeping ~20,000 recent tokens; Pi docs/compaction.md).
+      - Losing mid-task details after auto-compaction is a documented failure class across coding agents, e.g. openai/codex#5957 (Oct 2025) and anthropics/claude-code#13337 (Dec 2025).
+      - Tool outputs are truncated to 2,000 characters when serialized for the compaction summary (Pi dist/core/compaction/utils.js).
+    - id: kb-subagent-audit
+      title: Sub-agent policy inheritance and audit notes
+      kind: note
+      owner: Security
+      updated: '2026-12-04'
+      status: current
+      keywords:
+      - subagent
+      - subtask
+      - floor
+      - audit
+      - permissions
+      lines:
+      - "Delegated child agents dropping parent hooks or permission guards is a known failure class in current coding agents (e.g. anthropics/claude-code issues #18950, #27661, and #34692, Jan-Mar 2026)."
+      - Weekly audit query 3 joins git diff hunks under floored paths against edit/write tool calls in agent.sessions and strong-tier records in agent.router_decisions rather than trusting parent session labels alone.
+    card:
+      purpose: Tooling's runbooks and policies for the router.
+      owner: Tooling (Amara Nwosu)
+    ports:
+    - id: out
+      direction: out
+- id: agent-tooling
+  use: builtin/chat@1
+  title: "#agent-tooling"
+  props:
+    team: tooling
+    label: CHAT
+    stat: busy
+    layout:
+      col: 0
+      row: 0
+    threads:
+    - id: daily-eval
+      title: Daily eval results
+      messages:
+      - at_min: 900
+        sender: eval-bot
+        text: "Daily eval posted: A (Sol pinned), B (Ember pinned), Best (router) on 20 tasks. Pass rate, cost and\
+          \ median time in the thread."
+    card:
+      purpose: Where pilot engineers report routing trouble and the daily eval posts its results.
+      owner: Tooling (Amara Nwosu)
+    ports:
+    - id: out
+      direction: out
+- id: router-traces
+  use: builtin/object_store@1
+  title: router trace files
+  props:
+    team: tooling
+    label: OBJECT STORE · TRACES
+    stat: one JSONL per session
+    role: plain
+    layout:
+      col: 4
+      row: 3
+    card:
+      purpose: Each session's router trace (~/.pi/router/traces/<session>.jsonl), shipped hourly; agent.router_decisions loads from here.
+      owner: Tooling (Tomás Ferreira)
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: router-decisions
+  use: builtin/table@1
+  title: agent.router_decisions
+  props:
+    team: tooling
+    label: TABLE · WAREHOUSE
+    stat: one row per routing decision
+    layout:
+      col: 5
+      row: 2
+    source: router-traces
+    partitioned_by: hour
+    card:
+      purpose: Every router decision record, shipped hourly from each session's trace file (~/.pi/router/traces).
+      owner: Tooling (Tomás Ferreira)
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: routing-mix
+  use: builtin/dashboard@1
+  title: Routing mix (Grafana)
+  props:
+    team: tooling
+    label: DASHBOARD · GRAFANA
+    stat: Ember share of agent-loop requests
+    layout:
+      col: 6
+      row: 2
+    source: router-decisions
+    metric: agent-loop requests routed to Ember
+    ratio_bp: 6500
+    card:
+      purpose: Tooling's view of how the router splits agent-loop requests between Ember and Sol, built from agent.router_decisions.
+      owner: Tooling (Tomás Ferreira)
+    ports:
+    - id: in
+      direction: in
+- id: usage-meter
+  use: software/usage-meter@1.0.0
+  title: Agent usage meter
+  props:
+    daily_budget_minor: 5000
+connectors:
+- id: c-sessions-runtime
+  from: pi-sessions.out
+  to: pi-runtime.in
+  kind: query
+  protocol: http
+- id: c-runtime-requests
+  from: pi-runtime.out
+  to: llm-requests.in
+  kind: stream
+  protocol: json_rpc
+- id: c-requests-router
+  from: llm-requests.out
+  to: router.in
+  kind: stream
+  protocol: json_rpc
+- id: c-router-codex
+  from: router.out
+  to: codex.in
+  kind: query
+  protocol: rest
+- id: c-router-openrouter
+  from: router.out
+  to: openrouter.in
+  kind: query
+  protocol: rest
+- id: c-runtime-subtasks
+  from: pi-runtime.out
+  to: subtasks.in
+  kind: stream
+  protocol: json_rpc
+- id: c-subtasks-runner
+  from: subtasks.out
+  to: subtask-runner.in
+  kind: stream
+  protocol: json_rpc
+- id: c-runner-requests
+  from: subtask-runner.out
+  to: llm-requests.in
+  kind: stream
+  protocol: json_rpc
+- id: c-floor-router
+  from: router.out
+  to: sensitive-floor.in
+  kind: query
+  protocol: json_rpc
+- id: c-chat-sessions
+  from: agent-tooling.out
+  to: pi-sessions.in
+  kind: query
+  protocol: websocket
+- id: c-wiki-sessions
+  from: tooling-wiki.out
+  to: pi-sessions.in
+  kind: query
+  protocol: http
+- id: c-requests-spend
+  from: llm-requests.out
+  to: spend.in
+  kind: batch
+  protocol: sql
+- id: c-router-traces
+  from: router.out
+  to: router-traces.in
+  kind: batch
+  protocol: file
+- id: c-traces-decisions
+  from: router-traces.out
+  to: router-decisions.in
+  kind: batch
+  protocol: s3
+- id: c-decisions-mix
+  from: router-decisions.out
+  to: routing-mix.in
+  kind: query
+  protocol: sql

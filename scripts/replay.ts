@@ -9,6 +9,10 @@
  * have chosen a different model, which rules would fire, and the estimated cost of the replayed
  * path, repricing each call's reported token counts with a cache simulated along that path.
  *
+ * With REPLAY_ENGINE=rules, decisions the rules engine advised are re-advised by the current
+ * `src/engines/rules.ts` from the recorded features (to check an engine change too); task text in
+ * traces is truncated, so hard-word counts can differ.
+ *
  * Limits: the agent's later actions depended on the models that actually ran, so a replay can
  * only say what the candidate policy would have decided at the same points, not what would have
  * happened after. Costs are estimates. Task text and file lists in traces are truncated.
@@ -17,12 +21,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { CacheTracker, priceCall } from "../src/economics.ts";
 import { decide, initialState, type RouterState } from "../src/policy/decide.ts";
+import { RulesEngine } from "../src/engines/rules.ts";
 import { loadPolicy } from "../src/policy/schema.ts";
 import type { Pool } from "../src/pool.ts";
 import type { DecisionRecord } from "../src/trace.ts";
 import type { SessionFeatures, Tier } from "../src/types.ts";
 
 const [policyPath, ...inputs] = process.argv.slice(2);
+const reengine = process.env.REPLAY_ENGINE === "rules" ? new RulesEngine() : null;
 if (!policyPath || inputs.length === 0) {
 	console.error("usage: replay.ts <policy.yaml> <trace.jsonl | dir>...");
 	process.exit(2);
@@ -94,7 +100,7 @@ for (const [sid, recs] of sessions) {
 			policy,
 			pool,
 			features: f,
-			advice: r.engine_output,
+			advice: reengine && r.engine_output?.engine === "rules" ? reengine.suggest(f, state.tier) : r.engine_output,
 			state,
 			reason: r.reason as never,
 			routingOff: false,

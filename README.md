@@ -1,23 +1,23 @@
 # routed-harness
 
-A model router for the [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) coding agent. Before each LLM call, and for each sub-task handed to a fresh context, it decides which model and how much reasoning effort does the next piece of work. Decision engines only advise; a policy a non-engineer can read ([`POLICY.md`](POLICY.md)) decides. Every switch is priced against the warm prompt cache before it happens, every decision is logged with the tokens the provider reported and their cost at list price, and one command switches it off. The production pool is two models: GPT-6.2 Sol through a Codex plan (strong) and Muse Ember 1.1 through OpenRouter's free endpoint (cheap).
+A model router for the [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) coding agent. Before each LLM call, and for each sub-task handed to a fresh context, it decides which model and how much reasoning effort does the next piece of work. Decision engines only advise; a policy a non-engineer can read ([`POLICY.md`](POLICY.md)) decides. Every switch is priced against the warm prompt cache before it happens, every decision is logged with the tokens the provider reported and their cost at list price, and one command switches it off. The production pool is two models: GPT-6.2 Sol through a Codex plan (strong) and Muse Ember 1.1 directly through Meta's Model API at `dev.meta.ai` (cheap).
 
 | | |
 |---|---|
 | Pi | **1.8.0** (`@earendil-works/pi-coding-agent@1.8.0`) |
-| Harbor | **0.28.0**; agent adapter `harbor.agents.installed.pi.Pi` (A and B), subclassed by [`harbor/routed_pi.py`](harbor/routed_pi.py) for Best |
+| Harbor | **0.28.0**; agent adapter `harbor.agents.installed.pi.Pi`, subclassed in [`harbor/routed_pi.py`](harbor/routed_pi.py) (`PoolPi` for A and B, `RoutedPi` for Best) |
 | Benchmark | SWE-rebench via Harbor (`swe-rebench/swe-rebench-leaderboard`) |
 | Node | ≥ 22.19 (Pi's requirement) |
 
 ## Install into the pinned Pi
 
 ```bash
-npm install -g @earendil-works/pi-coding-agent@1.8.0 && git clone <this repo> routed-harness && cd routed-harness && npm ci --omit=dev && pi install "$PWD"
+npm install -g @earendil-works/pi-coding-agent@1.8.0 && git clone https://github.com/MoaHabtamu/routed-harness.git routed-harness && cd routed-harness && npm ci --omit=dev && pi install "$PWD"
 ```
 
 Then in Pi: `/model router/auto` (or start Pi with `pi --model router/auto`).
 
-The production pool needs both models available to Pi: sign in to the Codex plan with `/login` (stored in `~/.pi/agent/auth.json`), add Ember to Pi's registry by copying [`policy/models.json`](policy/models.json) to `~/.pi/agent/models.json` (or merging it into yours), and set `OPENROUTER_API_KEY`. [`scripts/real-smoke.sh`](scripts/real-smoke.sh) runs one small task this way in a container.
+The production pool needs both models available to Pi: sign in to the Codex plan with `/login` (stored in `~/.pi/agent/auth.json`), add Ember 1.1 to Pi's `meta` provider by copying [`policy/models.json`](policy/models.json) to `~/.pi/agent/models.json` (or merging it into yours), and set `META_API_KEY` (from `dev.meta.ai`, in your environment or `.env`). [`scripts/real-smoke.sh`](scripts/real-smoke.sh) runs one small task this way in a container.
 
 | Command | What it does |
 |---|---|

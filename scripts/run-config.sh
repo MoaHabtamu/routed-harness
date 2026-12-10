@@ -26,20 +26,24 @@ model_of() { source ~/.nvm/nvm.sh >/dev/null 2>&1 || true; node -e '
   const {parse}=require("yaml"); const p=parse(require("fs").readFileSync("policy/policy.yaml","utf8"));
   process.stdout.write(p.models[process.argv[1]].model)' "$1"; }
 
-mapfile -t TASKS < <(sed -e 's/`//g' -e 's/^[[:space:]]*[-*][[:space:]]*//' "$IDS" | grep -Eo '^[A-Za-z0-9_.-]+(__|/)[A-Za-z0-9_.-]+' | sort -u)
+mapfile -t TASKS < <(sed -E -e 's/`//g' -e 's/^[[:space:]]*([-*]|[0-9]+[.)])[[:space:]]*//' "$IDS" | grep -Eo '^([A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+' | sort -u)
 [[ ${#TASKS[@]} -gt 0 ]] || { echo "no task ids in $IDS" >&2; exit 1; }
-INCLUDE=(); for t in "${TASKS[@]}"; do INCLUDE+=(-i "$t"); done
+INCLUDE=()
+for t in "${TASKS[@]}"; do
+  if [[ "$t" != */* && "$DATASET" == swe-rebench/* ]]; then t="swe-rebench/$t"; fi
+  INCLUDE+=(-i "$t")
+done
 
 # API keys are NOT passed with --ae: Harbor writes --ae values into config.json and result.json
-# in plain text. A and B get their provider's key from Harbor's own credential resolution
-# (host environment); Best's agent forwards the keys at run time (harbor/routed_pi.py).
-export ANTHROPIC_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY 2>/dev/null || true
+# in plain text. PoolPi (A and B, no plugin) and RoutedPi (Best) forward provider keys at run time
+# and inject policy/models.json + ~/.pi/agent/auth.json into the container (harbor/routed_pi.py).
+export META_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY 2>/dev/null || true
+export PYTHONPATH="$ROOT/harbor${PYTHONPATH:+:$PYTHONPATH}"
 
 case "$CONFIG" in
-  A)    AGENT=(-a pi -m "$(model_of strong)") ;;
-  B)    AGENT=(-a pi -m "$(model_of cheap)") ;;
-  Best) AGENT=(-a routed_pi:RoutedPi -m router/auto --skip-credential-checks --ae "PI_ROUTER_ENGINE=${PI_ROUTER_ENGINE:-rules}")
-        export PYTHONPATH="$ROOT/harbor${PYTHONPATH:+:$PYTHONPATH}" ;;
+  A)    AGENT=(-a routed_pi:PoolPi -m "$(model_of strong)" --skip-credential-checks) ;;
+  B)    AGENT=(-a routed_pi:PoolPi -m "$(model_of cheap)" --skip-credential-checks) ;;
+  Best) AGENT=(-a routed_pi:RoutedPi -m router/auto --skip-credential-checks --ae "PI_ROUTER_ENGINE=${PI_ROUTER_ENGINE:-rules}") ;;
   *) echo "config must be A, B or Best" >&2; exit 1 ;;
 esac
 

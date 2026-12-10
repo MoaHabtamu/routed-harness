@@ -14,23 +14,58 @@ test("policy file parses and names its version", () => {
 
 test("production policy: two tiers, Sol strong and Ember cheap, start cheap, summaries on cheap", () => {
 	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
-	assert.equal(prod.version, "2.0.0");
+	assert.equal(prod.version, "2.2.0");
 	assert.deepEqual(availableTiers(prod), ["cheap", "strong"]);
 	assert.equal(prod.models.strong?.model, "openai-codex/gpt-6.2-sol");
-	assert.equal(prod.models.cheap?.model, "openrouter/meta/muse-ember-1.1:free");
+	assert.equal(prod.models.cheap?.model, "meta/muse-ember-1.1");
 	assert.equal(prod.start_tier, "cheap");
 	assert.equal(prod.compaction.summary_tier, "cheap");
-	// With no mid model, "up one tier" from cheap is strong and a mid request snaps up to strong.
+	// With no mid model, "up one tier" from cheap is strong and floors snap up to strong,
+	// but engine advice for mid rounds down to cheap (policy 2.2.0).
 	assert.equal(tierUp(prod, "cheap"), "strong");
 	assert.equal(snapTier(prod, "mid"), "strong");
+	assert.equal(prod.missing_tier_advice, "down");
+	assert.equal(prod.step_up.calls_without_progress, 8);
+	assert.equal(prod.step_up.calls_without_progress_before_edit, 20);
+});
+
+test("older policies keep their behaviour: missing_tier_advice defaults to up, the pre-edit limit to calls_without_progress", () => {
+	const p = policy();
+	assert.equal(p.missing_tier_advice, "up");
+	assert.equal(p.step_up.calls_without_progress_before_edit, p.step_up.calls_without_progress);
+});
+
+test("two-tier pool (2.2.0): advice for mid on an untroubled edit stays on cheap; advice for strong still goes up", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	const { mid: _mid, ...twoTier } = pool();
+	const edit = features({ phase: "edit", editsTotal: 1 });
+	const routine = decide(input({ policy: prod, pool: twoTier as never, state: stateOn("cheap"), features: edit, advice: advice("mid", 0.65) }));
+	assert.equal(routine.tier, "cheap");
+	assert.equal(routine.rule, "engine_advice");
+	const troubled = decide(input({ policy: prod, pool: twoTier as never, state: stateOn("cheap"), features: edit, advice: advice("strong", 0.6) }));
+	assert.equal(troubled.tier, "strong");
+});
+
+test("two-tier pool (2.2.0): no progress steps up after 8 calls once editing, but only after 20 before the first edit", () => {
+	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
+	const { mid: _mid, ...twoTier } = pool();
+	const run = (f: Parameters<typeof features>[0]) =>
+		decide(input({ policy: prod, pool: twoTier as never, state: stateOn("cheap"), features: features(f), advice: advice("cheap", 0.9) }));
+	assert.equal(run({ phase: "explore", editsTotal: 0, callsWithoutProgress: 13 }).tier, "cheap");
+	assert.equal(run({ phase: "explore", editsTotal: 0, callsWithoutProgress: 20 }).rule, "step_up_no_progress");
+	assert.equal(run({ phase: "edit", editsTotal: 2, callsWithoutProgress: 8 }).rule, "step_up_no_progress");
 });
 
 test("two-tier pool: an unsure first call starts on the start tier (cheap), a confident one does not", () => {
 	const prod = parsePolicy(readFileSync(new URL("../policy/policy.yaml", import.meta.url), "utf8"));
 	const { mid: _mid, ...twoTier } = pool();
+	// Unsure advice for mid already rounds down to cheap, the start tier, so the advice stands.
 	const unsure = decide(input({ policy: prod, pool: twoTier as never, advice: advice("mid", 0.55) }));
 	assert.equal(unsure.tier, "cheap");
-	assert.equal(unsure.rule, "start_tier");
+	assert.equal(unsure.rule, "engine_advice");
+	const unsureStrong = decide(input({ policy: prod, pool: twoTier as never, advice: advice("strong", 0.55) }));
+	assert.equal(unsureStrong.tier, "cheap");
+	assert.equal(unsureStrong.rule, "start_tier");
 	const sure = decide(input({ policy: prod, pool: twoTier as never, advice: advice("strong", 0.7) }));
 	assert.equal(sure.tier, "strong");
 	assert.equal(sure.rule, "engine_advice");
@@ -167,6 +202,9 @@ test("step-up expires after quiet calls (explicit step-down)", () => {
 	let d = decide(input({ state: st, features: quiet, advice: advice("cheap", 0.9) }));
 	for (let i = 0; i < 3; i++) {
 		assert.equal(d.tier, "strong", `held on call ${i}`);
+		assert.equal(d.rule, "active_step_up", `rule explains hold on call ${i}`);
+		assert.ok(d.rulesFired.includes("active_step_up"));
+		assert.match(d.explanation, /Active step-up held strong/);
 		st = d.nextState;
 		d = decide(input({ state: st, features: quiet, advice: advice("cheap", 0.9) }));
 	}
@@ -181,6 +219,8 @@ test("step-down waits for a passing test when tests ran since the step-up", () =
 	});
 	const d = decide(input({ state: st, features: features({ lastTestPassed: false, failingTestRuns: 1 }), testRunsSoFar: 3, advice: advice("cheap", 0.9) }));
 	assert.equal(d.tier, "strong");
+	assert.equal(d.rule, "active_step_up");
+	assert.match(d.explanation, /waiting for a passing test/);
 });
 
 test("no switch to a cheaper model when the warm cache would not pay back in time", () => {
@@ -317,4 +357,14 @@ test("a switch records what it gives up", () => {
 
 test("initial state is empty", () => {
 	assert.equal(initialState().tier, null);
+});
+
+test("rules engine: a failing test after an edit keeps the fix-and-test loop on strong; exploring alone is not trouble until a long search", async () => {
+	const { RulesEngine } = await import("../src/engines/rules.ts");
+	const e = new RulesEngine();
+	assert.equal(e.suggest(features({ phase: "verify", editsTotal: 1, failingTestRuns: 1, lastTestPassed: false }), null).tier, "strong");
+	assert.equal(e.suggest(features({ phase: "edit", editsTotal: 2, failingTestRuns: 1 }), null).tier, "strong");
+	assert.equal(e.suggest(features({ phase: "edit", editsTotal: 2 }), null).tier, "mid");
+	// Before the first edit, 13 calls of reading plus two failed commands is one trouble signal, not two.
+	assert.equal(e.suggest(features({ phase: "explore", callIndex: 13, editsTotal: 0, callsWithoutProgress: 13, consecutiveFailedCommands: 2 }), null).tier, "cheap");
 });

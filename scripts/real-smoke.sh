@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # One small real task through Pi 1.8.0 + this plugin on router/auto, with the production policy
-# and real providers: Sol 6.2 through the Codex plan (openai-codex) and Muse Ember 1.1 free through
-# OpenRouter. Runs in a container; the host's Pi login (auth.json) is copied in read-only and
-# OPENROUTER_API_KEY is passed through the environment. Nothing secret is written under the repo
-# except that copy, which is deleted on exit.
+# and real providers: Sol 6.2 through the Codex plan (openai-codex) and Muse Ember 1.1 directly
+# through Meta's Model API (dev.meta.ai, provider `meta`, META_API_KEY). Runs in a container; the
+# host's Pi login (auth.json) is copied in read-only and META_API_KEY is passed through the
+# environment (or loaded from .env). Nothing secret is written under the repo except that copy,
+# which is deleted on exit.
 #
-#   OPENROUTER_API_KEY=... scripts/real-smoke.sh [name]   -> tmp/real-smoke/<name>/ (traces/, pi.jsonl)
+#   META_API_KEY=... scripts/real-smoke.sh [name]   -> tmp/real-smoke/<name>/ (traces/, pi.jsonl)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[[ -f "$ROOT/.env" ]] && set -a && . "$ROOT/.env" && set +a
 NAME="${1:-run-$(date -u +%Y%m%dT%H%M%SZ)}"
 D="$ROOT/tmp/real-smoke/$NAME"
 AUTH="${PI_AUTH_FILE:-$HOME/.pi/agent/auth.json}"
-: "${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY}"
+: "${META_API_KEY:?set META_API_KEY (from dev.meta.ai) in the environment or routed-harness/.env}"
 [[ -f $AUTH ]] || { echo "no Pi login at $AUTH (run pi and /login to the Codex plan)" >&2; exit 1; }
 
 rm -rf "$D"; mkdir -p "$D/agent" "$D/task" "$D/traces"
@@ -39,7 +41,7 @@ echo '{"type":"module"}' > "$D/task/package.json"
 PI=/plugin/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp/home \
   -v "$ROOT:/plugin:ro" -v "$D:/out" -w /out/task \
-  -e PI_CODING_AGENT_DIR=/out/agent -e OPENROUTER_API_KEY \
+  -e PI_CODING_AGENT_DIR=/out/agent -e META_API_KEY \
   -e PI_ROUTER_TRACE_DIR=/out/traces -e PI_ROUTER_TASK_ID="real-smoke-$NAME" -e PI_ROUTER_ENGINE="${PI_ROUTER_ENGINE:-rules}" \
   node:22-slim sh -c "node $PI -e /plugin/src/index.ts --model router/auto -p --mode json --no-session \
     'The tests in slug.test.js fail. Run them with: node --test. Fix slug.js so they pass.' \

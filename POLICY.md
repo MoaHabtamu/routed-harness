@@ -1,4 +1,4 @@
-# Copperline model-routing policy, version 2.0.0
+# Copperline model-routing policy, version 2.2.0
 
 This page explains, in plain words, the rules in [`policy/policy.yaml`](policy/policy.yaml). That file is what the router obeys. This page and that file must say the same thing; if they ever disagree, the file wins and this page is wrong.
 
@@ -11,11 +11,11 @@ Each rule has a short name in `code font`. That name appears in every decision r
 | Tier | Model | How it is reached | Reasoning effort | List price (USD per million tokens: input / cached read / cache write / output) | Context window |
 |---|---|---|---|---|---|
 | strong | GPT-6.2 Sol (`openai-codex/gpt-6.2-sol`) | Pi's Codex (ChatGPT plan) login | medium (Pi's default) | 2.00 / 0.10 / 2.50 / 10.00 (4.00 / 0.20 / 5.00 / 15.00 above 272,000 input tokens) | 500,000 |
-| cheap | Muse Ember 1.1 (`openrouter/meta/muse-ember-1.1:free`) | OpenRouter, free tier | medium | 0.10 / 0.004 / — / 0.50 | 1,048,576 |
+| cheap | Muse Ember 1.1 (`meta/muse-ember-1.1`) | Meta Model API (`dev.meta.ai`, `META_API_KEY`) | medium | 0.07 / 0.002 / — / 0.35 | 1,048,576 |
 
-There is no mid tier in this version. An engine that suggests "mid" gets strong (a missing tier rounds up), and a one-tier step-up from cheap goes to strong.
+There is no mid tier in this version. An engine that suggests "mid" gets **cheap** (`missing_tier_advice: down`): routine edits and test runs stay on Ember. Floors and step-ups still round up, so a one-tier step-up from cheap goes to strong. (Up to 2.1.0 a "mid" suggestion rounded up to strong; in the live runs of 8–9 December that sent every untroubled edit to Sol, and Best cost more than Sol alone.)
 
-**Prices.** Sol's prices are from Pi 1.8.0's catalog. Ember 1.1's free tier has no price, so the policy gives it the list price of the paid Muse Ember on OpenRouter (`price:` in the file). The strong model costs 20 times the cheap one per input token. Neither model is billed per token this week (a flat plan and a free tier), so **every dollar figure the router shows is a list-price figure**: what the same tokens would cost at those prices. When a provider reports its own price ($0 for the free tier), the router keeps that figure in the record as well. Prices should be checked again before each evaluation.
+**Prices.** Sol's prices are from Pi 1.8.0's catalog. Ember 1.1 is added via `policy/models.json` on Pi's built-in `meta` provider (`https://api.meta.ai/v1`, `openai-responses`) at Meta's standard list prices ($0.07 input, $0.35 output, $0.002 cached input; no long-context surcharge tiers; promotional free through 15 December 2026). The strong model costs ~28.6 times the cheap one per input token. Neither model is billed per token this week (a flat plan and a promotional period), so **every dollar figure the router shows is a list-price figure**: what the same tokens would cost at those prices. When a provider reports its own price ($0 during a free promo), the router keeps that figure in the record as well. Prices should be checked again before each evaluation.
 
 **How long a cache stays warm.** The router assumes 1,800 s for Sol (OpenAI documents at least 30 minutes for GPT-5.6 and later; Pi's catalog has none) and 300 s for Ember, whose cache lifetime is not published (`cache_ttl_seconds`).
 
@@ -39,10 +39,10 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
    - **Failing tests** (`step_up_failing_tests`): **2** failing test runs since the last passing run → go straight to **strong**.
    - **Failed commands** (`step_up_failed_commands`): **2** failed shell commands in a row → **one tier up** (with two tiers, from cheap to strong).
    - **Going in circles** (`step_up_same_file_edits`): the same file edited **4** times → **one tier up**.
-   - **No progress** (`step_up_no_progress`): **8** calls in a row without a successful edit or a passing test → **one tier up**.
-   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, and its cache is warm, the router first raises the effort one step on the same model. In this pool only Sol declares that it can change effort mid-conversation, and Sol is already the top tier, so this rule does not fire with these two models. If the same trouble is still there on the next call, the step-up's target becomes the next tier up (a new kind of trouble, or failing tests, can raise it further, up to strong); the actual model switch is still subject to the later rules (floors, budget, the no-switch gates and the switch cap). Once on the stepped-up tier, continuing trouble keeps that tier, and a new kind of trouble raises again.
+   - **No progress** (`step_up_no_progress`): **8** calls in a row without a successful edit or a passing test → **one tier up**. Before the session's first edit every call is reading the code, so there the limit is **20** calls (`calls_without_progress_before_edit`).
+   - **Effort before model** (`step_up_effort`): when a step-up is just one tier, the current model can change its reasoning effort without losing its cache, its effort is below `xhigh`, and its cache is warm, the router first raises the effort one step on the same model. In this pool only Sol declares that it can change effort mid-conversation, and Sol is already the top tier, so this rule does not fire with these two models. If the same trouble is still there on the next call, the step-up's target becomes the next tier up (a new kind of trouble, or failing tests, can raise it further, up to strong); the actual model switch is still subject to the later rules (floors, budget, the no-switch gates and the switch cap). Once on the stepped-up tier, continuing trouble keeps that tier, and a new kind of trouble raises again.
 
-6. **Step down again** (`step_down_quiet`). A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
+6. **Step down again** (`step_down_quiet`). While a step-up is active on quiet calls, `active_step_up` holds the stepped-up tier whenever the engine suggests a lower one. A step-up ends after **4** calls in a row with none of the signals above, and, if any test has run since the step-up, only once the latest test passed. After that the engine's advice applies again (still subject to rules 7 to 9).
 
 7. **Safety floors for sensitive code** (`sensitive_floor`). Once the router has detected that the session touched one of these paths, its later calls in the agent's conversation never run below the stated tier:
 
@@ -59,9 +59,9 @@ There is no mid tier in this version. An engine that suggests "mid" gets strong 
 9. **When not to switch at all.** Even when the rules above point to a different model, the router stays where it is if:
    - **Too soon** (`no_switch_hysteresis`): fewer than **3** calls since the last switch. This stops flip-flopping. A floor, a step-up or the budget can still force a switch. A step-up forces only the move to its own tier: if the engine asks for a higher one, the call goes only as far as the step-up's tier.
    - **Too many switches** (`no_switch_cap`): the task has already switched model **6** times. Only a safety floor can force another switch.
-   - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm usually means the next call has to rebuild the conversation on the new model, unless that model still holds a warm cache of it from earlier in the session. The router estimates the extra cost from both models' cache states and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule: it is done for quality, not to save money.
+   - **The switch would not pay** (`no_switch_payback`): moving to a cheaper model while the current model's cache is warm usually means the next call has to rebuild the conversation on the new model, unless that model still holds a warm cache of it from earlier in the session. The router estimates the extra cost from both models' cache states and how many calls it takes to earn it back. If it takes more than **5** calls, the router stays. Moving to a *stronger* model is never blocked by this rule (it is done for quality, not to save money), and a downgrade forced by `budget_exceeded` also bypasses it.
 
-10. **Slow calls** (`latency_lower_effort`). If the median of the last 5 calls took longer than **60 seconds**, the next call uses one step less reasoning effort (this keeps the cache). This does not apply during a step-up.
+10. **Slow calls** (`latency_lower_effort`). Once at least 3 calls have completed, if the median of the last 5 calls took longer than **60 seconds**, the next call uses one step less reasoning effort (never below `minimal`). This does not apply during a step-up, and it lowers effort without checking whether the model declares mid-conversation cache preservation.
 
 ## Sub-tasks
 

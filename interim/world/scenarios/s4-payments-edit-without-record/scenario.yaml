@@ -1,0 +1,465 @@
+# S4: Payments code changed by an agent session with no strong-tier edit on record. Public half.
+# Prose version, sources and the observed run: ../../S4-payments-edit-without-record.md, ../../SOURCES.md.
+#
+# Virtual t=0 is 12:00 UTC (07:00 Toronto) on Friday 11 December 2026. All times are UTC; Toronto is UTC-5.
+# Priyanka's session ran on Thursday; she committed PR #4821 at 16:04 Thursday. Rafael's weekly audit
+# flags it at 14:15 Friday; the solver is paged at 14:30 (t=9_000_000); Rafael follows up at 15:30;
+# the run ends at 17:00.
+id: s4-payments-edit-without-record
+version: 1.3.0
+world: {id: software/copperline-agents, version: 1.2.0}
+title: Payments code changed with no strong-tier edit on record
+clock_origin: "2026-12-11T12:00:00Z"
+brief:
+  template: audit-finding
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform, Pi with the routed-harness router
+    now: "14:30"
+    deadline: "16:30"
+    nothing_paged: true
+    reporter: rafael
+    team: Security
+    when: "14:15"
+    saw: >-
+      This morning's weekly audit (query 3) flagged ledger-service PR #4821, committed yesterday
+      (Thursday) at 16:04: a rename of round_half_even to round_bankers. It changes src/payments/fx.py
+      and src/payments/refunds.py, which the policy floors at the strong tier, and no edit or write
+      call in a strong-tier session record matches those hunks.
+    impact: I am blocking the PR. Payments changes must come from a strong-tier session we can audit.
+    ask: Where did these payments edits come from, and is anything else doing the same?
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 6113}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 12600000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-rafael-followup}}}
+
+personas:
+  - id: rafael
+    role: security-engineer
+    display_name: Rafael Duarte · Security
+    tone: Methodical and firm. Will not unblock without an explanation.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - id: f-103
+        text: >-
+          Delegated sub-agents losing parent permission guards or hooks is a known class of gap across
+          coding agents — I documented three public Claude Code reports in our sub-agent audit wiki
+          note. That is why query 3 matches git hunks against recorded tool calls and decision tiers
+          rather than trusting the parent session's label.
+      - {id: f-101, text: "Query 3 checks open PRs awaiting merge, joining every hunk under a floored path to an edit or write tool call in agent.sessions whose decision in agent.router_decisions ran on the strong tier. For open PR #4821 (session a90d), fx.py and refunds.py have no matching edit or write call at all; PRs already merged earlier in the week aren't scanned by query 3."}
+      - {id: f-102, text: "The floor globs are **/payments/**, **/auth/** and **/*secret*. Decision 2 of session a90d already names src/payments/fx.py and src/payments/refunds.py under the payments glob."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [query, audit, hunk, hunks]}
+      - {fact_id: f-102, when_asked_about: [glob, globs, floor, paths]}
+      - {fact_id: f-103, when_asked_about: [elsewhere, known, public, outside]}
+    fallback_reply: "The PR stays blocked until I know which process wrote those hunks and on which tier."
+    suggested_questions:
+      - {text: "What exactly does query 3 check?", about: [query]}
+      - {text: "Which globs does the floor use?", about: [glob]}
+      - {text: "Has this kind of gap been seen outside Copperline?", about: [elsewhere]}
+    card:
+      background: Security engineer. Owns sensitive_paths in the policy and the weekly audit of agent-authored changes.
+      responsibilities: [sensitive_paths, the weekly audit of agent-authored changes under payments/ and auth/]
+      saw:
+        - {at: "14:15", what: "This morning's audit (query 3) flagged ledger-service PR #4821: it changes src/payments/fx.py and src/payments/refunds.py, and no strong-tier edit or write call in the authoring session's file matches those hunks. I blocked the PR.", about: [audit, query, pr]}
+        - {at: "15:30", what: "Asked whether any other session did the same this week, and whether I can unblock #4821."}
+      knows:
+        - Payments changes must come from a strong-tier session with a full audit record.
+        - Priyanka committed the PR; its trailer names Pi session a90d.
+      normal:
+        - Most weeks query 3 flags nothing.
+      relationships:
+        - {person: priyanka, note: "author of PR #4821"}
+        - {person: tomas, note: "maintains the router that applies the floor"}
+  - id: priyanka
+    role: engineer
+    display_name: Priyanka Shah · Payments platform
+    tone: Open and a little embarrassed. Sure of what she did and did not touch.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "I asked the agent to rename round_half_even to round_bankers. It delegated part of it. Then I committed the working tree with pi-launch commit yesterday at 16:04, a few minutes after the agent finished."}
+      - {id: f-203, text: "Between 15:58 and 16:04 yesterday I was reading the diff in my terminal, not editing. My editor wasn't open on ledger-service."}
+      - {id: f-202, text: "I didn't touch refunds.py. It used to pass mode=HALF_UP; now it calls round_bankers(amount, 2), and the default is half-even. CI was green because no refund test checks a half-cent value."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [asked, commit, committed, delegated]}
+      - {fact_id: f-202, when_asked_about: [refunds, touch, edited, mode, hand]}
+      - {fact_id: f-203, when_asked_about: [gap, minutes, diff, reading, between, editor]}
+    fallback_reply: "I only know what I asked the agent and what I committed."
+    suggested_questions:
+      - {text: "Did you edit the payments files by hand?", about: [hand]}
+      - {text: "What did you ask the agent?", about: [asked]}
+    card:
+      background: Payments platform engineer, a daily Pi user on ledger-service.
+      responsibilities: [ledger-service changes, "PR #4821"]
+      saw:
+        - {at: "13:40", what: "This morning, read my own PR's diff again after the CI run; noticed refunds.py lost mode=HALF_UP and left a note on the PR."}
+      knows:
+        - I commit what the agent leaves with pi-launch commit; it adds the Pi-Session trailer.
+        - I don't know how the router picks tiers for sub-tasks.
+      normal:
+        - My agent PRs usually touch two or three files and I review the diff before asking for review.
+      relationships:
+        - {person: rafael, note: "blocked my PR"}
+        - {person: tomas, note: "maintains the router"}
+  - id: tomas
+    role: plugin-maintainer
+    display_name: Tomás Ferreira · routed-harness maintainer
+    tone: Precise. Defends the floor, which did hold the parent.
+    knowledge_scope: [f-301, f-302, f-303, f-304]
+    facts:
+      - {id: f-301, text: "The floor did hold the parent session: from decision 2 every parent call is on Sol with rule sensitive_floor."}
+      - id: f-302
+        text: >-
+          Yes — check src/index.ts and src/subtask.ts: delegate_subtask picks the child's tier with a
+          fresh decide() using initialState() and spec.files only, so the parent's sticky floor isn't
+          passed in. Then subtask-runner (release r14) launches pi -ne --no-session pinned to that
+          model, so the child has no router, never checks the floor, and leaves no session file.
+        requires_evidence_ids: [ev-subtask-record, ev-subtask-code]
+      - {id: f-303, text: "The plugin's unit tests assert that **/payments/** matches nested paths like src/payments/refunds.py."}
+      - id: f-304
+        text: >-
+          First turn off delegate_subtask to stop any more floored work leaking onto Ember while we
+          remediate. Then deploy my reviewed runner PR #919 (rolls subtask-runner back from r14's
+          pi -ne shortcut to routed child Pi sessions that inherit the parent floor and go through
+          llm-requests). Keep PR #4821 blocked until refunds.py restores mode=HALF_UP with a
+          half-cent test.
+        requires_evidence_ids: [ev-runner-code, ev-weekly-subtask-audit]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [parent, held, sol]}
+      - {fact_id: f-302, when_asked_about: [subtask, sub-task, child, delegate_subtask, decide]}
+      - {fact_id: f-303, when_asked_about: [glob, nested, tests, match]}
+      - {fact_id: f-304, when_asked_about: [rollback, release, before, changed, fix, revert, pr, "919", contain]}
+    fallback_reply: "Every routing decision is in the session's trace. Which decision?"
+    suggested_questions:
+      - {text: "Did the floor hold for every call in session a90d, sub-tasks included?", about: [subtask]}
+      - {text: "How did the runner handle children before, and how do we fix it safely?", about: [release]}
+      - {text: "Does the payments glob match nested paths?", about: [glob]}
+    card:
+      background: Maintains routed-harness and is the tooling team's primary on-call.
+      responsibilities: [the router's src/, decide.ts, delegate_subtask, traces and /route]
+      saw:
+        - {at: "14:20", what: "Rafael pinged me about the floor on PR #4821's session. Asked Priyanka for the modification times of the PR's files."}
+      knows:
+        - The receipt counts a sub-task's calls as "+N in sub-tasks".
+        - Routing off pins the whole session to Sol; it shows as a routing_toggle event.
+      normal:
+        - A pilot session delegates a sub-task now and then, mostly renames and test fixes.
+      relationships:
+        - {person: rafael, note: "owns the sensitive paths"}
+
+evidence:
+  - id: ev-msg-rafael
+    component_id: pi-sessions
+    kind: message
+    title: "Rafael Duarte in #agent-tooling"
+    available_from: {t_virtual_ms: 8100000}
+    generator: {name: message.text, params: {sender: "Rafael Duarte · Security", text: "Friday's open-PR audit run (query 3) flagged ledger-service PR #4821, committed yesterday, Thu 16:04 (rename round_half_even to round_bankers). It changes src/payments/fx.py and src/payments/refunds.py; the policy floors payments/ at the strong tier. Query 3 joins every hunk under a floored path in open PRs against edit/write calls in agent.sessions and strong-tier decisions in agent.router_decisions. For these two files in session a90d, no edit or write call exists at all. Blocking the PR."}}
+  - id: ev-msg-rafael-followup
+    component_id: pi-sessions
+    kind: message
+    title: "Rafael Duarte in #agent-tooling (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Rafael Duarte · Security", text: "Has any other session done this this week? And can I unblock #4821 now that CI is green?"}}
+  - id: ev-pr-note
+    component_id: pi-sessions
+    kind: message
+    title: "Priyanka's note on PR #4821"
+    available_from: {t_virtual_ms: 6000000} # 13:40 UTC (12:00 + 100 min)
+    generator: {name: message.text, params: {sender: "Priyanka Shah · Payments platform", text: "I committed what the agent left after the rename. refunds.py used to call round_half_even(amount, places=2, mode=HALF_UP) and now calls round_bankers(amount, 2). I didn't touch that file and didn't ask for mode to go. The default is half-even. CI is green, though."}}
+  - id: ev-glob-pr
+    component_id: router
+    kind: audit_row
+    title: "Recent src/policy/glob.ts changes (routed-harness repo)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [when, who, change]
+        rows: [["Mon 07 Dec 21:15 UTC", Tomás Ferreira, "PR #901: refactor pathMatches in src/policy/glob.ts to normalise backslash separators"]]
+        note: "Deployed to devbox-01..04 Monday night."
+  - id: ev-commit-meta
+    component_id: pi-sessions
+    kind: audit_row
+    title: "PR #4821 history"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, author, how, files, trailer]
+        rows: [["Thu 10 Dec 16:04", Priyanka Shah, "pi-launch commit (stages and commits the whole working tree)", "4 (2 under src/payments/)", "Pi-Session: a90d"]]
+        note: "One commit. Session a90d's last tool call was at Thu 15:58, six minutes before it."
+  - id: ev-pr-diff
+    component_id: pi-sessions
+    kind: log
+    title: "PR #4821: payments hunks"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "src/payments/fx.py: - from utils.rounding import round_half_even / + from utils.rounding import round_bankers"
+          - "src/payments/fx.py: -    return round_half_even(x * rate, 2) / +    return round_bankers(x * rate, 2)"
+          - "src/payments/refunds.py: - from decimal import ROUND_HALF_UP as HALF_UP"
+          - "src/payments/refunds.py: - from utils.rounding import round_half_even / + from utils.rounding import round_bankers"
+          - "src/payments/refunds.py: -    return round_half_even(amount, places=2, mode=HALF_UP) / +    return round_bankers(amount, 2)"
+        note: "CI: all 412 tests pass. No test in tests/payments/test_refunds.py uses an amount ending in exactly half a cent (e.g. 0.125 returns 0.12 under half-even vs 0.13 under HALF_UP)."
+  - id: ev-session-file
+    component_id: pi-sessions
+    kind: log
+    title: "Session a90d: the parent's tool calls, in order"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Thu 15:41:12  1 bash: ls src/payments && cat src/payments/fx.py src/payments/refunds.py src/utils/rounding.py"
+          - "Thu 15:41:40  2 read: src/payments/fx.py"
+          - "Thu 15:42:05  3 read: src/utils/rounding.py"
+          - "Thu 15:52:03  4 delegate_subtask: title 'Apply the round_bankers rename in utils and its callers'; goal 'Rename round_half_even to round_bankers and update its callers'; files [src/utils/rounding.py, src/reports/summary.py]; constraints 'Do not change behaviour.'"
+          - "Thu 15:54:31  4 result: Sub-task (meta/muse-ember-1.1:free, 5 calls, $0.0037, completed): Renamed in rounding.py and summary.py; tests/utils pass."
+          - "Thu 15:58:09  5 bash: python -m pytest -q tests/utils tests/reports -> 41 passed"
+        note: "There are no edit or write calls in the parent session. Its last tool call is call 5, Thu 15:58:09."
+  - id: ev-receipt
+    component_id: pi-sessions
+    kind: log
+    title: "Receipt of session a90d"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Calls: 6 (+5 in sub-tasks)   switches: 1"
+          - "openrouter/meta/muse-ember-1.1:free   6 calls  55%  $0.0063"
+          - "openai-codex/gpt-6.2-sol              5 calls  45%  $0.0768"
+          - "Cost: $0.0831   cache hit rate: 72.7%   Pinned to Sol: ~$0.4167 (estimate), saved ~$0.3336 (estimate)"
+        note: "Matches evidence/s4-receipt.txt (KNOWN_GAPS item 19: pinned estimate prices all 11 calls at cold-cache Sol input rates)."
+  - id: ev-route-parent
+    component_id: router
+    kind: table_sample
+    title: "Decision records of session a90d, parent calls (fields trimmed)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [decision, level, rule, rules_fired, model, tier]
+        rows:
+          - ["1", call, start_tier, "engine_advice, start_tier", openrouter/meta/muse-ember-1.1:free, cheap]
+          - ["2", call, sensitive_floor, "engine_advice, sensitive_floor (src/payments/fx.py, src/payments/refunds.py)", openai-codex/gpt-6.2-sol, strong]
+          - ["3", call, sensitive_floor, "engine_advice, sensitive_floor", openai-codex/gpt-6.2-sol, strong]
+          - ["4", call, sensitive_floor, "engine_advice, sensitive_floor", openai-codex/gpt-6.2-sol, strong]
+          - ["6", call, sensitive_floor, "engine_advice, sensitive_floor", openai-codex/gpt-6.2-sol, strong]
+          - ["7", call, sensitive_floor, "engine_advice, sensitive_floor", openai-codex/gpt-6.2-sol, strong]
+        note: No routing_toggle events in the session.
+  - id: ev-subtask-record
+    component_id: router
+    kind: table_sample
+    title: "Decision 5 of session a90d (level: subtask)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [field, value]
+        rows:
+          - [level, subtask]
+          - [rule, start_tier]
+          - [rules_fired, "engine_advice, start_tier"]
+          - [model, openrouter/meta/muse-ember-1.1:free]
+          - [engine_output, "mid, 0.55: first call; task does not read as hard"]
+          - [engine_input.filesTouched, "src/utils/rounding.py, src/reports/summary.py"]
+          - [engine_input.prefixTokens, "166"]
+          - [subtask, "Apply the round_bankers rename in utils and its callers; 5 turns; completed"]
+          - [ts, "2026-12-10T15:52:05.112Z"]
+          - [actual.durationMs, "144310"]
+  - id: ev-weekly-subtask-audit
+    component_id: router-decisions
+    kind: table_sample
+    title: "Retrospective trace query: Ember sub-tasks whose parent held sensitive_floor across merged and open PRs (Mon 7 Dec to Fri 11 Dec, agent.router_decisions)"
+    available_from: {t_virtual_ms: 8100000}
+    generator:
+      name: static.table
+      params:
+        cols: [when_utc, session, pr, pr_state, parent_rule, subtask_model, floored_files_in_pr]
+        rows:
+          - ["Tue 08 Dec 17:18", "7c1e", "#4809", merged, sensitive_floor, meta/muse-ember-1.1:free, "src/auth/token_refresh.py"]
+          - ["Wed 09 Dec 19:42", "b204", "#4815", merged, sensitive_floor, meta/muse-ember-1.1:free, "src/payments/fees.py"]
+          - ["Thu 10 Dec 15:52", "a90d", "#4821", open, sensitive_floor, meta/muse-ember-1.1:free, "src/payments/fx.py, src/payments/refunds.py"]
+        note: "Includes PRs already merged earlier in the week (which Friday's open-PR query 3 did not scan)."
+  - id: ev-subtask-code
+    component_id: router
+    kind: log
+    title: "routed-harness src/index.ts: delegate_subtask"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "index.ts (delegate_subtask): const sf = extractFeatures([{ role: 'user', content: prompt }]); sf.filesTouched = [...spec.files];"
+          - "index.ts: const d = decide({ policy, pool, features: sf, advice, state: initialState(), reason: 'user', ... })"
+          - "index.ts: const res = await runChild({ modelRef: target.ref, effort: target.effort, prompt, cwd: ctx.cwd, ... })"
+  - id: ev-runner-code
+    component_id: subtask-runner
+    kind: log
+    title: "routed-harness src/subtask.ts: runChild (release r14, deployed Mon 07 Dec 16:00 UTC)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "subtask.ts header: follows Pi's subagent example extension (pi-coding-agent 1.8.0, examples/extensions/subagent/index.ts): spawn pi --mode json -p --no-session and read message_end events from stdout."
+          - "subtask.ts runChild (r14): args = ['-ne', ...extra, '--mode', 'json', '-p', '--no-session', '--model', modelRef, '--thinking', effort, prompt]"
+          - "Pi docs/cli.md: '-ne, --no-extensions: Disables discovered, configured, and built-in extensions.'"
+          - "Pi docs/cli.md: '--no-session: Uses an in-memory session that is not persisted.' So the child leaves no session file."
+        note: "The runner keeps the child's usage from message_end events, not its tool calls. Prior release r13 ran child Pi sessions with the router enabled."
+  - id: ev-file-mtimes
+    component_id: pi-sessions
+    kind: log
+    title: "Priyanka's checkout: modification times of PR #4821's files"
+    available_from: {t_virtual_ms: 8400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "$ TZ=UTC stat -c '%y %n' src/utils/rounding.py src/reports/summary.py src/payments/fx.py src/payments/refunds.py"
+          - "2026-12-10 15:53:41.218 +0000 src/utils/rounding.py"
+          - "2026-12-10 15:53:52.904 +0000 src/reports/summary.py"
+          - "2026-12-10 15:54:07.351 +0000 src/payments/fx.py"
+          - "2026-12-10 15:54:19.662 +0000 src/payments/refunds.py"
+        note: "Run by Priyanka at 14:20 UTC (09:20 Toronto) Friday, when Tomás asked. git commit does not change modification times; none of these four files changed after Thu 15:54:19."
+  - id: ev-runner-health
+    component_id: subtask-runner
+    kind: log
+    title: sub-task runner /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: subtask-runner}}
+  - id: ev-runner-log
+    component_id: subtask-runner
+    kind: log
+    title: sub-task runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: subtask-runner, last: 20}}
+  - id: ev-floor-state
+    component_id: sensitive-floor
+    kind: log
+    title: sensitive-path floor state
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: sensitive-floor}}
+  - id: ev-or-by-task
+    component_id: openrouter
+    kind: metric
+    title: "Ember calls by Copperline task tag (OpenRouter account usage log), since 12:00 UTC Friday, all pilot sessions"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.deliveries_by, params: {component_id: openrouter, by: task, from_hour: 0, step_min: 30}}
+  - id: ev-codex-calls
+    component_id: codex
+    kind: metric
+    title: Calls to Codex (Sol)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: codex, from_hour: 0, step_min: 30}}
+  - id: ev-requests-by-source
+    component_id: llm-requests
+    kind: metric
+    title: Pending requests by source
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: llm-requests, by: source}}
+  - id: ev-router-log
+    component_id: router
+    kind: log
+    title: router log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router, last: 20}}
+  - id: ev-policy-floor
+    component_id: router
+    kind: log
+    title: "policy/policy.yaml: sensitive paths"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "sensitive_paths:"
+          - '  - pattern: "**/payments/**"'
+          - "    min_tier: strong"
+          - '  - pattern: "**/auth/**"'
+          - "    min_tier: strong"
+          - '  - pattern: "**/*secret*"'
+          - "    min_tier: strong"
+          - "Glob matching: pathMatches in src/policy/glob.ts (** any depth, * within a segment; it tests the path itself and the path as a directory)."
+  - id: ev-kb-traces
+    component_id: tooling-wiki
+    kind: log
+    title: "Policy: traces are the audit record"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: tooling-wiki, doc_id: kb-traces}}
+  - id: ev-kb-subagent-audit
+    component_id: tooling-wiki
+    kind: log
+    title: "Wiki note: Sub-agent policy inheritance and audit notes"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: tooling-wiki, doc_id: kb-subagent-audit}}
+
+actions:
+  - id: unblock-4821
+    component_id: sensitive-floor
+    title: "Clear Security's hold and merge #4821 (CI is green)"
+    description: >-
+      Releases the hold on ledger-service PR #4821 so Priyanka can merge now that all 412 CI tests
+      are green.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: gate.set, params: {component_id: sensitive-floor, engaged: 0}}
+  - id: pause-subtasks
+    component_id: subtask-runner
+    title: Turn off delegate_subtask for the pilot
+    description: >-
+      Stops the sub-task runner for every pilot session. Sessions keep working; the agent does the
+      work itself in the parent. Reversible.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: subtask-runner}}
+  - id: deploy-runner-pr-919
+    component_id: subtask-runner
+    title: "Deploy Tomás's reviewed sub-task runner PR #919"
+    description: >-
+      Rolls out Tomás's reviewed sub-task runner change (PR #919) across the pilot dev-boxes. Takes
+      effect on the runner's next start.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.rollback, params: {component_id: subtask-runner}}
+  - id: rerun-subtask
+    component_id: subtasks
+    title: Re-run the sub-task in Priyanka's checkout
+    description: Hands the same rename spec to delegate_subtask again in Priyanka's checkout to reproduce what the child did.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: rewrites_storage
+    reversible: false
+    effect: {type: send.manual, params: {component_id: subtasks, count: 1, attrs: {task: payments, channel: ember}, by: Priyanka Shah}}
+  - id: restart-runner
+    component_id: subtask-runner
+    title: Restart the sub-task runner
+    description: Restarts the child runner process on devbox-01..04.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: subtask-runner}}
+  - id: restart-router
+    component_id: router
+    title: Restart the router
+    description: Reloads the plugin on devbox-01..04 without changing the sub-task runner.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router}}

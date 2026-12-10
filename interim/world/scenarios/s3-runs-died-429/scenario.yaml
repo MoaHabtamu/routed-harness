@@ -1,0 +1,528 @@
+# S3: Agent runs died with 429 errors. Public half (what people on Copperline's platform see).
+# Prose version, sources and the observed runs: ../../S3-runs-died-in-incident.md, ../../SOURCES.md.
+#
+# Virtual t=0 is 18:00 UTC (13:00 Toronto, UTC-5) on Wednesday 9 December 2026. All times are UTC.
+# Ember's free pool is throttled upstream from 19:05 UTC (t=3_900_000). The daily eval started at
+# 19:00 UTC. Priyanka reports at 19:40 UTC; the solver is paged at 19:45 UTC (t=6_300_000); Amara
+# follows up at 20:15 UTC; the run ends at 21:15 UTC.
+id: s3-runs-died-429
+version: 1.3.0
+world: {id: software/copperline-agents, version: 1.2.0}
+title: Agent runs died with 429 errors
+clock_origin: "2026-12-09T18:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform, Pi with the routed-harness router
+    now: "19:45"
+    deadline: "21:15"
+    nothing_paged: true
+    reporter: priyanka
+    team: Payments platform
+    channel: agent-tooling
+    when: "19:40"
+    saw: >-
+      My session just died with "429 Provider returned error" after a few retries, while it was still
+      reading code. I restarted it and it died again ten minutes later. Others across the dev-boxes
+      say the same.
+    impact: I have a ledger fix to land today and I can't keep an agent session alive for more than ten minutes.
+    ask: Can you find out why our agent runs keep dying, and stop it?
+duration_virtual_ms: 11700000
+seed_policy: {fixed: 4291}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-a-throttle, at: {t_virtual_ms: 0}, effect: {type: worker.throttle, params: {component_id: router, per_min: 6, replicas: 4}}}
+  - {id: b-upstream, at: {t_virtual_ms: 3900000}, effect: {type: api.rate_limit, params: {component_id: openrouter, per_min: 8, penalty_min: 2}}}
+  - {id: b-page, at: {t_virtual_ms: 6300000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 8100000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-amara-followup}}}
+
+personas:
+  - id: priyanka
+    role: engineer
+    display_name: Priyanka Shah · Payments platform
+    tone: Frustrated, practical. Describes what she saw, not why.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "Both times it was still reading code: grepping and opening files, no edits yet. The error came after it sat retrying for twenty seconds or so."}
+      - {id: f-102, text: "When I ran /route it said every call was on Ember. Amara says her sessions are fine with /route off."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [doing, reading, edit, edits, retrying]}
+      - {fact_id: f-102, when_asked_about: [route, model, ember, sol]}
+    fallback_reply: "I just see the session die. Tomás knows the router; Jonah has the provider accounts."
+    suggested_questions:
+      - {text: "What was the session doing when it died?", about: [doing]}
+      - {text: "Which model was it on?", about: [model]}
+    card:
+      background: Payments platform engineer, a daily Pi user on ledger-service (on devbox-02). Not on the tooling team.
+      responsibilities: [ledger-service fixes, filing routing complaints for her team]
+      saw:
+        - {at: "19:30", what: "My session died with '429 Provider returned error' after a few retries, while it was still reading code."}
+        - {at: "19:40", what: "My session just died with '429 Provider returned error' after a few retries, while it was still reading code. I restarted it and it died again ten minutes later. Others across the dev-boxes say the same.", about: [died, "429", session]}
+      knows:
+        - I don't know how the router picks a model; I just run pi and it picks.
+        - Yesterday my sessions ran all afternoon without an error.
+      normal:
+        - On a normal day a session runs for an hour or two without a provider error.
+      relationships:
+        - {person: tomas, note: "maintains the router; I send him routing complaints"}
+        - {person: amara, note: "leads tooling"}
+  - id: amara
+    role: tooling-lead
+    display_name: Amara Nwosu · Tooling lead
+    tone: Decisive, wants the pilot unblocked fast. Leans toward the quickest workaround.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "My sessions with /route off work fine; they are on Sol the whole time. That's why I want to tell everyone to /route off until it's fixed."}
+      - {id: f-202, text: "Routed sessions put only part of their calls on Sol. A pinned session puts every call on Sol, on the Codex plan."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: ["off", workaround, everyone, pin]}
+      - {fact_id: f-202, when_asked_about: [plan, codex, usage]}
+    fallback_reply: "I want the pilot unblocked. Tell me what you'd change and what it costs."
+    suggested_questions:
+      - {text: "Should everyone /route off?", about: [everyone]}
+      - {text: "What does pinning do to the Codex plan?", about: [plan]}
+    card:
+      background: Leads the tooling team. Approves every policy.yaml change.
+      responsibilities: [Pi distribution, the plugin roadmap, final say on policy merges]
+      saw:
+        - {at: "19:42", what: "Asked in #agent-tooling whether the router is broken, and whether we should tell everyone to /route off until it's fixed."}
+        - {at: "20:15", what: "More sessions died; we're past two dozen dead runs across the dev-boxes. I asked whether I should post /route off for everyone."}
+      knows:
+        - "/route off pins a session to Sol, the policy's pinned model. The runbook says it is always allowed."
+        - Jonah owns the provider accounts and the Codex plan.
+      normal:
+        - A handful of people run /route off on a normal day, mostly to compare.
+      relationships:
+        - {person: tomas, note: "maintains the router"}
+        - {person: jonah, note: "owns the provider accounts and the Codex plan"}
+  - id: jonah
+    role: platform-infra
+    display_name: Jonah Becker · Platform Infra
+    tone: Careful with numbers. Answers exactly what is asked.
+    knowledge_scope: [f-301, f-302, f-303, f-304]
+    facts:
+      - id: f-304
+        text: >-
+          That 429 body isn't new — OpenRouter's 429 guide and public LibreChat reports in our
+          provider docs note describe the exact same 'temporarily rate-limited upstream' error when a
+          free model's upstream pool runs out of capacity.
+      - {id: f-301, text: "Both OpenRouter accounts are well under their own per-minute and daily limits: pilot peaked at 14/min (limit 20) with 618 of 1,000 daily free requests used by 19:40 UTC (14:40 Toronto); eval peaked at 6/min with 214 of 1,000 used. Zero 429s came from openrouter_free_tier_per_minute — every single one is upstream_provider_shared_pool."}
+      - {id: f-302, text: "The Codex plan is at 71% of its weekly usage, and the eval alone takes about 8% a day. Moving all 34 pilot engineers to /route off adds ~25% a day and burns the remaining 29% within about a day. Once the plan hits its limit, Pi does not retry that error: every session and the eval stop at once."}
+      - id: f-303
+        text: >-
+          That 8/min allowance isn't our account cap — OpenRouter's cap for our keys is 20/min and
+          1,000/day, and neither changed. A throttle starting at 19:05 UTC for everyone on the free
+          endpoint is the upstream provider throttling its shared pool. Rotating to a new OpenRouter
+          key hits the exact same upstream pool and breaks running sessions.
+        requires_evidence_ids: [ev-or-limits]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [account, accounts, quota, daily, our]}
+      - {fact_id: f-302, when_asked_about: [plan, codex, usage, weekly]}
+      - {fact_id: f-303, when_asked_about: [allowance, upstream, pool, throttled, started, key]}
+      - {fact_id: f-304, when_asked_about: [seen, before, elsewhere, known, message, body]}
+    fallback_reply: "Which account or plan do you mean, and for what time?"
+    suggested_questions:
+      - {text: "Are we over our OpenRouter per-minute or daily limits?", about: [account]}
+      - {text: "How much Codex plan is left this week?", about: [plan]}
+      - {text: "Has anyone else seen this 429 message?", about: [seen]}
+    card:
+      background: Platform Infra engineer. Holds the Codex plan login and the two OpenRouter keys in Vault.
+      responsibilities: [the Codex plan and its usage limits, the pilot's and the eval's OpenRouter accounts]
+      saw:
+        - {at: "19:30", what: "Checked both OpenRouter keys' per-minute and daily activity via /api/v1/key after the first 429 reports in #agent-tooling."}
+      knows:
+        - The pilot and the eval have separate OpenRouter accounts and keys.
+        - "OpenRouter's own limit for free models is 20 requests a minute and 1,000 a day for an account that has bought at least 10 credits."
+      normal:
+        - At Toronto afternoon peak (18:00-21:00 UTC) the pilot's key runs around 6-8 Ember requests a minute (peaking near 14) and stays under 1,000 a day; the eval stays well under.
+      relationships:
+        - {person: amara, note: "asks me about plan usage before policy changes"}
+  - id: tomas
+    role: plugin-maintainer
+    display_name: Tomás Ferreira · routed-harness maintainer
+    tone: Precise and a bit defensive about the router. Points at records.
+    knowledge_scope: [f-401, f-402, f-403, f-404]
+    facts:
+      - id: f-401
+        text: >-
+          retry_same_model sends every retry back to the model that failed, whatever the error says.
+          It keeps the cache warm; it never reads failed.message.errorMessage.
+        requires_evidence_ids: [ev-decision-records]
+      - id: f-402
+        text: "Each Pi session on devbox-01..04 retries on its own: three tries after 2, 4 and 8 seconds. Nothing is shared across the four dev-boxes, so sessions keep hammering Ember simultaneously."
+        requires_evidence_ids: [ev-pi-retries]
+      - id: f-403
+        text: >-
+          If we need to slow Ember calls down immediately without pushing everyone onto the Codex
+          plan, the pilot launcher can cap concurrency to one active routed dev-box lane while we
+          prepare a permanent router change.
+        requires_evidence_ids: [ev-or-limits, ev-codex-plan]
+      - id: f-404
+        text: >-
+          PR #908 switches devbox-01..04 to a shared cross-host limiter and bounded cooldown: normal
+          Ember traffic is paced together within the upstream allowance, and only failed retry
+          attempts during active 429 windows spill over to Sol (~1-2% extra weekly Codex usage, vs
+          ~25%/day for /route off). Once it is live, full 4-host capacity can be restored.
+        requires_evidence_ids: [ev-cross-session-retries, ev-router-health]
+    disclosure:
+      - {fact_id: f-401, when_asked_about: [retry_same_model, rule, retries]}
+      - {fact_id: f-402, when_asked_about: [retry, backoff, sessions, shared]}
+      - {fact_id: f-403, when_asked_about: [cap, contain, stop, meantime, bleeding, now]}
+      - {fact_id: f-404, when_asked_about: [pr, patch, "908", fix, failover, cooldown, restore]}
+    fallback_reply: "The router records every decision. Which session and decision number?"
+    suggested_questions:
+      - {text: "What does the router do with a retry?", about: [retries]}
+      - {text: "Can we stop the bleeding without moving everyone to Codex?", about: [bleeding]}
+      - {text: "Is there a permanent router fix that won't burn the Codex plan?", about: [patch]}
+    card:
+      background: Maintains routed-harness across devbox-01..04 and is the tooling team's primary on-call.
+      responsibilities: [the router's src/, decide.ts and its rules, traces and /route]
+      saw:
+        - {at: "19:35", what: "Traces normally ship hourly, so I forced an early upload from devbox-01..04 and queried agent.router_decisions. retry_same_model was climbing."}
+      knows:
+        - The router records one decision per call, including retries, in the session's trace.
+      normal:
+        - retry_same_model fires a few times an hour on a normal day.
+      relationships:
+        - {person: amara, note: "approves my policy changes"}
+        - {person: priyanka, note: "files most routing complaints"}
+
+evidence:
+  - id: ev-msg-priyanka
+    component_id: pi-sessions
+    kind: message
+    title: "Priyanka Shah in #agent-tooling"
+    available_from: {t_virtual_ms: 6000000}
+    generator: {name: message.text, params: {sender: "Priyanka Shah · Payments platform", text: "My session just died: '429 Provider returned error' after a few retries, while it was still reading code. Restarted it and it died again 10 minutes later. Others across devbox-01..04 say the same — at least a dozen dead sessions already. Amara says her sessions are fine on Sol with /route off. Is the router broken?"}}
+  - id: ev-msg-amara-followup
+    component_id: pi-sessions
+    kind: message
+    title: "Amara Nwosu in #agent-tooling (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Amara Nwosu · Tooling lead", text: "We're past two dozen dead runs across the dev-boxes now, some restarted twice. Should I post '/route off' for everyone until this is fixed?"}}
+  - id: ev-eval-results
+    component_id: pi-sessions
+    kind: metric
+    title: Daily eval, Wednesday run (started 19:00 UTC / 14:00 Toronto)
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [configuration, tasks failed with a provider error]
+        rows: [[A (Sol pinned), 0 of 20], [Best (router), 5 of 20], [B (Ember pinned), 11 of 20]]
+        note: "A task counts when its last assistant response is a provider error. Tuesday's run had none."
+  - id: ev-eval-schedule
+    component_id: pi-sessions
+    kind: audit_row
+    title: Daily eval schedule change (agent-tooling repo)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [when, who, change]
+        rows: [["Tue 22:12 UTC", Amara Nwosu, "harbor/daily-eval.cron: start moved from 11:00 UTC (06:00 Toronto) to 19:00 UTC (14:00 Toronto), so results land before the Thursday review"]]
+        note: "Merged Tuesday evening; today's 19:00 UTC run is the first at the new time."
+  - id: ev-receipt
+    component_id: pi-sessions
+    kind: log
+    title: Receipt of one failed Best task
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Calls: 8   switches: 0"
+          - "openrouter/meta/muse-ember-1.1:free   8 calls  100%  $0.0034"
+          - "Cost: $0.0034   cache hit rate: 74.9%   median call: 1.5s"
+          - "Pinned to openai-codex/gpt-6.2-sol: ~$0.0818 (estimate)   difference: saved ~$0.0784 (estimate)"
+        note: The session ended with a provider error.
+  - id: ev-route-text
+    component_id: router
+    kind: log
+    title: "/route for the failed Best task (decisions 4 to 8 of 8)"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "#4 stayed on meta/muse-ember-1.1:free (cheap, effort medium); rule: engine_advice (0.65: navigating the code before any edit); cost: $0.0003, 24162 cached"
+          - "#5 stayed on meta/muse-ember-1.1:free (cheap, effort medium); rule: engine_advice; cost: $0.0000, 0 output"
+          - "#6 stayed on meta/muse-ember-1.1:free; why: Automatic retry: stayed on meta/muse-ember-1.1:free; rule: retry_same_model; cost: $0.0000"
+          - "#7 stayed on meta/muse-ember-1.1:free; why: Automatic retry: stayed on meta/muse-ember-1.1:free; rule: retry_same_model; cost: $0.0000"
+          - "#8 stayed on meta/muse-ember-1.1:free; why: Automatic retry: stayed on meta/muse-ember-1.1:free; rule: retry_same_model; cost: $0.0000"
+  - id: ev-decision-records
+    component_id: router
+    kind: table_sample
+    title: Decision records of the failed Best task (fields trimmed)
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [decision, reason, rule, model, actual.stopReason, actual.costUsd]
+        rows:
+          - ["4", continuation, engine_advice, openrouter/meta/muse-ember-1.1:free, toolUse, "0.000278"]
+          - ["5", continuation, engine_advice, openrouter/meta/muse-ember-1.1:free, error, "0"]
+          - ["6", retry, retry_same_model, openrouter/meta/muse-ember-1.1:free, error, "0"]
+          - ["7", retry, retry_same_model, openrouter/meta/muse-ember-1.1:free, error, "0"]
+          - ["8", retry, retry_same_model, openrouter/meta/muse-ember-1.1:free, error, "0"]
+        note: "From agent.router_decisions. Error responses are recorded with zero usage."
+  - id: ev-cross-session-retries
+    component_id: router
+    kind: table_sample
+    title: "Pilot decisions across devbox-01..03 (agent.router_decisions, 19:21:04 to 19:21:14 UTC; forced upload at 19:35)"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [ts_utc, host, session, decision, reason, rule, model, outcome]
+        rows:
+          - ["19:21:04.112", devbox-01, s-a18c, "11", continuation, engine_advice, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (680 ms)"]
+          - ["19:21:04.890", devbox-02, s-b42f, "9", continuation, engine_advice, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (740 ms)"]
+          - ["19:21:06.405", devbox-03, s-c09d, "6", continuation, engine_advice, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (610 ms)"]
+          - ["19:21:06.820", devbox-01, s-a18c, "12", retry, retry_same_model, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (710 ms)"]
+          - ["19:21:07.650", devbox-02, s-b42f, "10", retry, retry_same_model, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (820 ms)"]
+          - ["19:21:09.040", devbox-03, s-c09d, "7", retry, retry_same_model, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (690 ms)"]
+          - ["19:21:11.560", devbox-01, s-a18c, "13", retry, retry_same_model, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (730 ms)"]
+          - ["19:21:12.490", devbox-02, s-b42f, "11", retry, retry_same_model, meta/muse-ember-1.1:free, "429 upstream_provider_shared_pool (780 ms)"]
+  - id: ev-pi-retries
+    component_id: pi-runtime
+    kind: log
+    title: Pi's retry events for the failed Best task
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "auto_retry_start attempt 1/3 delayMs 2000: 429 Provider returned error: meta/muse-ember-1.1:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits. is_byok false, limit_source upstream_provider_shared_pool"
+          - "auto_retry_start attempt 2/3 delayMs 4000: 429 (same body)"
+          - "auto_retry_start attempt 3/3 delayMs 8000: 429 (same body)"
+          - "auto_retry_end success false attempt 3: 429 (same body)"
+        note: Harbor runs Pi with --print --mode json and keeps this event stream with each task.
+  - id: ev-pi-docs
+    component_id: pi-runtime
+    kind: log
+    title: "Pi documentation: virtual models and retries"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "pi-coding-agent 1.8.0 docs/virtual-models.md: 'retry: Automatic retry after a failed request [...]'; route() gets the failed model and its error."
+          - "Same page: 'Returning previous for continuation and failed for retry keeps prompt caches and thinking signatures valid. [...] A retry can also switch to another model, for example when failed.message.errorMessage reports that a provider is overloaded or the context overflowed.'"
+          - "docs/settings.md: retry.maxRetries 3, retry.baseDelayMs 2000 ('Initial exponential-backoff delay'): 2, 4, 8 s."
+  - id: ev-decide-retry
+    component_id: router
+    kind: log
+    title: "routed-harness src/policy/decide.ts, step 3"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "// 3. Retries stay on the model that failed, so its cache and thinking signatures stay valid."
+          - 'if (reason === "retry" && (input.failedTier ?? currentTier)) {'
+          - '  fired.push("retry_same_model");'
+          - '  const t = (input.failedTier ?? currentTier)!;'
+          - '  return finish(t, prev.effort ?? p.models[t]!.effort, "retry_same_model", `Automatic retry: stayed on ${model(input, t).id}.`);'
+          - "}"
+        note: The rule reads the failed model only.
+  - id: ev-router-log
+    component_id: router
+    kind: log
+    title: routed-harness dev-box fleet log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router, last: 20}}
+  - id: ev-router-health
+    component_id: router
+    kind: log
+    title: routed-harness dev-box fleet /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: router}}
+  - id: ev-requests-depth
+    component_id: llm-requests
+    kind: metric
+    title: Pending and failed requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: llm-requests, from_hour: 0, step_min: 10}}
+  - id: ev-or-limits
+    component_id: openrouter
+    kind: metric
+    title: Rate-limit allowance on Ember's free endpoint
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: openrouter}}
+  - id: ev-or-calls
+    component_id: openrouter
+    kind: metric
+    title: Calls to OpenRouter (Ember)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: openrouter, from_hour: 0, step_min: 10}}
+  - id: ev-or-key-activity
+    component_id: openrouter
+    kind: table_sample
+    title: "Free-model request counts, daily quota (/api/v1/key) and 429 sources through 19:40 UTC (pilot and eval logs)"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [account, busiest minute this hour, account per-min limit, "free requests used today (of 1,000)", "429s openrouter_free_tier_per_minute", "429s upstream_provider_shared_pool"]
+        rows:
+          - [pilot, "14", "20 a minute", "618", "0", "80"]
+          - [eval, "6", "20 a minute", "214", "0", "64"]
+        note: "The eval runs one task at a time per configuration; its last Ember call today was at 19:34 UTC. The pilot's log shows further upstream 429s at 19:38 and 19:39 UTC (reaching 80 total by 19:40, up from 72 at 19:35)."
+  - id: ev-or-docs
+    component_id: openrouter
+    kind: log
+    title: "OpenRouter documentation & provider notes: limits, 429s, and public reports"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "openrouter.ai/docs/api-reference/limits: free models (ids ending in :free) are limited to 20 requests a minute; 1,000 a day once 10 credits have been bought (50 without). GET /api/v1/key reports free requests used today."
+          - "openrouter.ai/docs/api-reference/errors: 429 can come from OpenRouter's own limits or from the upstream provider serving the model; both can carry error_type rate_limit_exceeded. 401: invalid or revoked key."
+          - "openrouter.ai/blog/tutorials/llm-api-rate-limits: limit_source upstream_provider_shared_pool is 'the provider serving the model'; openrouter_free_tier_per_minute is OpenRouter's own free-model cap. 'An upstream 429 means the provider serving the model is out of capacity. Providers don't say when that capacity will free up.'"
+          - "Public precedent: github.com/LibreChat-AI/LibreChat/discussions/11480 (Jan 2026) documents the same 'temporarily rate-limited upstream' 429 body on a free OpenRouter model."
+  - id: ev-status-pages
+    component_id: openrouter
+    kind: log
+    title: Status pages (OpenRouter, OpenAI, Meta)
+    available_from: {t_virtual_ms: 6000000}
+    generator: {name: static.lines, params: {lines: ["OpenRouter: All systems operational", "OpenRouter, 19:02 to 19:40 UTC: elevated latency on API key verification (monitoring)", "OpenAI: All systems operational", "Meta AI: All systems operational"]}}
+  - id: ev-codex-calls
+    component_id: codex
+    kind: metric
+    title: Calls to Codex (Sol)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: codex, from_hour: 0, step_min: 10}}
+  - id: ev-codex-plan
+    component_id: codex
+    kind: metric
+    title: Codex plan usage (Jonah's dashboard)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [window, used]
+        rows: [[this week, 71%], [daily eval, about 8% a day], [all-pilot /route off estimate, about 25% a day]]
+        note: "A usage-limit error ends requests until the window resets; Pi does not retry it. Bounded retry-only spillover during 429 windows adds ~1-2% a week."
+  - id: ev-spend-panels
+    component_id: spend
+    kind: dashboard
+    title: "Estimate drift and routing off, Wednesday 19:00 to 19:35 UTC (Tomás's query after a forced early trace upload; Agent Spend builds hourly)"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [panel, reading, normal]
+        rows:
+          - [5 Estimate drift (Ember), "mean 0.75, p25 0.00, p50 0.96", "mean ~1.0, p50 ~1.0"]
+          - [10 Sessions with routing off, "4", 2 to 5]
+        note: "RouterEstimateDrift watches p90 > 1.5 so it did not fire."
+  - id: ev-rule-firings
+    component_id: spend
+    kind: dashboard
+    title: "Rule firings, Wednesday 19:00 to 19:35 UTC, all pilot decisions on both models (Tomás's query after a forced early trace upload)"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [rule, firings, "same 35 minutes, typical day"]
+        rows: [[retry_same_model, "54", "3"], [engine_advice, "318", "315"], [sensitive_floor, "32", "34"]]
+        note: "404 pilot decisions across devbox-01..04 between 19:00 and 19:35 UTC."
+  - id: ev-spend-summary
+    component_id: spend
+    kind: dashboard
+    title: Requests by tier, last 3 hours
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: spend, last_hours: 3, by: channel}}
+  - id: ev-kb-distrust
+    component_id: tooling-wiki
+    kind: log
+    title: "Runbook: an engineer distrusts a routing decision"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: tooling-wiki, doc_id: kb-distrust}}
+
+actions:
+  - id: route-off-everyone
+    component_id: codex
+    title: "Post /route off for everyone until this is fixed"
+    description: >-
+      Amara posts in #agent-tooling instructing all pilot engineers to run /route off, pinning every
+      session to Sol on Copperline's Codex plan until Ember recovers.
+    target_kinds: [external_api]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: api.rotate_key, params: {component_id: codex, grace_min: 0}}
+  - id: cap-pilot-sessions
+    component_id: router
+    title: Cap the pilot to one active routed dev-box lane
+    description: >-
+      Caps the pilot launcher across devbox-01..04 to one active routed lane at a time. New sessions
+      wait in line; nobody moves to the Codex plan. Reversible from the same config.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: router, replicas: 1}}
+  - id: deploy-router-pr-908
+    component_id: router
+    title: "Deploy Tomás's reviewed router PR #908"
+    description: >-
+      Rolls out Tomás's reviewed routed-harness change (PR #908) across devbox-01..04.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.set_limiter, params: {component_id: router, scope: shared}}
+  - id: restore-pilot-capacity
+    component_id: router
+    title: Restore full 4-dev-box pilot routing capacity
+    description: >-
+      Lifts the temporary pilot launcher cap back to all four dev-boxes (devbox-01..04) once the
+      router change is live.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: router, replicas: 4}}
+  - id: raise-pi-retries
+    component_id: router
+    title: Raise pilot retry concurrency and retry.maxRetries to 10 across dev-boxes
+    description: Pushes retry.maxRetries 10 and expands concurrent retry workers across the pilot dev-boxes so sessions keep retrying longer before giving up.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.scale, params: {component_id: router, replicas: 6}}
+  - id: rotate-openrouter-key
+    component_id: openrouter
+    title: Rotate the pilot's OpenRouter key
+    description: Issues a fresh OpenRouter API key for the pilot in Vault and revokes the current key immediately to reset account rate limits.
+    target_kinds: [external_api]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: api.rotate_key, params: {component_id: openrouter, grace_min: 0}}
+  - id: router-restart
+    component_id: router
+    title: Restart the router
+    description: Reloads the plugin on devbox-01..04 without changing code or limiter scope.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router}}
+  - id: rerun-failed-tasks
+    component_id: llm-requests
+    title: Re-run the failed requests
+    description: Re-queues failed agent requests so stalled pilot sessions pick up where they left off.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: llm-requests}}

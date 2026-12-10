@@ -11,11 +11,12 @@
  *      low_confidence_hold   an unsure engine cannot move work to a cheaper model
  *      start_tier            an unsure engine on the first call: policy start tier
  *   5. step_up_*             run signals raise the tier (or the effort first)
- *      step_down_quiet       a step-up expires after quiet calls
- *   6. sensitive_floor       touched sensitive paths: never below the floor
- *   7. budget_exceeded       over budget: cheapest tier the floor allows
- *   8. no_switch_*           hysteresis, switch cap and payback gate can veto a change
- *   9. latency_lower_effort  slow calls: one step less effort
+ *      active_step_up        an active step-up holds its tier until step-down
+ *   6. step_down_quiet       a step-up expires after quiet calls
+ *   7. sensitive_floor       touched sensitive paths: never below the floor
+ *   8. budget_exceeded       over budget: cheapest tier the floor allows
+ *   9. no_switch_*           hysteresis, switch cap and payback gate can veto a change
+ *  10. latency_lower_effort  slow calls: one step less effort
  *
  * Floors and the budget are applied after the engine's answer, so no engine output — and so no
  * text in the task — can take a call below a floor.
@@ -34,7 +35,7 @@ import {
 	tierRank,
 } from "../types.ts";
 import { pathMatches } from "./glob.ts";
-import { availableTiers, type Policy, snapTier, tierUp } from "./schema.ts";
+import { availableTiers, type Policy, snapTier, snapTierDown, tierUp } from "./schema.ts";
 
 /** Router state, stored by Pi on the session branch between calls. JSON only. */
 export interface RouterState {
@@ -115,7 +116,8 @@ function activeTriggers(p: Policy, f: SessionFeatures): Trigger[] {
 	if (f.sameFileEditsMax >= p.step_up.same_file_edits) {
 		t.push({ kind: "same_file_edits", toStrong: false, detail: `${f.hotFile} edited ${f.sameFileEditsMax} times` });
 	}
-	if (f.callsWithoutProgress >= p.step_up.calls_without_progress) {
+	const noProgressLimit = f.editsTotal > 0 ? p.step_up.calls_without_progress : p.step_up.calls_without_progress_before_edit;
+	if (f.callsWithoutProgress >= noProgressLimit) {
 		t.push({ kind: "no_progress", toStrong: false, detail: `${f.callsWithoutProgress} calls without progress` });
 	}
 	return t;
@@ -235,7 +237,7 @@ export function decide(input: DecideInput): Decision {
 	let tier: Tier;
 	let why: string;
 	if (advice) {
-		tier = snapTier(p, advice.tier);
+		tier = p.missing_tier_advice === "down" ? snapTierDown(p, advice.tier) : snapTier(p, advice.tier);
 		fired.push("engine_advice");
 		rule = "engine_advice";
 		why = `Engine "${advice.engine}" suggested ${advice.tier} (confidence ${advice.confidence.toFixed(2)}: ${advice.rationale}).`;
@@ -310,8 +312,26 @@ export function decide(input: DecideInput): Decision {
 			st.stepUp = null;
 		}
 	}
-	if (st.stepUp && !st.stepUp.effortOnly && tierRank(st.stepUp.tier) > tierRank(tier)) tier = st.stepUp.tier;
-	if (st.stepUp?.effortOnly && currentTier && tierRank(currentTier) > tierRank(tier)) tier = currentTier;
+	if (st.stepUp && !st.stepUp.effortOnly && tierRank(st.stepUp.tier) > tierRank(tier)) {
+		if (triggers.length === 0) {
+			fired.push("active_step_up");
+			rule = "active_step_up";
+			const testsSince = input.testRunsSoFar - st.stepUp.testsAtStart;
+			const waitingForTest = p.step_down.require_passing_test && testsSince > 0 && f.lastTestPassed !== true;
+			why += ` Active step-up held ${st.stepUp.tier} (${st.stepUp.quietCalls}/${p.step_down.quiet_calls} quiet calls${waitingForTest ? "; waiting for a passing test" : ""}).`;
+		}
+		tier = st.stepUp.tier;
+	}
+	if (st.stepUp?.effortOnly && currentTier && tierRank(currentTier) > tierRank(tier)) {
+		if (triggers.length === 0) {
+			fired.push("active_step_up");
+			rule = "active_step_up";
+			const testsSince = input.testRunsSoFar - st.stepUp.testsAtStart;
+			const waitingForTest = p.step_down.require_passing_test && testsSince > 0 && f.lastTestPassed !== true;
+			why += ` Active effort step-up held ${currentTier} (${st.stepUp.quietCalls}/${p.step_down.quiet_calls} quiet calls${waitingForTest ? "; waiting for a passing test" : ""}).`;
+		}
+		tier = currentTier;
+	}
 
 	// 6. Sensitive-path floor. Sticky: once touched, it holds for the rest of the task.
 	const sf = sensitiveFloor(p, f);
