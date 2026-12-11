@@ -1,0 +1,137 @@
+Inference credentials: 1 mappings across 5 trials
+pi / native default (5 trials): native authentication; base URL=unknown (configured/default); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__d57f697c3429cbf93904b920530cb4df: docker inspect returned 1
+Skipping image OS validation for hb__a0bce4e5daa5e2f1d248171de03d56a0: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_7f5882cdf4b2428fa5bb2c24df0fafdb="$PI_INSTRUCTION_7F5882CDF4B2428FA5BB2C24DF0FAFDB"; unset PI_INSTRUCTION_7F5882CDF4B2428FA5BB2C24DF0FAFDB; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_7f5882cdf4b2428fa5bb2c24df0fafdb" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/Best/Best-20261211T121320Z/copier-org__copier-2646__MrBgTpW/agent/trajectory.json
+Collecting main service artifacts
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_405a00d9089c4a75956134a2fb7a2487="$PI_INSTRUCTION_405A00D9089C4A75956134A2FB7A2487"; unset PI_INSTRUCTION_405A00D9089C4A75956134A2FB7A2487; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_405a00d9089c4a75956134a2fb7a2487" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Skipping image OS validation for hb__1512c8c062012f25805d22a90ae87d49: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_4e1c9fd936674047a8e5312ed8ddd023="$PI_INSTRUCTION_4E1C9FD936674047A8E5312ED8DDD023"; unset PI_INSTRUCTION_4E1C9FD936674047A8E5312ED8DDD023; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_4e1c9fd936674047a8e5312ed8ddd023" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/Best/Best-20261211T121320Z/olofk__fusesoc-776_interface__LzjeBNU/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__2afc6f7942392f324530d47458610a33: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Wrote Pi trajectory to runs/Best/Best-20261211T121320Z/pyinfra-dev__pyinfra-1679_interf__RUcji9F/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__55fa1bb14bebe3a91cdcd46eae4152bd: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_5d2f20c5f03048cdb330c966918ccdc7="$PI_INSTRUCTION_5D2F20C5F03048CDB330C966918CCDC7"; unset PI_INSTRUCTION_5D2F20C5F03048CDB330C966918CCDC7; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_5d2f20c5f03048cdb330c966918ccdc7" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_3a145687d8ce490b91629b0cec8492be="$PI_INSTRUCTION_3A145687D8CE490B91629B0CEC8492BE"; unset PI_INSTRUCTION_3A145687D8CE490B91629B0CEC8492BE; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_3a145687d8ce490b91629b0cec8492be" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to runs/Best/Best-20261211T121320Z/nesquena__hermes-webui-330_inter__CMxhgYq/agent/trajectory.json
+Collecting main service artifacts
+Command outputs captured
+Wrote Pi trajectory to runs/Best/Best-20261211T121320Z/sigma67__ytmusicapi-909_interfac__4zWZihm/agent/trajectory.json
+Collecting main service artifacts
