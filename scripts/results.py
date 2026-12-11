@@ -216,7 +216,7 @@ def main() -> None:
     row = lambda label, key: L.append(f"| {label} | " + " | ".join(key(S[c]) for c in CONFIGS) + " |")  # noqa: E731
     row("Tasks passed", lambda s: f"{s['passed']} / {s['n']}")
     row("Trials missing", lambda s: str(len(s["missing"])))
-    row("Cost per passed task at the prices paid (no per-token charge; cached, uncached and output each $0; see note)", lambda s: "$0.0000")
+    row("Cost per passed task at the prices paid (from billing terms, not run files: unverified; see note)", lambda s: "$0 (unverified)")
     row("Cost per passed task, list-price equivalent", lambda s: fmt(s["per_pass"][3]))
     row("· cached input", lambda s: fmt(s["per_pass"][0]))
     row("· uncached input (incl. cache writes)", lambda s: fmt(s["per_pass"][1]))
@@ -229,7 +229,7 @@ def main() -> None:
     row("Wall-clock per task, whole trial (median / mean)", lambda s: "n/a" if s["twall_median"] is None else f"{s['twall_median'] / 60:.1f} / {s['twall_mean'] / 60:.1f} min")
     row("Model switches", lambda s: str(s["switches"]))
     L.append("")
-    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Agent-execution wall-clock is Harbor's `agent_execution` span in each trial's `result.json` (excludes container setup and the verifier); whole-trial wall-clock is the trial's `started_at` to `finished_at` (includes both). Switches count consecutive responses from different models in a session.")
+    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees. The run files record list prices only (no response carries a provider-reported charge; `costFromProvider: false` in all 191 decision records), so the $0 rests on the billing terms, not on a charge record. The run files do show that every Sol response came through Pi's `openai-codex` provider, the ChatGPT-plan login, not the metered OpenAI API); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Agent-execution wall-clock is Harbor's `agent_execution` span in each trial's `result.json` (excludes container setup and the verifier); whole-trial wall-clock is the trial's `started_at` to `finished_at` (includes both). Switches count consecutive responses from different models in a session.")
     L.append("")
     L.append("## Per task")
     L.append("")
