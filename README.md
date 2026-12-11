@@ -58,7 +58,7 @@ scripts/harbor-smoke.sh       # real Harbor run of configuration Best on a one-f
 
 ## Layout
 
-`src/index.ts` (Pi glue: virtual model, events, `/route`, sub-task tool) · `src/policy/` (policy file loader and `decide()`) · `src/engines/` · `src/economics.ts` (switch-cost model) · `src/features.ts` (session signals) · `src/trace.ts`, `src/receipt.ts`, `src/explain.ts` · `harbor/` · `scripts/` · `interim/` (Sim Hours world) · `evidence/` (run files of the non-held-out Best/A/B runs that FAILURES.md and CLAIMS.md cite: tuning batch, Meta 402 cutoff, 8–9 December live checks, Sol-at-high diagnostic; one leaked key redacted) · [`DESIGN.md`](DESIGN.md) · [`KNOWN_GAPS.md`](KNOWN_GAPS.md).
+`src/index.ts` (Pi glue: virtual model, events, `/route`, sub-task tool) · `src/policy/` (policy file loader and `decide()`) · `src/engines/` · `src/economics.ts` (switch-cost model) · `src/features.ts` (session signals) · `src/trace.ts`, `src/receipt.ts`, `src/explain.ts` · `harbor/` · `scripts/` · `interim/` (Sim Hours world) · `evidence/` (run files of the non-held-out runs that FAILURES.md, CLAIMS.md and KNOWN_GAPS.md cite: tuning batch, Meta 402 cutoff, 8–9 December live checks, Sol-at-high diagnostic, 8 December real-provider smoke runs, and the held-out base-commit dates; one leaked key redacted, Codex login file removed) · [`DESIGN.md`](DESIGN.md) · [`KNOWN_GAPS.md`](KNOWN_GAPS.md).
 
 ## Credits and what is ours
 

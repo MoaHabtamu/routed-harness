@@ -219,11 +219,11 @@ def main() -> None:
     row("Wall-clock per task (median / mean)", lambda s: "n/a" if s["wall_median"] is None else f"{s['wall_median'] / 60:.1f} / {s['wall_mean'] / 60:.1f} min")
     row("Model switches", lambda s: str(s["switches"]))
     L.append("")
-    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time. Switches count consecutive responses from different models in a session.")
+    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time (from `agent_execution` in each trial's `result.json`; it excludes container setup and the verifier). Switches count consecutive responses from different models in a session.")
     L.append("")
     L.append("## Per task")
     L.append("")
-    L.append("| Task | A | B | Best | Best switches | A cost | B cost | Best cost | Best ÷ A cost | Wall-clock A / Best (min) |")
+    L.append("| Task | A | B | Best | Best switches | A cost | B cost | Best cost | Best ÷ A cost | Wall-clock A / B / Best (min) |")
     L.append("|---|---|---|---|---|---|---|---|---|---|")
     ch = {c: S[c]["chosen"] for c in CONFIGS}
     for i in ids:
@@ -234,7 +234,7 @@ def main() -> None:
         ta, tbb, tb = ch["A"][i], ch["B"][i], ch["Best"][i]
         ratio = f"{tb.cost() / ta.cost():.2f}×" if ta and tb and ta.cost() else "n/a"
         wall = lambda t: "n/a" if not t or t.wall_sec is None else f"{t.wall_sec / 60:.1f}"  # noqa: E731
-        L.append(f"| `{i}` | " + " | ".join(cells) + f" | {tb.switches if tb else 'n/a'} | {fmt(ta.cost() if ta else None)} | {fmt(tbb.cost() if tbb else None)} | {fmt(tb.cost() if tb else None)} | {ratio} | {wall(ta)} / {wall(tb)} |")
+        L.append(f"| `{i}` | " + " | ".join(cells) + f" | {tb.switches if tb else 'n/a'} | {fmt(ta.cost() if ta else None)} | {fmt(tbb.cost() if tbb else None)} | {fmt(tb.cost() if tb else None)} | {ratio} | {wall(ta)} / {wall(tbb)} / {wall(tb)} |")
     L.append("")
     both = [i for i in ids if ch["A"][i] and ch["Best"][i]]
     worse = [i for i in both if ch["A"][i].passed and not ch["Best"][i].passed]
@@ -250,7 +250,7 @@ def main() -> None:
     if switched:
         sb = sum(ch["Best"][i].cost() for i in switched)
         sa = sum(ch["A"][i].cost() for i in switched)
-        L.append(f"- **Cost where Best switched models:** on the {len(switched)} tasks with a switch, Best spent {money(sb)} against A's {money(sa)} ({(sb / sa - 1) * 100:+.0f}%). Every dollar Best saved against A came from the tasks it kept on the cheap model.")
+        L.append(f"- **Cost where Best switched models:** on the {len(switched)} tasks with a switch, Best spent {money(sb)} against A's {money(sa)} ({(sb / sa - 1) * 100:+.0f}%). Net, Best's saving against A came from the tasks it kept on the cheap model.")
     if S["Best"]["wall_mean"] and S["A"]["wall_mean"] and S["Best"]["wall_mean"] > S["A"]["wall_mean"]:
         L.append(f"- **Wall-clock:** Best's mean was {S['Best']['wall_mean'] / 60:.1f} min against A's {S['A']['wall_mean'] / 60:.1f} min; Best was slower on {len(slower)} of {len(both)} tasks (" + ", ".join(f"`{i}`" for i in slower) + ").")
     if S["Best"]["calls"] > S["A"]["calls"]:

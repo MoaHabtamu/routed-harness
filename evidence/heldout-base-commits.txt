@@ -1,0 +1,8 @@
+# Base commit of each held-out task's repository, read from the SWE-rebench task image
+# Command, per image: docker run --rm --network none --entrypoint sh <image> -c 'cd /testbed && git log -1 --format="%H %cI"'
+# Run 11 December 2026.
+swerebench/sweb.eval.x86_64.nesquena_1776_hermes-webui-330_interface:latest 9c44d0cf3e7623937dc9c81f3f0562bafa668c6a 2026-04-12T14:07:00-07:00
+swerebench/sweb.eval.x86_64.pyinfra-dev_1776_pyinfra-1679_interface:latest 185f7dbec96f8e1d5f7cfefe0f325f99ab73927a 2026-04-19T19:55:53+02:00
+swerebench/sweb.eval.x86_64.copier-org_1776_copier-2646:latest e05ddfec08bc580d3e7b6a2a3e7cb18b6c761ba5 2026-04-25T11:24:06+02:00
+swerebench/sweb.eval.x86_64.olofk_1776_fusesoc-776_interface:latest d2e6e720222f57cb66d6c303a326d336c582aade 2026-05-06T23:56:11+02:00
+swerebench/sweb.eval.x86_64.sigma67_1776_ytmusicapi-909_interface:latest 86bcd5d8890423240cecb331e19d347ab6b1c63c 2026-04-24T16:56:17+02:00
