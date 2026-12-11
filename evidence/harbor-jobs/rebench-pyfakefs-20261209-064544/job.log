@@ -1,0 +1,31 @@
+Inference credentials: 1 mappings across 1 trials
+pi / native default (1 trials): native authentication; base URL=unknown (configured/default); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__b78a77317565a9b22dc4052c54b6e0c1: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: for f in /installed-agent/routed-harness/extra/*.ts; do ln -sfn "$f" ~/.pi/agent/extensions/; ln -sfn "$f" /tmp/harbor-pi-agent/extensions/; done
+Command outputs captured
+Running command: pi_instruction_64da8144c0344f7481a141e90b5a0446="$PI_INSTRUCTION_64DA8144C0344F7481A141E90B5A0446"; unset PI_INSTRUCTION_64DA8144C0344F7481A141E90B5A0446; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_64da8144c0344f7481a141e90b5a0446" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to tmp/harbor-jobs/rebench-pyfakefs-20261209-064544/pytest-dev__pyfakefs-1286__uHY9WaU/agent/trajectory.json
+Collecting main service artifacts

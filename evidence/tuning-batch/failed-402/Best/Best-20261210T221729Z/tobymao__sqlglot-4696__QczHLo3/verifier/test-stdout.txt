@@ -1,0 +1,91 @@
+Updated 1 path from ff8152f8
+============================= test session starts ==============================
+collecting ... collected 39 items
+
+tests/dialects/test_snowflake.py::TestSnowflake::test_alter_set_unset PASSED [  2%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_copy PASSED        [  5%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_ddl PASSED         [  7%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_describe_table PASSED [ 10%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_flatten PASSED     [ 12%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_from_changes PASSED [ 15%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_grant PASSED       [ 17%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_historical_data PASSED [ 20%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_match_recognize PASSED [ 23%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_minus PASSED       [ 25%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_null_treatment PASSED [ 28%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_offset_without_limit PASSED [ 30%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_parse_like_any PASSED [ 33%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_querying_semi_structured_data PASSED [ 35%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_regexp_replace PASSED [ 38%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_regexp_substr PASSED [ 41%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_sample PASSED      [ 43%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_semi_structured_types PASSED [ 46%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_columns PASSED [ 48%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_imported_keys PASSED [ 51%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_objects PASSED [ 53%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_primary_keys PASSED [ 56%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_schemas PASSED [ 58%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_sequences PASSED [ 61%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_tables PASSED [ 64%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_unique_keys PASSED [ 66%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_users PASSED  [ 69%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_show_views PASSED  [ 71%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_snowflake FAILED   [ 74%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_staged_files PASSED [ 76%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_storage_integration PASSED [ 79%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_stored_procedures PASSED [ 82%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_swap PASSED        [ 84%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_table_literal PASSED [ 87%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_timestamps PASSED  [ 89%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_try_cast PASSED    [ 92%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_user_defined_functions PASSED [ 94%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_values PASSED      [ 97%]
+tests/dialects/test_snowflake.py::TestSnowflake::test_window_function_arg PASSED [100%]
+
+=================================== FAILURES ===================================
+/opt/conda/envs/testbed/lib/python3.9/unittest/case.py:676: AssertionError: 'CREATE TABLE t (id INT PRIMARY KEY AUTOINCREMENT)' != 'CREATE TABLE t (id INT PRIMARY KEY AUTO_INCREMENT)'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_alter_set_unset
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_copy
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_ddl
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_describe_table
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_flatten
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_from_changes
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_grant
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_historical_data
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_match_recognize
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_minus
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_null_treatment
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_offset_without_limit
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_parse_like_any
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_querying_semi_structured_data
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_regexp_replace
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_regexp_substr
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_sample
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_semi_structured_types
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_columns
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_imported_keys
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_objects
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_primary_keys
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_schemas
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_sequences
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_tables
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_unique_keys
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_users
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_show_views
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_staged_files
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_storage_integration
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_stored_procedures
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_swap
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_table_literal
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_timestamps
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_try_cast
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_user_defined_functions
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_values
+PASSED tests/dialects/test_snowflake.py::TestSnowflake::test_window_function_arg
+FAILED tests/dialects/test_snowflake.py::TestSnowflake::test_snowflake - Asse...
+========================= 1 failed, 38 passed in 1.44s =========================
+Updated 1 path from ff8152f8
+SWE-rebench results:
+FAILED

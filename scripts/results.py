@@ -14,7 +14,9 @@ and reports, per configuration, on the held-out ids only:
 
 A held-out id with no trial for a configuration is reported as missing (counted as not passed).
 If an id has several trials for a configuration, the latest finished one is used and the others
-are listed. Stdlib only.
+are listed. The only reruns in runs/ are of trials the provider refused before any model output
+(every response an error with zero tokens: Meta's 404 outage of 11 December); RESULTS.md says so
+and also reports pass counts with every first attempt counted instead. Stdlib only.
 """
 from __future__ import annotations
 
@@ -48,6 +50,21 @@ class Trial:
     error: str | None
     calls: list[dict] = field(default_factory=list)  # assistant messages + sub-task usage
     switches: int = 0
+    provider_errors: list[str] = field(default_factory=list)
+
+    @property
+    def aborted(self) -> bool:
+        """Refused by the provider before any model output: every response is an error with no tokens."""
+        resp = [c for c in self.calls if c["level"] == "call"]
+        return bool(resp) and len(self.provider_errors) == len(resp) and all(not (c["usage"].get("totalTokens") or 0) for c in resp)
+
+    def cost(self) -> float:
+        return sum(call_cost(c) for c in self.calls)
+
+
+def call_cost(c: dict) -> float:
+    cost = c["usage"].get("cost") or {}
+    return cost.get("total") or ((cost.get("cacheRead", 0) or 0) + (cost.get("input", 0) or 0) + (cost.get("cacheWrite", 0) or 0) + (cost.get("output", 0) or 0))
 
 
 def short_task(name: str) -> str:
@@ -90,6 +107,8 @@ def load_trial(d: Path) -> Trial | None:
                 if prev_model and model != prev_model:
                     t.switches += 1
                 prev_model = model
+                if m.get("stopReason") == "error":
+                    t.provider_errors.append((m.get("errorMessage") or "")[:80])
                 t.calls.append({"model": model, "usage": u, "durationMs": m.get("durationMs"), "level": "call"})
             elif e.get("type") == "usage":
                 u = e.get("usage") or (e.get("record") or {}).get("usage") or {}
@@ -159,6 +178,7 @@ def summarize(ids: list[str], trials: dict[str, list[Trial]]) -> dict:
         "wall_mean": statistics.mean(walls) if walls else None,
         "switches": sum(t.switches for t in present),
         "dupes": {i: len(v) for i, v in trials.items() if i in ids and len(v) > 1},
+        "first": {i: (trials.get(i) or [None])[0] for i in ids},
         "extra": sorted(set(trials) - set(ids)),
     }
 
@@ -199,29 +219,45 @@ def main() -> None:
     row("Wall-clock per task (median / mean)", lambda s: "n/a" if s["wall_median"] is None else f"{s['wall_median'] / 60:.1f} / {s['wall_mean'] / 60:.1f} min")
     row("Model switches", lambda s: str(s["switches"]))
     L.append("")
-    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model is billed per token this week, so every dollar figure is a list-price equivalent); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time. Switches count consecutive responses from different models in a session.")
+    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time. Switches count consecutive responses from different models in a session.")
     L.append("")
     L.append("## Per task")
     L.append("")
-    L.append("| Task | A | B | Best | Best switches | Best cost |")
-    L.append("|---|---|---|---|---|---|")
+    L.append("| Task | A | B | Best | Best switches | A cost | B cost | Best cost | Best ÷ A cost | Wall-clock A / Best (min) |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|")
+    ch = {c: S[c]["chosen"] for c in CONFIGS}
     for i in ids:
         cells = []
         for c in CONFIGS:
-            t = S[c]["chosen"][i]
+            t = ch[c][i]
             cells.append("missing" if t is None else ("pass" if t.passed else (f"fail ({t.error})" if t.error else "fail")))
-        tb = S["Best"]["chosen"][i]
-        def call_cost(c: dict) -> float:
-            cost = (c["usage"].get("cost") or {})
-            return cost.get("total") or ((cost.get("cacheRead", 0) or 0) + (cost.get("input", 0) or 0) + (cost.get("cacheWrite", 0) or 0) + (cost.get("output", 0) or 0))
-        bc = sum(call_cost(c) for c in tb.calls) if tb else None
-        L.append(f"| `{i}` | " + " | ".join(cells) + f" | {tb.switches if tb else 'n/a'} | {fmt(bc)} |")
+        ta, tbb, tb = ch["A"][i], ch["B"][i], ch["Best"][i]
+        ratio = f"{tb.cost() / ta.cost():.2f}×" if ta and tb and ta.cost() else "n/a"
+        wall = lambda t: "n/a" if not t or t.wall_sec is None else f"{t.wall_sec / 60:.1f}"  # noqa: E731
+        L.append(f"| `{i}` | " + " | ".join(cells) + f" | {tb.switches if tb else 'n/a'} | {fmt(ta.cost() if ta else None)} | {fmt(tbb.cost() if tbb else None)} | {fmt(tb.cost() if tb else None)} | {ratio} | {wall(ta)} / {wall(tb)} |")
     L.append("")
-    worse = [i for i in ids if S["A"]["chosen"][i] and S["A"]["chosen"][i].passed and not (S["Best"]["chosen"][i] and S["Best"]["chosen"][i].passed)]
-    better = [i for i in ids if S["Best"]["chosen"][i] and S["Best"]["chosen"][i].passed and not (S["A"]["chosen"][i] and S["A"]["chosen"][i].passed)]
+    both = [i for i in ids if ch["A"][i] and ch["Best"][i]]
+    worse = [i for i in both if ch["A"][i].passed and not ch["Best"][i].passed]
+    better = [i for i in both if ch["Best"][i].passed and not ch["A"][i].passed]
+    dearer = [i for i in both if ch["Best"][i].cost() > ch["A"][i].cost()]
+    slower = [i for i in both if (ch["Best"][i].wall_sec or 0) > (ch["A"][i].wall_sec or 0)]
+    switched = [i for i in both if ch["Best"][i].switches]
     L.append("## Where Best did worse than A")
     L.append("")
-    L.append(("Tasks A passed and Best did not: " + ", ".join(f"`{i}`" for i in worse)) if worse else "No task that A passed was failed by Best.")
+    L.append("- **Pass/fail:** " + (("tasks A passed and Best did not: " + ", ".join(f"`{i}`" for i in worse)) if worse else "no task that A passed was failed by Best."))
+    if dearer:
+        L.append("- **Cost:** Best cost more than A on " + ", ".join(f"`{i}` ({money(ch['Best'][i].cost())} vs {money(ch['A'][i].cost())}, {ch['Best'][i].cost() / ch['A'][i].cost():.2f}×)" for i in dearer) + ".")
+    if switched:
+        sb = sum(ch["Best"][i].cost() for i in switched)
+        sa = sum(ch["A"][i].cost() for i in switched)
+        L.append(f"- **Cost where Best switched models:** on the {len(switched)} tasks with a switch, Best spent {money(sb)} against A's {money(sa)} ({(sb / sa - 1) * 100:+.0f}%). Every dollar Best saved against A came from the tasks it kept on the cheap model.")
+    if S["Best"]["wall_mean"] and S["A"]["wall_mean"] and S["Best"]["wall_mean"] > S["A"]["wall_mean"]:
+        L.append(f"- **Wall-clock:** Best's mean was {S['Best']['wall_mean'] / 60:.1f} min against A's {S['A']['wall_mean'] / 60:.1f} min; Best was slower on {len(slower)} of {len(both)} tasks (" + ", ".join(f"`{i}`" for i in slower) + ").")
+    if S["Best"]["calls"] > S["A"]["calls"]:
+        L.append(f"- **LLM calls:** Best made {S['Best']['calls']} calls against A's {S['A']['calls']}.")
+    b_pp, best_pp = S["B"]["per_pass"][3], S["Best"]["per_pass"][3]
+    if b_pp is not None and best_pp is not None and S["B"]["passed"] >= S["Best"]["passed"] and best_pp > b_pp:
+        L.append(f"- **Against B:** B (the cheap model alone) passed {S['B']['passed']} / {len(ids)} at {money(b_pp)} per passed task; Best passed {S['Best']['passed']} / {len(ids)} at {money(best_pp)}. On these tasks routing did not beat pinning the cheap model.")
     L.append("")
     L.append(("Tasks Best passed and A did not: " + ", ".join(f"`{i}`" for i in better)) if better else "No task that A failed was passed by Best.")
     L.append("")
@@ -233,9 +269,15 @@ def main() -> None:
         if s["errors"]:
             notes.append(f"- {c}: trials ended with an exception: " + ", ".join(f"{i} ({e})" for i, e in s["errors"]))
         if s["dupes"]:
-            notes.append(f"- {c}: more than one trial for " + ", ".join(f"{i} ({n})" for i, n in s["dupes"].items()) + "; the latest finished trial is used.")
+            firsts = [s["first"][i] for i in s["dupes"]]
+            why = "every earlier attempt was refused by the provider before any model output" if all(t.aborted for t in firsts) else "earlier attempts include ones that ran"
+            notes.append(f"- {c}: more than one trial for " + ", ".join(f"`{i}` ({n})" for i, n in s["dupes"].items()) + f"; the latest finished trial is used ({why}: " + "; ".join(sorted({e.split(':')[0] + ': ' + e.split('\"code\":\"')[-1].split('\"')[0] if '\"code\":\"' in e else e for t in firsts for e in t.provider_errors})) + ").")
         if s["extra"]:
             notes.append(f"- {c}: {len(s['extra'])} trial(s) for ids outside HELDOUT.md exist in {a.runs}/{c} and are excluded.")
+    firsts_used = {c: [S[c]["first"][i] for i in ids] for c in CONFIGS}
+    if any(S[c]["dupes"] for c in CONFIGS):
+        line = "; ".join(f"{c} {sum(1 for t in firsts_used[c] if t and t.passed)} / {len(ids)}" for c in CONFIGS)
+        notes.append(f"- **Rerun rule and sensitivity.** A trial was rerun only when the provider refused every request before any model output (no tokens, no tool call); no trial that reached a model was rerun. Counting every first attempt instead, with the refused ones as fails, tasks passed would be: {line}.")
     if notes:
         L.append("## Notes")
         L.append("")

@@ -1,0 +1,60 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2620a-f69b-7661-b839-8682dc18c631",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "router/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:20:19.250Z",
+      "source": "user",
+      "message": "[BUG] todo.duration raises error if dtstart is missing\n<!-- This template is there to guide you and help us. If you can not complete everything here, that is fine. -->\n## Describe the bug\n<!-- A clear and concise description of what the bug is. -->\n\nWhile an event should have a dtstart, there is no such requirement for a task - and it may make perfect sense to give a task a duration (a time estimate) without giving a dtstart.  However, `task.duration` currently yields an error\n\n## To Reproduce\n<!-- Please add the neccesary code here to reproduce the problem on your machine. -->\n\n```\nfrom icalendar import Todo\nfrom datetime import timedelta\n\nmy_task = Todo.from_ical(\"\"\"BEGIN:VTODO\nUID:taskwithoutdtstart\nDTSTAMP:20070313T123432Z\nDURATION:P5D\nSUMMARY:This is a task that is expected to take five days to complete\nSTATUS:NEEDS-ACTION\nEND:VTODO\"\"\")\n\nassert(my_task.duration == timedelta(days=5))\n```\n\nOutput:\n```\nTraceback (most recent call last):\n  File \"/tmp/foobar.py\", line 12, in <module>\n    assert(my_event.duration == timedelta(days=5))\n           ^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/icalendar/cal.py\", line 1077, in duration\n    return self.end - self.start\n           ^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/icalendar/cal.py\", line 1062, in end\n    raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\nicalendar.error.IncompleteComponent: No DUE or DURATION+DTSTART given....\n```\n\n## Expected behavior\n\n`my_task.duration` should return 5 days.\n\n## Additional context\ncommit d543e2c in the caldav project currently breaks\n\n```\n$ pytest -k testTodoDuration\n(...)\nFAILED test_caldav_unit.py::TestCalDAV::testTodoDuration - icalendar.error.IncompleteComponent: No DUE or DURATION+DTSTART given.\n```",
+      "extra": {
+        "pi_event_id": "1982031c",
+        "pi_parent_id": "c9d42549"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:20:21.214Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "61f31119",
+        "pi_parent_id": "3f982b68",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_cached_tokens": 0,
+    "total_steps": 2,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "pi_total_tokens": 0
+    }
+  }
+}

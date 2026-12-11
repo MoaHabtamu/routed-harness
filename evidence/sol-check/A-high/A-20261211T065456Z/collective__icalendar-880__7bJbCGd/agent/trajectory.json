@@ -1,0 +1,1023 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a263e4-54d1-77b0-98bb-dda7267c0489",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "openai-codex/gpt-6.2-sol"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T06:57:18.171Z",
+      "source": "user",
+      "message": "[BUG] todo.duration raises error if dtstart is missing\n<!-- This template is there to guide you and help us. If you can not complete everything here, that is fine. -->\n## Describe the bug\n<!-- A clear and concise description of what the bug is. -->\n\nWhile an event should have a dtstart, there is no such requirement for a task - and it may make perfect sense to give a task a duration (a time estimate) without giving a dtstart.  However, `task.duration` currently yields an error\n\n## To Reproduce\n<!-- Please add the neccesary code here to reproduce the problem on your machine. -->\n\n```\nfrom icalendar import Todo\nfrom datetime import timedelta\n\nmy_task = Todo.from_ical(\"\"\"BEGIN:VTODO\nUID:taskwithoutdtstart\nDTSTAMP:20070313T123432Z\nDURATION:P5D\nSUMMARY:This is a task that is expected to take five days to complete\nSTATUS:NEEDS-ACTION\nEND:VTODO\"\"\")\n\nassert(my_task.duration == timedelta(days=5))\n```\n\nOutput:\n```\nTraceback (most recent call last):\n  File \"/tmp/foobar.py\", line 12, in <module>\n    assert(my_event.duration == timedelta(days=5))\n           ^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/icalendar/cal.py\", line 1077, in duration\n    return self.end - self.start\n           ^^^^^^^^\n  File \"/usr/lib/python3.13/site-packages/icalendar/cal.py\", line 1062, in end\n    raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\nicalendar.error.IncompleteComponent: No DUE or DURATION+DTSTART given....\n```\n\n## Expected behavior\n\n`my_task.duration` should return 5 days.\n\n## Additional context\ncommit d543e2c in the caldav project currently breaks\n\n```\n$ pytest -k testTodoDuration\n(...)\nFAILED test_caldav_unit.py::TestCalDAV::testTodoDuration - icalendar.error.IncompleteComponent: No DUE or DURATION+DTSTART given.\n```",
+      "extra": {
+        "pi_event_id": "054044ad",
+        "pi_parent_id": "7f762112"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-11T06:57:21.783Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_fc603c150b084b50b6303cecab9daf89|fc_0e1f4b4ff293cd56016b1b9ed1481087d2971628d9319415c2",
+          "function_name": "bash",
+          "arguments": {
+            "command": "pwd; ls -a; git status --short",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_fc603c150b084b50b6303cecab9daf89|fc_0e1f4b4ff293cd56016b1b9ed1481087d2971628d9319415c2",
+            "content": "/\n.\n..\n.dockerenv\n.env\nbin\nboot\ndev\netc\nhome\ninstalled-agent\nissue.md\nlib\nlib64\nlogs\nmedia\nmnt\nopt\nproc\nroot\nrun\nsbin\nsrv\nsys\ntestbed\ntmp\nusr\nvar\nfatal: not a git repository (or any of the parent directories): .git\n\n\nCommand exited with code 128",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1615,
+        "completion_tokens": 31,
+        "cached_tokens": 0,
+        "cost_usd": 0.0035399999999999997,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1646
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c36fa13c",
+        "pi_parent_id": "054044ad",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9ed073d487d2a67c90715fc86f98",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-11T06:57:24.056Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e4ddef71cba54a2d94549e882fb202da|fc_0e1f4b4ff293cd56016b1b9ed2fe8487d29a2a84d4c610ffde",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a && git status --short && rg -n 'class Todo|def duration|No DUE or DURATION' src",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e4ddef71cba54a2d94549e882fb202da|fc_0e1f4b4ff293cd56016b1b9ed2fe8487d29a2a84d4c610ffde",
+            "content": ".\n..\n.coveragerc\n.git\n.github\n.gitignore\n.pre-commit-config.yaml\n.readthedocs.yml\nCHANGES.rst\nCONTRIBUTING.rst\nLICENSE.rst\nMANIFEST.in\nREADME.rst\nSECURITY.md\nbootstrap.py\nbuildout.cfg\ndocs\npyproject.toml\nrequirements_docs.txt\nsrc\ntox.ini\n/bin/bash: line 1: rg: command not found\n\n\nCommand exited with code 127",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1741,
+        "completion_tokens": 53,
+        "cached_tokens": 1280,
+        "cost_usd": 0.00158,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1794
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2c11f1bd",
+        "pi_parent_id": "c3a03584",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9ed21a8087d2b14a70fba30d6939",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-11T06:57:26.487Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_eee5e3c0b1a04b9cb4f1342411eef25f|fc_0e1f4b4ff293cd56016b1b9ed5671487d2953195d0f83a9d27",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -RnE 'class Todo|def duration|No DUE or DURATION' src && find src -iname '*todo*' && ls docs",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_eee5e3c0b1a04b9cb4f1342411eef25f|fc_0e1f4b4ff293cd56016b1b9ed5671487d2953195d0f83a9d27",
+            "content": "src/icalendar/tests/test_issue_662_component_properties.py:239:def duration(start_end_component, dtstart, request):\nsrc/icalendar/cal/todo.py:45:class Todo(Component):\nsrc/icalendar/cal/todo.py:199:                raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\nsrc/icalendar/cal/todo.py:206:            raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\nsrc/icalendar/cal/todo.py:215:    def duration(self) -> timedelta:\nsrc/icalendar/cal/free_busy.py:83:    def duration(self) -> Optional[timedelta]:\nsrc/icalendar/cal/event.py:306:    def duration(self) -> timedelta:\nsrc/icalendar/cal/event.py:315:    def duration(self, duration: timedelta):\nsrc/icalendar/cal/journal.py:127:    def duration(self) -> timedelta:\nsrc/icalendar/attr.py:993:def duration_property(component: str) -> property:\nsrc/icalendar/cal/todo.py\nMakefile\nabout.rst\napi.rst\nchangelog.rst\ncli.rst\nconf.py\ncontributing.rst\ncredits.rst\nindex.rst\ninstall.rst\nlicense.rst\nmaintenance.rst\nsecurity.rst\nusage.rst",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1900,
+        "completion_tokens": 57,
+        "cached_tokens": 1536,
+        "cost_usd": 0.0014516,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1957
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f964f124",
+        "pi_parent_id": "959a0ff0",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9ed490fc87d2b6e5b2a119647be0",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-11T06:57:30.420Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_bc96e80760ad45e4b12a240294e2bbd4|fc_0e1f4b4ff293cd56016b1b9ed7935487d2a3be6e724685b861",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/icalendar/cal/todo.py",
+            "offset": 1,
+            "limit": 300
+          }
+        },
+        {
+          "tool_call_id": "call_cd860feeafb24f988ebd30d49bc26fc8|fc_0e1f4b4ff293cd56016b1b9eda133887d2bf91a7a54c7919e9",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/icalendar/tests/test_issue_662_component_properties.py",
+            "offset": 1,
+            "limit": 380
+          }
+        },
+        {
+          "tool_call_id": "call_3050a40e3c7642869d4412ec88c260ed|fc_0e1f4b4ff293cd56016b1b9eda133887d29f227a76b22af56f",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/CHANGES.rst",
+            "offset": 1,
+            "limit": 90
+          }
+        },
+        {
+          "tool_call_id": "call_1eb6c8e8124c44c3945c3c50242958d8|fc_0e1f4b4ff293cd56016b1b9eda133887d281c435518736a55a",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/pyproject.toml",
+            "offset": 1,
+            "limit": 230
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_bc96e80760ad45e4b12a240294e2bbd4|fc_0e1f4b4ff293cd56016b1b9ed7935487d2a3be6e724685b861",
+            "content": "\"\"\":rfc:`5545` VTODO component.\"\"\"\n\nfrom __future__ import annotations\n\nimport uuid\nfrom datetime import date, datetime, timedelta\nfrom typing import TYPE_CHECKING, Optional, Sequence\n\nfrom icalendar.attr import (\n    X_MOZ_LASTACK_property,\n    X_MOZ_SNOOZE_TIME_property,\n    attendees_property,\n    categories_property,\n    class_property,\n    color_property,\n    contacts_property,\n    create_single_property,\n    description_property,\n    exdates_property,\n    location_property,\n    organizer_property,\n    priority_property,\n    property_del_duration,\n    property_doc_duration_template,\n    property_get_duration,\n    property_set_duration,\n    rdates_property,\n    rrules_property,\n    sequence_property,\n    status_property,\n    summary_property,\n    uid_property,\n    url_property,\n)\nfrom icalendar.cal.component import Component\nfrom icalendar.error import IncompleteComponent, InvalidCalendar\nfrom icalendar.tools import is_date\n\nif TYPE_CHECKING:\n    from icalendar.alarms import Alarms\n    from icalendar.enums import CLASS, STATUS\n    from icalendar.prop import vCalAddress\n\n\nclass Todo(Component):\n    \"\"\"\n    A \"VTODO\" calendar component is a grouping of component\n    properties that represents an action item or assignment. For\n    example, it can be used to represent an item of work assigned to\n    an individual, such as \"Prepare for the upcoming conference\n    seminar on Internet Calendaring\".\n\n    Examples:\n        Create a new Todo:\n\n            >>> from icalendar import Todo\n            >>> todo = Todo.new()\n            >>> print(todo.to_ical())\n            BEGIN:VTODO\n            DTSTAMP:20250517T080612Z\n            UID:d755cef5-2311-46ed-a0e1-6733c9e15c63\n            END:VTODO\n\n    \"\"\"\n\n    name = \"VTODO\"\n\n    required = (\n        \"UID\",\n        \"DTSTAMP\",\n    )\n    singletons = (\n        \"CLASS\",\n        \"COLOR\",\n        \"COMPLETED\",\n        \"CREATED\",\n        \"DESCRIPTION\",\n        \"DTSTAMP\",\n        \"DTSTART\",\n        \"GEO\",\n        \"LAST-MODIFIED\",\n        \"LOCATION\",\n        \"ORGANIZER\",\n        \"PERCENT-COMPLETE\",\n        \"PRIORITY\",\n        \"RECURRENCE-ID\",\n        \"SEQUENCE\",\n        \"STATUS\",\n        \"SUMMARY\",\n        \"UID\",\n        \"URL\",\n        \"DUE\",\n        \"DURATION\",\n    )\n    exclusive = (\n        \"DUE\",\n        \"DURATION\",\n    )\n    multiple = (\n        \"ATTACH\",\n        \"ATTENDEE\",\n        \"CATEGORIES\",\n        \"COMMENT\",\n        \"CONTACT\",\n        \"EXDATE\",\n        \"RSTATUS\",\n        \"RELATED\",\n        \"RESOURCES\",\n        \"RDATE\",\n        \"RRULE\",\n    )\n    DTSTART = create_single_property(\n        \"DTSTART\",\n        \"dt\",\n        (datetime, date),\n        date,\n        'The \"DTSTART\" property for a \"VTODO\" specifies the inclusive start of the Todo.',  # noqa: E501\n    )\n    DUE = create_single_property(\n        \"DUE\",\n        \"dt\",\n        (datetime, date),\n        date,\n        'The \"DUE\" property for a \"VTODO\" calendar component specifies the non-inclusive end of the Todo.',  # noqa: E501\n    )\n    DURATION = property(\n        property_get_duration,\n        property_set_duration,\n        property_del_duration,\n        property_doc_duration_template.format(component=\"VTODO\"),\n    )\n\n    def _get_start_end_duration(self):\n        \"\"\"Verify the calendar validity and return the right attributes.\"\"\"\n        start = self.DTSTART\n        end = self.DUE\n        duration = self.DURATION\n        if duration is not None and end is not None:\n            raise InvalidCalendar(\n                \"Only one of DUE and DURATION may be in a VTODO, not both.\"\n            )\n        if (\n            isinstance(start, date)\n            and not isinstance(start, datetime)\n            and duration is not None\n            and duration.seconds != 0\n        ):\n            raise InvalidCalendar(\n                \"When DTSTART is a date, DURATION must be of days or weeks.\"\n            )\n        if start is not None and end is not None and is_date(start) != is_date(end):\n            raise InvalidCalendar(\n                \"DTSTART and DUE must be of the same type, either date or datetime.\"\n            )\n        return start, end, duration\n\n    @property\n    def start(self) -> date | datetime:\n        \"\"\"The start of the VTODO.\n\n        Invalid values raise an InvalidCalendar.\n        If there is no start, we also raise an IncompleteComponent error.\n\n        You can get the start, end and duration of a Todo as follows:\n\n        >>> from datetime import datetime\n        >>> from icalendar import Todo\n        >>> todo = Todo()\n        >>> todo.start = datetime(2021, 1, 1, 12)\n        >>> todo.end = datetime(2021, 1, 1, 12, 30) # 30 minutes\n        >>> todo.duration  # 1800 seconds == 30 minutes\n        datetime.timedelta(seconds=1800)\n        >>> print(todo.to_ical())\n        BEGIN:VTODO\n        DTSTART:20210101T120000\n        DUE:20210101T123000\n        END:VTODO\n        \"\"\"\n        start = self._get_start_end_duration()[0]\n        if start is None:\n            raise IncompleteComponent(\"No DTSTART given.\")\n        return start\n\n    @start.setter\n    def start(self, start: Optional[date | datetime]):\n        \"\"\"Set the start.\"\"\"\n        self.DTSTART = start\n\n    @property\n    def end(self) -> date | datetime:\n        \"\"\"The end of the todo.\n\n        Invalid values raise an InvalidCalendar error.\n        If there is no end, we also raise an IncompleteComponent error.\n        \"\"\"\n        start, end, duration = self._get_start_end_duration()\n        if end is None and duration is None:\n            if start is None:\n                raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\n            if is_date(start):\n                return start + timedelta(days=1)\n            return start\n        if duration is not None:\n            if start is not None:\n                return start + duration\n            raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\n        return end\n\n    @end.setter\n    def end(self, end: date | datetime | None):\n        \"\"\"Set the end.\"\"\"\n        self.DUE = end\n\n    @property\n    def duration(self) -> timedelta:\n        \"\"\"The duration of the VTODO.\n\n        This duration is calculated from the start and end of the Todo.\n        You cannot set the duration as it is unclear what happens to start and end.\n        \"\"\"\n        return self.end - self.start\n\n    X_MOZ_SNOOZE_TIME = X_MOZ_SNOOZE_TIME_property\n    X_MOZ_LASTACK = X_MOZ_LASTACK_property\n\n    @property\n    def alarms(self) -> Alarms:\n        \"\"\"Compute the alarm times for this component.\n\n        >>> from datetime import datetime\n        >>> from icalendar import Todo\n        >>> todo = Todo()  # empty without alarms\n        >>> todo.start = datetime(2024, 10, 26, 10, 21)\n        >>> len(todo.alarms.times)\n        0\n\n        Note that this only uses DTSTART and DUE, but ignores\n        RDATE, EXDATE, and RRULE properties.\n        \"\"\"\n        from icalendar.alarms import Alarms\n\n        return Alarms(self)\n\n    color = color_property\n    sequence = sequence_property\n    categories = categories_property\n    rdates = rdates_property\n    exdates = exdates_property\n    rrules = rrules_property\n    uid = uid_property\n    summary = summary_property\n    description = description_property\n    classification = class_property\n    url = url_property\n    organizer = organizer_property\n    location = location_property\n    priority = priority_property\n    contacts = contacts_property\n    status = status_property\n    attendees = attendees_property\n\n    @classmethod\n    def new(\n        cls,\n        /,\n        attendees: Optional[list[vCalAddress]] = None,\n        categories: Sequence[str] = (),\n        classification: Optional[CLASS] = None,\n        color: Optional[str] = None,\n        comments: list[str] | str | None = None,\n        contacts: list[str] | str | None = None,\n        created: Optional[date] = None,\n        description: Optional[str] = None,\n        end: Optional[date | datetime] = None,\n        last_modified: Optional[date] = None,\n        location: Optional[str] = None,\n        organizer: Optional[vCalAddress | str] = None,\n        priority: Optional[int] = None,\n        sequence: Optional[int] = None,\n        stamp: Optional[date] = None,\n        start: Optional[date | datetime] = None,\n        status: Optional[STATUS] = None,\n        summary: Optional[str] = None,\n        uid: Optional[str | uuid.UUID] = None,\n        url: Optional[str] = None,\n    ):\n        \"\"\"Create a new TODO with all required properties.\n\n        This creates a new Todo in accordance with :rfc:`5545`.\n\n        Arguments:\n            attendees: The :attr:`attendees` of the todo.\n            categories: The :attr:`categories` of the todo.\n            classification: The :attr:`classification` of the todo.\n            color: The :attr:`color` of the todo.\n            comments: The :attr:`Component.comments` of the todo.\n            created: The :attr:`Component.created` of the todo.\n            description: The :attr:`description` of the todo.\n            end: The :attr:`end` of the todo.\n            last_modified: The :attr:`Component.last_modified` of the todo.\n\n[49 more lines in file. Use offset=301 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_cd860feeafb24f988ebd30d49bc26fc8|fc_0e1f4b4ff293cd56016b1b9eda133887d2bf91a7a54c7919e9",
+            "content": "\"\"\"This tests the properties of components and their types.\n\nSee https://github.com/collective/icalendar/issues/662\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom datetime import date, datetime, timedelta\n\nimport pytest\n\nfrom icalendar import (\n    Alarm,\n    Event,\n    IncompleteComponent,\n    InvalidCalendar,\n    Journal,\n    Todo,\n    vDatetime,\n    vDDDTypes,\n    vDuration,\n)\nfrom icalendar.compatibility import ZoneInfo\n\n\ndef prop(component: Event | Todo, prop: str) -> str:\n    \"\"\"Translate the end property.\n\n    This allows us to run the same tests on Event and Todo.\n    \"\"\"\n    if isinstance(component, Todo) and prop.upper() == \"DTEND\":\n        return \"DUE\"\n    return prop\n\n\n@pytest.fixture(params=[Event, Todo])\ndef start_end_component(request):\n    \"\"\"The event to test.\"\"\"\n    return request.param()\n\n\n@pytest.fixture(\n    params=[\n        datetime(2022, 7, 22, 12, 7),\n        date(2022, 7, 22),\n        datetime(2022, 7, 22, 13, 7, tzinfo=ZoneInfo(\"Europe/Paris\")),\n    ]\n)\ndef dtstart(request, set_component_start, start_end_component):\n    \"\"\"Start of the event.\"\"\"\n    set_component_start(start_end_component, request.param)\n    return request.param\n\n\ndef _set_component_start_init(component, start):\n    \"\"\"Create the event with the __init__ method.\"\"\"\n    d = dict(component)\n    d[\"dtstart\"] = vDDDTypes(start)\n    component.clear()\n    component.update(type(component)(d))\n\n\ndef _set_component_dtstart(component, start):\n    \"\"\"Create the event with the dtstart property.\"\"\"\n    component.DTSTART = start\n\n\ndef _set_component_start_attr(component, start):\n    \"\"\"Create the event with the dtstart property.\"\"\"\n    component.start = start\n\n\ndef _set_component_start_ics(component, start):\n    \"\"\"Create the event with the start property.\"\"\"\n    component.add(\"dtstart\", start)\n    ics = component.to_ical().decode()\n    print(ics)\n    component.clear()\n    component.update(type(component).from_ical(ics))\n\n\n@pytest.fixture(\n    params=[\n        _set_component_start_init,\n        _set_component_start_ics,\n        _set_component_dtstart,\n        _set_component_start_attr,\n    ]\n)\ndef set_component_start(request):\n    \"\"\"Create a new event.\"\"\"\n    return request.param\n\n\ndef test_component_dtstart(dtstart, start_end_component):\n    \"\"\"Test the start of events.\"\"\"\n    assert dtstart == start_end_component.DTSTART\n\n\ndef test_event_start(dtstart, start_end_component):\n    \"\"\"Test the start of events.\"\"\"\n    assert start_end_component.start == dtstart\n\n\ninvalid_start_event_1 = Event()\ninvalid_start_event_1.add(\"dtstart\", datetime(2022, 7, 22, 12, 7))\ninvalid_start_event_1.add(\"dtstart\", datetime(2022, 7, 22, 12, 8))\ninvalid_start_event_2 = Event.from_ical(invalid_start_event_1.to_ical())\ninvalid_start_event_3 = Event()\ninvalid_start_event_3.add(\"DTSTART\", (date(2018, 1, 1), date(2018, 2, 1)))\ninvalid_start_todo_1 = Todo(invalid_start_event_1)\ninvalid_start_todo_2 = Todo(invalid_start_event_2)\ninvalid_start_todo_3 = Todo(invalid_start_event_3)\n\n\n@pytest.mark.parametrize(\n    \"invalid_event\",\n    [\n        invalid_start_event_1,\n        invalid_start_event_2,\n        invalid_start_event_3,\n        invalid_start_todo_1,\n        invalid_start_todo_2,\n        invalid_start_todo_3,\n    ],\n)\ndef test_multiple_dtstart(invalid_event):\n    \"\"\"Check that we get the right error.\"\"\"\n    with pytest.raises(InvalidCalendar):\n        invalid_event.start  # noqa: B018\n    with pytest.raises(InvalidCalendar):\n        invalid_event.DTSTART  # noqa: B018\n\n\ndef test_no_dtstart(start_end_component):\n    \"\"\"DTSTART is optional.\n\n    The following is REQUIRED if the component\n    appears in an iCalendar object that doesn't\n    specify the \"METHOD\" property; otherwise, it\n    is OPTIONAL; in any case, it MUST NOT occur\n    more than once.\n    \"\"\"\n    assert start_end_component.DTSTART is None\n    with pytest.raises(IncompleteComponent):\n        start_end_component.start  # noqa: B018\n\n\n@pytest.fixture(\n    params=[\n        datetime(2022, 7, 22, 12, 8),\n        date(2022, 7, 23),\n        datetime(2022, 7, 22, 14, 7, tzinfo=ZoneInfo(\"Europe/Paris\")),\n    ]\n)\ndef dtend(request, set_component_end, start_end_component):\n    \"\"\"end of the event.\"\"\"\n    set_component_end(start_end_component, request.param)\n    return request.param\n\n\ndef _set_component_end_init(component, end):\n    \"\"\"Create the event with the __init__ method.\"\"\"\n    d = dict(component)\n    d[prop(component, \"dtend\")] = vDDDTypes(end)\n    component.clear()\n    component.update(type(component)(d))\n\n\ndef _set_component_end_property(component, end):\n    \"\"\"Create the event with the dtend property.\"\"\"\n    setattr(component, prop(component, \"DTEND\"), end)\n\n\ndef _set_component_end_attr(component, end):\n    \"\"\"Create the event with the dtend property.\"\"\"\n    component.end = end\n\n\ndef _set_component_end_ics(component, end):\n    \"\"\"Create the event with the end property.\"\"\"\n    component.add(prop(component, \"DTEND\"), end)\n    ics = component.to_ical().decode()\n    print(ics)\n    component.clear()\n    component.update(type(component).from_ical(ics))\n\n\n@pytest.fixture(\n    params=[\n        _set_component_end_init,\n        _set_component_end_ics,\n        _set_component_end_property,\n        _set_component_end_attr,\n    ]\n)\ndef set_component_end(request):\n    \"\"\"Create a new event.\"\"\"\n    return request.param\n\n\ndef test_component_end_property(dtend, start_end_component):\n    \"\"\"Test the end of events.\"\"\"\n    attr = prop(start_end_component, \"DTEND\")\n    assert getattr(start_end_component, attr) == dtend\n\n\ndef test_component_end(dtend, start_end_component):\n    \"\"\"Test the end of events.\"\"\"\n    assert start_end_component.end == dtend\n\n\n@pytest.mark.parametrize(\"attr\", [\"DTSTART\", \"DTEND\"])\ndef test_delete_attr(start_end_component, dtstart, dtend, attr):\n    attr = prop(start_end_component, attr)\n    delattr(start_end_component, attr)\n    assert getattr(start_end_component, attr) is None\n    delattr(start_end_component, attr)\n\n\ndef _set_duration_vdddtypes(event: Event, duration: timedelta):\n    \"\"\"Set the vDDDTypes value\"\"\"\n    event[\"DURATION\"] = vDDDTypes(duration)\n\n\ndef _set_duration_add(event: Event, duration: timedelta):\n    \"\"\"Set the vDDDTypes value\"\"\"\n    event.add(\"DURATION\", duration)\n\n\ndef _set_duration_vduration(event: Event, duration: timedelta):\n    \"\"\"Set the vDDDTypes value\"\"\"\n    event[\"DURATION\"] = vDuration(duration)\n\n\n@pytest.fixture(\n    params=[_set_duration_vdddtypes, _set_duration_add, _set_duration_vduration]\n)\ndef duration(start_end_component, dtstart, request):\n    \"\"\"... events have a DATE value type for the \"DTSTART\" property ...\n    If such a \"VEVENT\" has a \"DURATION\"\n    property, it MUST be specified as a \"dur-day\" or \"dur-week\" value.\n    \"\"\"\n    duration = (\n        timedelta(hours=1) if isinstance(dtstart, datetime) else timedelta(days=2)\n    )\n    request.param(start_end_component, duration)\n    return duration\n\n\ndef test_start_and_duration(start_end_component, dtstart, duration):\n    \"\"\"Check calculation of end with duration.\"\"\"\n    dur = start_end_component.end - start_end_component.start\n    assert dur == duration\n    assert start_end_component.duration == duration\n\n\n# The \"VEVENT\" is also the calendar component used to specify an\n# anniversary or daily reminder within a calendar.  These events\n# have a DATE value type for the \"DTSTART\" property instead of the\n# default value type of DATE-TIME.  If such a \"VEVENT\" has a \"DTEND\"\n# property, it MUST be specified as a DATE value also.\ninvalid_event_end_1 = Event()\ninvalid_event_end_1.add(\"DTSTART\", datetime(2024, 1, 1, 10, 20))\ninvalid_event_end_1.add(\"DTEND\", date(2024, 1, 1))\ninvalid_event_end_2 = Event()\ninvalid_event_end_2.add(\"DTEND\", datetime(2024, 1, 1, 10, 20))\ninvalid_event_end_2.add(\"DTSTART\", date(2024, 1, 1))\ninvalid_event_end_3 = Event()\ninvalid_event_end_3.add(\"DTEND\", datetime(2024, 1, 1, 10, 20))\ninvalid_event_end_3.add(\"DTSTART\", datetime(2024, 1, 1, 10, 20))\ninvalid_event_end_3.add(\"DURATION\", timedelta(days=1))\ninvalid_event_end_4 = Event()\ninvalid_event_end_4.add(\"DTSTART\", date(2024, 1, 1))\ninvalid_event_end_4.add(\"DURATION\", timedelta(hours=1))\n\ninvalid_todo_end_1 = Todo()\ninvalid_todo_end_1.add(\"DTSTART\", datetime(2024, 1, 1, 10, 20))\ninvalid_todo_end_1.add(\"DUE\", date(2024, 1, 1))\ninvalid_todo_end_2 = Todo()\ninvalid_todo_end_2.add(\"DUE\", datetime(2024, 1, 1, 10, 20))\ninvalid_todo_end_2.add(\"DTSTART\", date(2024, 1, 1))\ninvalid_todo_end_3 = Todo()\ninvalid_todo_end_3.add(\"DUE\", datetime(2024, 1, 1, 10, 20))\ninvalid_todo_end_3.add(\"DTSTART\", datetime(2024, 1, 1, 10, 20))\ninvalid_todo_end_3.add(\"DURATION\", timedelta(days=1))\ninvalid_todo_end_4 = Todo()\ninvalid_todo_end_4.add(\"DTSTART\", date(2024, 1, 1))\ninvalid_todo_end_4.add(\"DURATION\", timedelta(hours=1))\n\n\n@pytest.mark.parametrize(\n    (\"invalid_component\", \"message\"),\n    [\n        (\n            invalid_event_end_1,\n            \"DTSTART and DTEND must be of the same type, either date or datetime.\",\n        ),\n        (\n            invalid_event_end_2,\n            \"DTSTART and DTEND must be of the same type, either date or datetime.\",\n        ),\n        (\n            invalid_event_end_3,\n            \"Only one of DTEND and DURATION may be in a VEVENT, not both.\",\n        ),\n        (\n            invalid_event_end_4,\n            \"When DTSTART is a date, DURATION must be of days or weeks.\",\n        ),\n        (\n            invalid_todo_end_1,\n            \"DTSTART and DUE must be of the same type, either date or datetime.\",\n        ),\n        (\n            invalid_todo_end_2,\n            \"DTSTART and DUE must be of the same type, either date or datetime.\",\n        ),\n        (\n            invalid_todo_end_3,\n            \"Only one of DUE and DURATION may be in a VTODO, not both.\",\n        ),\n        (\n            invalid_todo_end_4,\n            \"When DTSTART is a date, DURATION must be of days or weeks.\",\n        ),\n    ],\n)\n@pytest.mark.parametrize(\"attr\", [\"start\", \"end\"])\ndef test_invalid_event(invalid_component, message, attr):\n    \"\"\"Test that the end and start throuw the right error.\"\"\"\n    with pytest.raises(InvalidCalendar) as e:\n        getattr(invalid_component, attr)\n    assert e.value.args[0] == message\n\n\ndef test_event_duration_zero():\n    \"\"\"\n    For cases where a \"VEVENT\" calendar component\n    specifies a \"DTSTART\" property with a DATE-TIME value type but no\n    \"DTEND\" property, the event ends on the same calendar date and\n    time of day specified by the \"DTSTART\" property.\n    \"\"\"\n    event = Event()\n    event.start = datetime(2024, 10, 11, 10, 20)\n    assert event.end == event.start\n    assert event.duration == timedelta(days=0)\n\n\ndef test_event_duration_one_day():\n    \"\"\"\n    For cases where a \"VEVENT\" calendar component\n    specifies a \"DTSTART\" property with a DATE value type but no\n    \"DTEND\" nor \"DURATION\" property, the event's duration is taken to\n    be one day\n    \"\"\"\n    event = Event()\n    event.start = date(2024, 10, 11)\n    assert event.end == event.start + timedelta(days=1)\n    assert event.duration == timedelta(days=1)\n\n\ndef test_todo_duration_zero():\n    \"\"\"We do not know about the duration of a todo really.\"\"\"\n    todo = Todo()\n    todo.start = datetime(2024, 10, 11, 10, 20)\n    assert todo.end == todo.start\n    assert todo.duration == timedelta(days=0)\n\n\ndef test_todo_duration_one_day():\n    \"\"\"The end is at the end of the day, excluding midnight.\n\n    RFC 5545:\n    The following is an example of a \"VTODO\" calendar\n    component that needs to be completed before May 1st, 2007.  On\n    midnight May 1st, 2007 this to-do would be considered overdue.\n    \"\"\"\n    event = Event()\n    event.start = date(2024, 10, 11)\n\n[332 more lines in file. Use offset=381 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_3050a40e3c7642869d4412ec88c260ed|fc_0e1f4b4ff293cd56016b1b9eda133887d29f227a76b22af56f",
+            "content": "Changelog\n=========\n\nWe use `Semantic Versioning <https://semver.org>`_.\n\n- Breaking changes increase the **major** version number.\n- New features increase the **minor** version number.\n- Minor changes and bug fixes increase the **patch** version number.\n\n7.0.0 (unreleased)\n------------------\n\nMinor changes:\n\n- Split up ``cal.py`` into different files as sub-package.\n- Format more source code with ruff.\n- Exclude type checking block from test coverage.\n- Add private ``icalendar.compatibility`` module to merge functionality for older Python versions into one place.\n- Add type annotation to ``from_ical()``.\n- Fix enum documentation.\n- ``DTSTAMP``, ``LAST_MODIFIED``, and ``CREATED`` can now be set to ``None`` to delete the value.\n- Enhanced ``Calendar.new()`` to support organization and language parameters for automatic ``PRODID`` generation.\n- Added ``duration`` setter to ``Event`` class for more intuitive event creation.\n- Added ``validate()`` method to ``Calendar`` class for explicit validation of required properties and components.\n\nBreaking changes:\n\n- Correctly throw a ``TypeError`` for wrong types during property creation where a ``ValueError`` was thrown before.\n- Move ``types_factory`` into ``Component.types_factory``\n- Move ``components_factory`` into ``Component.get_component_class``\n- Move ``icalendar.cal.IncompleteComponent`` error into ``icalendar.error``.\n- Remove ``icalendar.UIDGenerator``. Use Python's built-in `uuid library <https://docs.python.org/3/library/uuid.html>`_ instead.\n\nNew features:\n\n- Add ``new()`` to ``icalendar.Calendar`` to set required attributes. See `Issue 569 <https://github.com/collective/icalendar/issues/569>`_.\n- Add ``new()`` to ``Alarm``, ``Event``, ``Todo``, ``FreeBusy``, ``Component``, and ``Journal`` components. See `Issue 843 <https://github.com/collective/icalendar/issues/843>`_.\n- Add ``value`` to ``Parameters`` to access the ``VALUE`` parameter.\n- Add ``Availability`` and ``Available`` components from :rfc:`7953`. See `Issue 654 <https://github.com/collective/icalendar/issues/654>`_ and `Issue 864 <https://github.com/collective/icalendar/issues/864>`_.\n- Add ``stamp``, ``last_modified``, ``created``, ``CREATED``, ``busy_type``, ``class``, ``comments``, ``contacts``, ``location``, ``organizer``, ``priority``, and ``url`` properties to components that use them.\n- Add ``availabilities`` attribtue to ``Calendar``.\n- Add ``status``, ``transparency``, and ``attendees`` properties. See `Issue 841 <https://github.com/collective/icalendar/issues/841>`_.\n- Add ``uid`` property that is ``''`` by default and set automatically with ``new()``. See `Issue 315 <https://github.com/collective/icalendar/issues/315>`_.\n\nBug fixes:\n\n- Fix invalid calendar: Parsing a date with TZID results in a datetime to not loose the timezone. See `Issue 187 <https://github.com/collective/icalendar/issues/187>`_.\n- Fix timezone placement in ``add_missing_timezones()``: ``VTIMEZONE`` components now appear before ``VEVENT`` and other components that reference them. See `Issue 844 <https://github.com/collective/icalendar/issues/844>`_.\n\n6.3.1 (2025-05-20)\n------------------\n\nBug fixes:\n\n- Remove forced quoting from parameters with space and single quote. See `Issue 836 <https://github.com/collective/icalendar/issues/836>`_.\n\n6.3.0 (2025-05-15)\n------------------\n\nMinor changes:\n\n- Deprecate ``icalendar.UIDGenerator``. See `Issue 816 <https://github.com/collective/icalendar/issues/816>`_.\n\nNew features:\n\n- Add the ``uid`` property to ``Alarm``, ``Event``, ``Calendar``, ``Todo``, and ``Journal`` components. See `Issue 740 <https://github.com/collective/icalendar/issues/740>`_.\n\nBug fixes:\n\n- Fix component equality where timezones differ for the datetimes but the times are actually equal. See `Issue 828 <https://github.com/collective/icalendar/issues/828>`_.\n- Test that we can add an RRULE as a string. See `Issue 301 <https://github.com/collective/icalendar/issues/301>`_.\n- Test that we support dateutil timezones as outlined in `Issue 336 <https://github.com/collective/icalendar/issues/336>`_.\n- Build documentation on Read the Docs with the version identifier. See `Issue 826 <https://github.com/collective/icalendar/issues/826>`_.\n\n6.2.0 (2025-05-07)\n------------------\n\nMinor changes:\n\n- Use ``ruff`` to format the source code.\n- Update project metadata to use License-Expression.\n- Use ``tzp.localize(dt, None)`` to remove the timezone from a datetime.\n- Remove the HTML documentation when building with ``tox`` to force rebuild.\n- Switch to PyData Sphinx Theme for documentation. See `Issue 803 <https://github.com/collective/icalendar/issues/804>`_.\n\nNew features:\n\n- Add getters ``rrules``, ``rdates``, and ``exdates`` for unified and simple access to these properties. See `Issue 662`_.\n- Add attributes to the calendar for properties ``NAME``, ``DESCRIPTION``, and ``COLOR``. See `Issue 655 <https://github.com/collective/icalendar/issues/655>`_.\n- Add a ``color`` attribute to ``Event``, ``Todo``, and ``Journal`` components. See `Issue 655`_.\n\n[1250 more lines in file. Use offset=91 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_1eb6c8e8124c44c3945c3c50242958d8|fc_0e1f4b4ff293cd56016b1b9eda133887d281c435518736a55a",
+            "content": "#\n# We use the pyproject.toml package specification.\n# See https://packaging.python.org/en/latest/guides/section-build-and-publish/\n# See https://github.com/collective/icalendar/issues/686\n# See https://packaging.python.org/en/latest/specifications/pyproject-toml/\n#\n\n[build-system]\nrequires = [\"hatchling>=1.27.0\", \"hatch-vcs\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"icalendar\"\nlicense = \"BSD-2-Clause\"\nlicense-files = [\"LICENSE.rst\"]\nkeywords = [\n    \"calendar\",\n    \"calendaring\",\n    \"ical\",\n    \"icalendar\",\n    \"event\",\n    \"todo\",\n    \"journal\",\n    \"recurring\",\n    \"rfc5545\",\n]\n# This email is not in use any more. If you find a better one, go ahead!\n# See https://github.com/collective/icalendar/pull/707#discussion_r1775275335\nauthors = [\n  { name=\"Plone Foundation\", email=\"plone-developers@lists.sourceforge.net\" },\n]\nmaintainers = [\n  { name=\"Nicco Kunzmann\", email=\"niccokunzmann@rambler.ru\" },\n  { name=\"Christian Geier\" },\n  { name=\"Jaca\", email=\"vitouejj@gmail.com\" },\n]\n# These attributes are dynamically generated by hatch-vcs\ndynamic = [\n    \"urls\",\n    \"version\"\n]\ndescription = \"iCalendar parser/generator\"\nreadme = { file = \"README.rst\", content-type = \"text/x-rst\" }\n\n#\n# When adjusting the Python Version, adjust also:\n# - .github/workflows/tests.yml\n# - the classifiers below\n# - the documentation\n# - the README file\n# - dependencies for 3.8, Python 3.13 will come our October, too\n# - tool.ruff.target-version\n#\nrequires-python = \">=3.8\"\n\n# see https://pypi.python.org/pypi?%3Aaction=list_classifiers\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: BSD License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Programming Language :: Python :: Implementation :: PyPy\",\n]\n\ndependencies = [\n    \"python-dateutil\",\n    # install requirements depending on python version, TODO: Remove with Python 3.8\n    # see https://www.python.org/dev/peps/pep-0508/#environment-markers\n    \"backports.zoneinfo; python_version < '3.9'\",\n    \"tzdata\"\n]\n\n[project.optional-dependencies]\ntest = [\n    \"pytest\",\n    \"coverage\",\n    \"hypothesis\",\n    \"pytz\",\n]\n\n[project.scripts]\nicalendar = \"icalendar.cli:main\"\n\n[tool.hatch.build]\nexclude = [\n  \"/.*\",\n  \"/*.*\",\n  \"/src/icalendar/fuzzing\",\n  \"/dist\",\n  \"/build\",\n  \"/htmlcov\",\n]\n\n[tool.hatch.metadata.hooks.vcs.urls]\n# This is a dynamic generation of [project.urls]\nHomepage = \"https://icalendar.readthedocs.io/\"\nRepository = \"https://github.com/collective/icalendar/\"\nsource_archive = \"https://github.com/collective/icalendar/archive/{commit_hash}.zip\"\nIssues = \"https://github.com/collective/icalendar/issues\"\nDocumentation = \"https://icalendar.readthedocs.io/\"\nChangelog = \"https://icalendar.readthedocs.io/en/latest/changelog.html\"\n\n[tool.hatch.version]\n# This configuration allows us to use the version from the tags and dynamically generate\n# version files. This speeds up the release process.\nsource = \"vcs\"\n\n[tool.hatch.version.raw-options]\n# see https://github.com/ofek/hatch-vcs/issues/43#issuecomment-1553065222\nlocal_scheme = \"no-local-version\"\n\n[tool.hatch.build.hooks.vcs]\nversion-file = \"src/icalendar/_version.py\"\n\n[tool.hatch.metadata]\nallow-direct-references = true\n\n[tool.ruff]\ntarget-version = \"py38\"\nunsafe-fixes = true\n\n[tool.ruff.lint]\nselect = [\"ALL\"]\nignore = [\n    \"ANN\",     # flake8-annotations\n    \"B020\",    # Loop control variable {name} overrides iterable it iterates\n    \"C401\",    # Unnecessary generator (rewrite as a set comprehension)\n    \"C901\",    # {name} is too complex ({complexity} > {max_complexity})\n    \"COM812\",  # Trailing comma missing\n    \"D1\",      # Missing docstring\n    \"D2\",      # docstrings stuffs\n    \"D4\",      # docstrings stuffs\n    \"EM10\",    # Exception string usage\n    \"ERA001\",  # Found commented-out code\n    \"FBT002\",  # Boolean default positional argument in function definition\n    \"FIX\",     # TODO comments\n    \"ISC001\",  # Implicitly concatenated string literals on one line (to avoid with formatter)\n    \"N818\",    # Exception name {name} should be named with an Error suffix\n    \"PLR091\",  # Too many things (complexity, arguments, branches, etc...)\n    \"PLR2004\", # Magic value used in comparison, consider replacing {value} with a constant variable\n    \"RUF012\",  # Mutable class attributes should be annotated with typing.ClassVar\n    \"RUF015\",  # Prefer next({iterable}) over single element slice\n    \"S101\",    # Use of assert detected\n    \"TD\",      # TODO comments\n    \"TRY003\",  # Avoid specifying long messages outside the exception class\n    \"S104\",    # Possible binding to all interfaces\n    \"E722\",    # Do not use bare `except`\n    \"RUF005\",  # Consider iterable unpacking instead of concatenation\n    \"DTZ005\",  # `datetime.datetime.now()` called without a `tz` argument\n    \"PERF401\", # Use a list comprehension to create a transformed list\n    \"ARG002\",  # Unused method argument: ...\n    \"ARG001\",  # Unused function argument: ...\n    \"UP007\",   # Optional -> X | None remove when migrated to py39+\n]\nextend-safe-fixes = [\n    \"PT006\", # Wrong type passed to first argument of @pytest.mark.parametrize; expected {expected_string}\n]\n\n[tool.ruff.lint.per-file-ignores]\n\"src/icalendar/tests/test_timezoned.py\" = [\n    \"SLF001\", # private member\n]\n\"src/icalendar/tests/*\" = [\n    \"B011\",   # Do not assert False (python -O removes these calls), raise AssertionError()\n    \"DTZ001\", # datetime.datetime() called without a tzinfo argument\n    \"E501\",   # Indentation is not a multiple of {indent_size}\n    \"N802\",   # Function name {name} should be lowercase\n    \"PT011\",  # pytest.raises({exception}) is too broad, set the match parameter or use a more specific exception\n    \"PT012\",  # pytest.raises() block should contain a single simple statement\n    \"PT015\",  # Assertion always fails, replace with pytest.fail()\n    \"T201\",   # print found\n    \"T203\",   # `pprint` found\n    \"RUF001\", # String contains ambiguous character\n    \"SIM300\", # Yoda condition\n    \"SLF001\", # Private member accessed\n    \"N999\",   # module name\n    \"PT027\",  # assertRaises\n]\n\"src/icalendar/prop.py\" = [\n    \"N801\",   # Class name should use CamelCase\n]\n\"src/icalendar/fuzzing/*\" = [\n    \"T201\",   # print found\n    \"N802\",   # Function name {name} should be lowercase\n]\n\"docs/conf.py\" = [\n    \"INP001\", # needs __init__.py\n]\n\n[tool.pytest.ini_options]\n# see https://docs.pytest.org/en/6.2.x/customize.html\nminversion = \"6.0\"\n# see https://docs.pytest.org/en/6.2.x/reference.html?highlight=testpaths#confval-testpaths\ntestpaths = [\n    \"src/icalendar/tests\",\n]\n# see https://docs.pytest.org/en/6.2.x/reference.html?highlight=testpaths#confval-norecursedirs\nnorecursedirs = [\n    \"src/icalendar/tests/hypothesis\",\n    \"build\",\n]\nfilterwarnings = [\n    \"ignore::DeprecationWarning\",\n]\n\n[dependency-groups]\ndev = [\n    \"pydata-sphinx-theme>=0.14.4\",\n    \"sphinx-autobuild>=2021.3.14\",\n    \"sphinx-copybutton>=0.5.2\",\n]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2244,
+        "completion_tokens": 142,
+        "cached_tokens": 1792,
+        "cost_usd": 0.0025032,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 2386
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "54eb71e1",
+        "pi_parent_id": "dcddbb95",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9ed6ce5887d2a590b6bac88f27b8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-11T06:57:34.977Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_0895aacf44cf420285f7be1b69359262|fc_0e1f4b4ff293cd56016b1b9edbc74487d29ad78c77e41d1b44",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/icalendar/attr.py",
+            "offset": 906,
+            "limit": 155
+          }
+        },
+        {
+          "tool_call_id": "call_9a40b6dabb3641be8bac3f6d83067be7|fc_0e1f4b4ff293cd56016b1b9ede9e6087d2996a59b514815a91",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/icalendar/cal/event.py",
+            "offset": 210,
+            "limit": 142
+          }
+        },
+        {
+          "tool_call_id": "call_e0d3bf0d4c87410d987256a26ebce7eb|fc_0e1f4b4ff293cd56016b1b9ede9e6087d29507a468c556e193",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/icalendar/tests/test_issue_662_component_properties.py",
+            "offset": 360,
+            "limit": 125
+          }
+        },
+        {
+          "tool_call_id": "call_4acc9bc47332446e8016aa0d0d867660|fc_0e1f4b4ff293cd56016b1b9ede9e6087d2999d14855df49b86",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -V && python -m pytest --version && ls src/icalendar && command -v ruff",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_0895aacf44cf420285f7be1b69359262|fc_0e1f4b4ff293cd56016b1b9edbc74487d29ad78c77e41d1b44",
+            "content": "def p_set(self: Component, value) -> None:\n        if value is None:\n            p_del(self)\n            return\n        if not isinstance(value, value_type):\n            raise TypeError(\n                f\"Use {' or '.join(t.__name__ for t in value_type)}, \"\n                f\"not {type(value).__name__}.\"\n            )\n        self[prop] = vProp(value)\n        if prop in self.exclusive:\n            for other_prop in self.exclusive:\n                if other_prop != prop:\n                    self.pop(other_prop, None)\n\n    p_set.__annotations__[\"value\"] = p_get.__annotations__[\"return\"] = Optional[\n        type_def\n    ]\n\n    def p_del(self: Component):\n        self.pop(prop)\n\n    p_doc = f\"\"\"The {prop} property.\n\n    {doc}\n\n    Accepted values: {\", \".join(t.__name__ for t in value_type)}.\n    If the attribute has invalid values, we raise InvalidCalendar.\n    If the value is absent, we return None.\n    You can also delete the value with del or by setting it to None.\n    \"\"\"\n    return property(p_get, p_set, p_del, p_doc)\n\n\nX_MOZ_SNOOZE_TIME_property = single_utc_property(\n    \"X-MOZ-SNOOZE-TIME\", \"Thunderbird: Alarms before this time are snoozed.\"\n)\nX_MOZ_LASTACK_property = single_utc_property(\n    \"X-MOZ-LASTACK\", \"Thunderbird: Alarms before this time are acknowledged.\"\n)\n\n\ndef property_get_duration(self: Component) -> Optional[timedelta]:\n    \"\"\"Getter for property DURATION.\"\"\"\n    default = object()\n    duration = self.get(\"duration\", default)\n    if isinstance(duration, vDDDTypes):\n        return duration.dt\n    if isinstance(duration, vDuration):\n        return duration.td\n    if duration is not default and not isinstance(duration, timedelta):\n        raise InvalidCalendar(\n            f\"DURATION must be a timedelta, not {type(duration).__name__}.\"\n        )\n    return None\n\n\ndef property_set_duration(self: Component, value: Optional[timedelta]):\n    \"\"\"Setter for property DURATION.\"\"\"\n    if value is None:\n        self.pop(\"duration\", None)\n        return\n    if not isinstance(value, timedelta):\n        raise TypeError(f\"Use timedelta, not {type(value).__name__}.\")\n    self[\"duration\"] = vDuration(value)\n    self.pop(\"DTEND\")\n    self.pop(\"DUE\")\n\n\ndef property_del_duration(self: Component):\n    \"\"\"Delete property DURATION.\"\"\"\n    self.pop(\"DURATION\")\n\n\nproperty_doc_duration_template = \"\"\"The DURATION property.\n\nThe \"DTSTART\" property for a \"{component}\" specifies the inclusive\nstart of the {component}.\nThe \"DURATION\" property in conjunction with the DTSTART property\nfor a \"{component}\" calendar component specifies the non-inclusive end\nof the event.\n\nIf you would like to calculate the duration of a {component}, do not use this.\nInstead use the duration property (lower case).\n\"\"\"\n\n\ndef duration_property(component: str) -> property:\n    \"\"\"Return the duration property.\"\"\"\n    return property(\n        property_get_duration,\n        property_set_duration,\n        property_del_duration,\n        property_doc_duration_template.format(component=component),\n    )\n\n\ndef multi_text_property(name: str, docs: str) -> property:\n    \"\"\"Get a property that can occur several times and is text.\n\n    Examples: Journal.descriptions, Event.comments\n    \"\"\"\n\n    def fget(self: Component) -> list[str]:\n        \"\"\"Get the values.\"\"\"\n        descriptions = self.get(name)\n        if descriptions is None:\n            return []\n        if not isinstance(descriptions, SEQUENCE_TYPES):\n            return [descriptions]\n        return descriptions\n\n    def fset(self: Component, values: Optional[str | Sequence[str]]):\n        \"\"\"Set the values.\"\"\"\n        fdel(self)\n        if values is None:\n            return\n        if isinstance(values, str):\n            self.add(name, values)\n        else:\n            for description in values:\n                self.add(name, description)\n\n    def fdel(self: Component):\n        \"\"\"Delete the values.\"\"\"\n        self.pop(name)\n\n    return property(fget, fset, fdel, docs)\n\n\ndescriptions_property = multi_text_property(\n    \"DESCRIPTION\",\n    \"\"\"DESCRIPTION provides a more complete description of the calendar component than that provided by the \"SUMMARY\" property.\n\nProperty Parameters:\n    IANA, non-standard, alternate text\n    representation, and language property parameters can be specified\n    on this property.\n\nConformance:\n    The property can be\n    specified multiple times only within a \"VJOURNAL\" calendar component.\n\nDescription:\n    This property is used in the \"VJOURNAL\" calendar component to\n    capture one or more textual journal entries.\n\nExamples:\n    The following is an example of this property with formatted\n    line breaks in the property value:\n\n    .. code-block:: pycon\n\n        DESCRIPTION:Meeting to provide technical review for \"Phoenix\"\n         design.\\\\nHappy Face Conference Room. Phoenix design team\n\n[482 more lines in file. Use offset=1061 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_9a40b6dabb3641be8bac3f6d83067be7|fc_0e1f4b4ff293cd56016b1b9ede9e6087d2996a59b514815a91",
+            "content": "\"DTEND\",\n        \"DURATION\",\n        \"UID\",\n    )\n    exclusive = (\n        \"DTEND\",\n        \"DURATION\",\n    )\n    multiple = (\n        \"ATTACH\",\n        \"ATTENDEE\",\n        \"CATEGORIES\",\n        \"COMMENT\",\n        \"CONTACT\",\n        \"EXDATE\",\n        \"RSTATUS\",\n        \"RELATED\",\n        \"RESOURCES\",\n        \"RDATE\",\n        \"RRULE\",\n    )\n    ignore_exceptions = True\n\n    @property\n    def alarms(self) -> Alarms:\n        \"\"\"Compute the alarm times for this component.\n\n        >>> from icalendar import Event\n        >>> event = Event.example(\"rfc_9074_example_1\")\n        >>> len(event.alarms.times)\n        1\n        >>> alarm_time = event.alarms.times[0]\n        >>> alarm_time.trigger  # The time when the alarm pops up\n        datetime.datetime(2021, 3, 2, 10, 15, tzinfo=ZoneInfo(key='America/New_York'))\n        >>> alarm_time.is_active()  # This alarm has not been acknowledged\n        True\n\n        Note that this only uses DTSTART and DTEND, but ignores\n        RDATE, EXDATE, and RRULE properties.\n        \"\"\"\n        from icalendar.alarms import Alarms\n\n        return Alarms(self)\n\n    @classmethod\n    def example(cls, name: str = \"rfc_9074_example_3\") -> Event:\n        \"\"\"Return the calendar example with the given name.\"\"\"\n        return cls.from_ical(get_example(\"events\", name))\n\n    DTSTART = create_single_property(\n        \"DTSTART\",\n        \"dt\",\n        (datetime, date),\n        date,\n        'The \"DTSTART\" property for a \"VEVENT\" specifies the inclusive start of the event.',  # noqa: E501\n    )\n    DTEND = create_single_property(\n        \"DTEND\",\n        \"dt\",\n        (datetime, date),\n        date,\n        'The \"DTEND\" property for a \"VEVENT\" calendar component specifies the non-inclusive end of the event.',  # noqa: E501\n    )\n\n    def _get_start_end_duration(self):\n        \"\"\"Verify the calendar validity and return the right attributes.\"\"\"\n        start = self.DTSTART\n        end = self.DTEND\n        duration = self.DURATION\n        if duration is not None and end is not None:\n            raise InvalidCalendar(\n                \"Only one of DTEND and DURATION may be in a VEVENT, not both.\"\n            )\n        if (\n            isinstance(start, date)\n            and not isinstance(start, datetime)\n            and duration is not None\n            and duration.seconds != 0\n        ):\n            raise InvalidCalendar(\n                \"When DTSTART is a date, DURATION must be of days or weeks.\"\n            )\n        if start is not None and end is not None and is_date(start) != is_date(end):\n            raise InvalidCalendar(\n                \"DTSTART and DTEND must be of the same type, either date or datetime.\"\n            )\n        return start, end, duration\n\n    DURATION = property(\n        property_get_duration,\n        property_set_duration,\n        property_del_duration,\n        property_doc_duration_template.format(component=\"VEVENT\"),\n    )\n\n    @property\n    def duration(self) -> timedelta:\n        \"\"\"The duration of the VEVENT.\n\n        This duration is calculated from the start and end of the event.\n        When setting duration, the end time is automatically calculated from start + duration.\n        \"\"\"\n        return self.end - self.start\n\n    @duration.setter\n    def duration(self, duration: timedelta):\n        \"\"\"Set the duration of the event.\n\n        This automatically calculates and sets the end time as start + duration.\n        If no start time is set, raises IncompleteComponent.\n        \"\"\"\n        if (\n            not hasattr(self, \"_get_start_end_duration\")\n            or self._get_start_end_duration()[0] is None\n        ):\n            raise IncompleteComponent(\n                \"Cannot set duration without DTSTART. Set start time first.\"\n            )\n\n        start_time = self.start\n        self.end = start_time + duration\n\n    @property\n    def start(self) -> date | datetime:\n        \"\"\"The start of the event.\n\n        Invalid values raise an InvalidCalendar.\n        If there is no start, we also raise an IncompleteComponent error.\n\n        You can get the start, end and duration of an event as follows:\n\n        >>> from datetime import datetime\n        >>> from icalendar import Event\n        >>> event = Event()\n        >>> event.start = datetime(2021, 1, 1, 12)\n        >>> event.end = datetime(2021, 1, 1, 12, 30) # 30 minutes\n        >>> event.duration  # 1800 seconds == 30 minutes\n        datetime.timedelta(seconds=1800)\n        >>> print(event.to_ical())\n        BEGIN:VEVENT\n        DTSTART:20210101T120000\n        DTEND:20210101T123000\n\n[150 more lines in file. Use offset=352 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_e0d3bf0d4c87410d987256a26ebce7eb|fc_0e1f4b4ff293cd56016b1b9ede9e6087d29507a468c556e193",
+            "content": "assert event.duration == timedelta(days=1)\n\n\ndef test_todo_duration_zero():\n    \"\"\"We do not know about the duration of a todo really.\"\"\"\n    todo = Todo()\n    todo.start = datetime(2024, 10, 11, 10, 20)\n    assert todo.end == todo.start\n    assert todo.duration == timedelta(days=0)\n\n\ndef test_todo_duration_one_day():\n    \"\"\"The end is at the end of the day, excluding midnight.\n\n    RFC 5545:\n    The following is an example of a \"VTODO\" calendar\n    component that needs to be completed before May 1st, 2007.  On\n    midnight May 1st, 2007 this to-do would be considered overdue.\n    \"\"\"\n    event = Event()\n    event.start = date(2024, 10, 11)\n    assert event.end == event.start + timedelta(days=1)\n    assert event.duration == timedelta(days=1)\n\n\nincomplete_event_1 = Event()\nincomplete_event_2 = Event()\nincomplete_event_2.add(\"DURATION\", timedelta(hours=1))\nincomplete_todo_1 = Todo()\nincomplete_todo_2 = Todo()\nincomplete_todo_2.add(\"DURATION\", timedelta(hours=1))\n\n\n@pytest.mark.parametrize(\n    \"incomplete_event_end\",\n    [\n        incomplete_event_1,\n        incomplete_event_2,\n        incomplete_todo_1,\n        incomplete_todo_2,\n    ],\n)\n@pytest.mark.parametrize(\"attr\", [\"start\", \"end\", \"duration\"])\ndef test_incomplete_event(incomplete_event_end, attr):\n    \"\"\"Test that the end throws the right error.\"\"\"\n    with pytest.raises(IncompleteComponent):\n        getattr(incomplete_event_end, attr)\n\n\n@pytest.mark.parametrize(\n    \"invalid_value\",\n    [\n        object(),\n        timedelta(days=1),\n        (datetime(2024, 10, 11, 10, 20), timedelta(days=1)),\n    ],\n)\n@pytest.mark.parametrize(\n    (\"Component\", \"attr\"),\n    [\n        (Event, \"start\"),\n        (Event, \"end\"),\n        (Event, \"DTSTART\"),\n        (Event, \"DTEND\"),\n        (Journal, \"start\"),\n        (Journal, \"end\"),\n        (Journal, \"DTSTART\"),\n        (Todo, \"start\"),\n        (Todo, \"end\"),\n        (Todo, \"DTSTART\"),\n        (Todo, \"DUE\"),\n    ],\n)\ndef test_set_invalid_start(invalid_value, attr, Component):\n    \"\"\"Check that we get the right error.\n\n    - other types that vDDDTypes accepts\n    - object\n    \"\"\"\n    component = Component()\n    with pytest.raises(TypeError) as e:\n        setattr(component, attr, invalid_value)\n    assert (\n        e.value.args[0] == f\"Use datetime or date, not {type(invalid_value).__name__}.\"\n    )\n\n\ndef setitem(d: dict, key, value):\n    d[key] = value\n\n\n@pytest.mark.parametrize(\n    \"invalid_value\",\n    [\n        object(),\n        None,\n        (datetime(2024, 10, 11, 10, 20), timedelta(days=1)),\n        date(2012, 2, 2),\n        datetime(2022, 2, 2),\n    ],\n)\ndef test_check_invalid_duration(start_end_component, invalid_value):\n    \"\"\"Check that we get the right error.\"\"\"\n    start_end_component[\"DURATION\"] = invalid_value\n    with pytest.raises(InvalidCalendar) as e:\n        start_end_component.DURATION  # noqa: B018\n    assert (\n        e.value.args[0]\n        == f\"DURATION must be a timedelta, not {type(invalid_value).__name__}.\"\n    )\n\n\ndef test_setting_the_end_deletes_the_duration(start_end_component):\n    \"\"\"Setting the end should not break the event.\"\"\"\n    DTEND = prop(start_end_component, \"DTEND\")\n    start_end_component.DTSTART = datetime(2024, 10, 11, 10, 20)\n    start_end_component.DURATION = timedelta(days=1)\n    setattr(start_end_component, DTEND, datetime(2024, 10, 11, 10, 21))\n    assert \"DURATION\" not in start_end_component\n    assert start_end_component.DURATION is None\n    end = getattr(start_end_component, DTEND)\n    assert end == datetime(2024, 10, 11, 10, 21)\n\n\ndef test_setting_duration_deletes_the_end(start_end_component):\n\n[228 more lines in file. Use offset=485 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_4acc9bc47332446e8016aa0d0d867660|fc_0e1f4b4ff293cd56016b1b9ede9e6087d2999d14855df49b86",
+            "content": "Python 3.12.4\n/opt/conda/bin/python: No module named pytest\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10903,
+        "completion_tokens": 159,
+        "cached_tokens": 2048,
+        "cost_usd": 0.019504800000000003,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 11062
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "992e0150",
+        "pi_parent_id": "dc5f95de",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9edaf6f887d2b4de68253704f349",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-11T06:57:37.641Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_b704fb4016e84af8b2229694150cf45d|fc_0e1f4b4ff293cd56016b1b9ee0657c87d2b4afa565814d1150",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a src/icalendar; command -v ruff; ls /opt; ls /tmp; /usr/bin/python3 -m pytest --version; python -m pip list",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_b704fb4016e84af8b2229694150cf45d|fc_0e1f4b4ff293cd56016b1b9ee0657c87d2b4afa565814d1150",
+            "content": ".\n..\n__init__.py\n_version.py\nalarms.py\nattr.py\ncal\ncaselessdict.py\ncli.py\ncompatibility.py\nenums.py\nerror.py\nfuzzing\nparam.py\nparser.py\nparser_tools.py\nprop.py\ntests\ntimezone\ntools.py\nversion.py\nconda\nminiconda3\n_build_script.sh\nharbor-pi-agent\nhsperfdata_root\nnode-compile-cache\n/usr/bin/python3: No module named pytest\nPackage                 Version\n----------------------- --------\nanaconda-anon-usage     0.4.4\narchspec                0.2.3\nargcomplete             3.5.3\nboltons                 23.0.0\nBrotli                  1.0.9\ncertifi                 2024.7.4\ncffi                    1.16.0\ncharset-normalizer      3.3.2\nconda                   24.7.1\nconda-content-trust     0.2.0\nconda-libmamba-solver   24.7.0\nconda-package-handling  2.3.0\nconda_package_streaming 0.10.0\ncryptography            42.0.5\ndecorator               4.4.2\ndistro                  1.9.0\nflake8                  5.0.4\nfrozendict              2.4.2\ngitdb                   4.0.12\nGitPython               3.1.44\nidna                    3.7\njsonpatch               1.33\njsonpointer             2.1\nlibmambapy              1.5.8\nmccabe                  0.7.0\nmenuinst                2.1.2\npackaging               24.1\npip                     24.2\nplatformdirs            3.10.0\npluggy                  1.0.0\npycodestyle             2.9.1\npycosat                 0.6.6\npycparser               2.21\npyflakes                2.5.0\nPySocks                 1.7.1\nrequests                2.32.3\nruamel.yaml             0.17.21\nsetuptools              72.1.0\nsimplejson              3.20.1\nsix                     1.17.0\nsmmap                   5.0.2\ntqdm                    4.66.4\ntruststore              0.8.0\ntyping_extensions       4.12.2\nurllib3                 2.2.2\nwheel                   0.43.0\nytsaurus-client         0.13.24\nytsaurus-yson           0.4.5\nzstandard               0.22.0",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14201,
+        "completion_tokens": 64,
+        "cached_tokens": 10752,
+        "cost_usd": 0.0086132,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 14265
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "18f1a5ba",
+        "pi_parent_id": "a3b664bf",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9edf974887d2a9978d92c38bbbe8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-11T06:57:47.439Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Refining duration fallback**\n\n**Updating duration tests**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_8b957f1888824a4187681ff8d82cf693|fc_0e1f4b4ff293cd56016b1b9eeaf69087d2b93a059e0e21b5e7",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -RnE 'todo\\.duration|incomplete_todo_2|from hypothesis|import hypothesis' src/icalendar/tests | head -70; ls -a /opt/miniconda3; ls /opt/conda/envs; python -m pip cache list | head -40",
+            "timeout": null
+          }
+        },
+        {
+          "tool_call_id": "call_11093f1092f54c1b9eb084a070300dc0|fc_0e1f4b4ff293cd56016b1b9eeb400087d2870653a6a8ec526c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python -m pip install pytest python-dateutil tzdata pytz hypothesis",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_8b957f1888824a4187681ff8d82cf693|fc_0e1f4b4ff293cd56016b1b9eeaf69087d2b93a059e0e21b5e7",
+            "content": "src/icalendar/tests/test_issue_662_component_properties.py:368:    assert todo.duration == timedelta(days=0)\nsrc/icalendar/tests/test_issue_662_component_properties.py:389:incomplete_todo_2 = Todo()\nsrc/icalendar/tests/test_issue_662_component_properties.py:390:incomplete_todo_2.add(\"DURATION\", timedelta(hours=1))\nsrc/icalendar/tests/test_issue_662_component_properties.py:399:        incomplete_todo_2,\nsrc/icalendar/tests/hypothesis/test_fuzzing.py:4:import hypothesis.strategies as st\nsrc/icalendar/tests/hypothesis/test_fuzzing.py:5:from hypothesis import given, settings\n.\n..\nLICENSE.txt\n_conda\nbin\ncmake\ncompiler_compat\nconda-meta\ncondabin\nenvs\netc\ninclude\nlib\nman\npkgs\nsbin\nshare\nshell\nssl\nx86_64-conda-linux-gnu\nx86_64-conda_cos7-linux-gnu\ntestbed\nNo locally built wheels cached.",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_11093f1092f54c1b9eb084a070300dc0|fc_0e1f4b4ff293cd56016b1b9eeb400087d2870653a6a8ec526c",
+            "content": "Collecting pytest\n  Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)\nCollecting python-dateutil\n  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)\nCollecting tzdata\n  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)\nCollecting pytz\n  Downloading pytz-2026.6-py2.py3-none-any.whl.metadata (22 kB)\nCollecting hypothesis\n  Downloading hypothesis-6.171.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.4 kB)\nCollecting iniconfig>=2 (from pytest)\n  Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)\nRequirement already satisfied: packaging>=24 in /opt/conda/lib/python3.12/site-packages (from pytest) (24.1)\nCollecting pluggy<2,>=1.6 (from pytest)\n  Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)\nCollecting pygments>=2.15 (from pytest)\n  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)\nCollecting sortedcontainers<3.0.0,>=2.1.0 (from hypothesis)\n  Using cached sortedcontainers-2.4.0-py2.py3-none-any.whl.metadata (10 kB)\nDownloading pytest-9.2.0-py3-none-any.whl (411 kB)\nDownloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)\nDownloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)\nDownloading pytz-2026.6-py2.py3-none-any.whl (506 kB)\nDownloading hypothesis-6.171.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.5 MB)\n   \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 1.5/1.5 MB 4.7 MB/s eta 0:00:00\nDownloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)\nDownloading pluggy-1.7.0-py3-none-any.whl (27 kB)\nDownloading pygments-2.21.0-py3-none-any.whl (1.3 MB)\n   \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 1.3/1.3 MB 10.4 MB/s eta 0:00:00\nUsing cached sortedcontainers-2.4.0-py2.py3-none-any.whl (29 kB)\nInstalling collected packages: sortedcontainers, pytz, tzdata, pygments, pluggy, iniconfig, hypothesis, python-dateutil, pytest\n  Attempting uninstall: pluggy\n    Found existing installation: pluggy 1.0.0\n    Uninstalling pluggy-1.0.0:\n      Successfully uninstalled pluggy-1.0.0\nSuccessfully installed hypothesis-6.171.0 iniconfig-2.3.1 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 python-dateutil-4.0.0 pytz-2026.6 sortedcontainers-2.4.0 tzdata-2026.6\nWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14897,
+        "completion_tokens": 415,
+        "cached_tokens": 14080,
+        "cost_usd": 0.0071920000000000005,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 279,
+          "pi_total_tokens": 15312
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "438502ab",
+        "pi_parent_id": "3a3d5a78",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9ee2784c87d2bd9f5b71c6c460a0",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-11T06:58:20.890Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Writing regression test**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_92e5303748904b0c9ba9d5ab7a75fb06|fc_0e1f4b4ff293cd56016b1b9f02ca9087d284eab067c44a4da2",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/icalendar/tests/test_issue_662_component_properties.py",
+            "edits": [
+              {
+                "oldText": "@pytest.mark.parametrize(\"attr\", [\"start\", \"end\"])\ndef test_invalid_event(invalid_component, message, attr):\n    \"\"\"Test that the end and start throuw the right error.\"\"\"",
+                "newText": "@pytest.mark.parametrize(\"attr\", [\"start\", \"end\", \"duration\"])\ndef test_invalid_event(invalid_component, message, attr):\n    \"\"\"Test that start, end, and duration raise the right error.\"\"\""
+              },
+              {
+                "oldText": "    midnight May 1st, 2007 this to-do would be considered overdue.\n    \"\"\"\n    event = Event()\n    event.start = date(2024, 10, 11)\n    assert event.end == event.start + timedelta(days=1)\n    assert event.duration == timedelta(days=1)\n\n\nincomplete_event_1 = Event()\nincomplete_event_2 = Event()\nincomplete_event_2.add(\"DURATION\", timedelta(hours=1))\nincomplete_todo_1 = Todo()\nincomplete_todo_2 = Todo()\nincomplete_todo_2.add(\"DURATION\", timedelta(hours=1))",
+                "newText": "    midnight May 1st, 2007 this to-do would be considered overdue.\n    \"\"\"\n    todo = Todo()\n    todo.start = date(2024, 10, 11)\n    assert todo.end == todo.start + timedelta(days=1)\n    assert todo.duration == timedelta(days=1)\n\n\ndef test_todo_duration_without_dtstart():\n    todo = Todo.from_ical(\n        \"BEGIN:VTODO\\r\\n\"\n        \"UID:taskwithoutdtstart\\r\\n\"\n        \"DTSTAMP:20070313T123432Z\\r\\n\"\n        \"DURATION:P5D\\r\\n\"\n        \"END:VTODO\\r\\n\"\n    )\n    assert todo.duration == timedelta(days=5)\n    with pytest.raises(IncompleteComponent):\n        todo.start  # noqa: B018\n    with pytest.raises(IncompleteComponent):\n        todo.end  # noqa: B018\n\n\nincomplete_event_1 = Event()\nincomplete_event_2 = Event()\nincomplete_event_2.add(\"DURATION\", timedelta(hours=1))\nincomplete_todo_1 = Todo()"
+              },
+              {
+                "oldText": "        incomplete_event_2,\n        incomplete_todo_1,\n        incomplete_todo_2,",
+                "newText": "        incomplete_event_2,\n        incomplete_todo_1,"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_92e5303748904b0c9ba9d5ab7a75fb06|fc_0e1f4b4ff293cd56016b1b9f02ca9087d284eab067c44a4da2",
+            "content": "Successfully replaced 3 block(s) in /testbed/src/icalendar/tests/test_issue_662_component_properties.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16436,
+        "completion_tokens": 701,
+        "cached_tokens": 15104,
+        "cost_usd": 0.011184399999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 106,
+          "pi_total_tokens": 17137
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5c61a880",
+        "pi_parent_id": "f186db61",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9efdeb6c87d2b49b711aa14c8c63",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-11T06:58:23.330Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e0e806f4ef4149bd8c028ed95f9e2a19|fc_0e1f4b4ff293cd56016b1b9f0e467c87d2ae525aa70cc8bb32",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONPATH=src python -m pytest -q src/icalendar/tests/test_issue_662_component_properties.py -k todo_duration_without_dtstart",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e0e806f4ef4149bd8c028ed95f9e2a19|fc_0e1f4b4ff293cd56016b1b9f0e467c87d2ae525aa70cc8bb32",
+            "content": "F                                                                        [100%]\n=================================== FAILURES ===================================\n______________________ test_todo_duration_without_dtstart ______________________\n\n    def test_todo_duration_without_dtstart():\n        todo = Todo.from_ical(\n            \"BEGIN:VTODO\\r\\n\"\n            \"UID:taskwithoutdtstart\\r\\n\"\n            \"DTSTAMP:20070313T123432Z\\r\\n\"\n            \"DURATION:P5D\\r\\n\"\n            \"END:VTODO\\r\\n\"\n        )\n>       assert todo.duration == timedelta(days=5)\n               ^^^^^^^^^^^^^\n\nsrc/icalendar/tests/test_issue_662_component_properties.py:393: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nsrc/icalendar/cal/todo.py:221: in duration\n    return self.end - self.start\n           ^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = VTODO({'UID': vText(b'taskwithoutdtstart'), 'DTSTAMP': vDDDTypes(2007-03-13 12:34:32+00:00, Parameters({})), 'DURATION': vDDDTypes(5 days, 0:00:00, Parameters({}))})\n\n    @property\n    def end(self) -> date | datetime:\n        \"\"\"The end of the todo.\n    \n        Invalid values raise an InvalidCalendar error.\n        If there is no end, we also raise an IncompleteComponent error.\n        \"\"\"\n        start, end, duration = self._get_start_end_duration()\n        if end is None and duration is None:\n            if start is None:\n                raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\n            if is_date(start):\n                return start + timedelta(days=1)\n            return start\n        if duration is not None:\n            if start is not None:\n                return start + duration\n>           raise IncompleteComponent(\"No DUE or DURATION+DTSTART given.\")\nE           icalendar.error.IncompleteComponent: No DUE or DURATION+DTSTART given.\n\nsrc/icalendar/cal/todo.py:206: IncompleteComponent\n=========================== short test summary info ============================\nFAILED src/icalendar/tests/test_issue_662_component_properties.py::test_todo_duration_without_dtstart\n1 failed, 910 deselected in 0.99s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17171,
+        "completion_tokens": 56,
+        "cached_tokens": 16128,
+        "cost_usd": 0.0042588,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 17227
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "93d4b75c",
+        "pi_parent_id": "311c5a75",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f0d53fc87d2b7322b8e004a9a92",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-11T06:58:30.435Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Checking malformed durations**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d1f2b978b1774bd2a4a5efa8c33f5e9c|fc_0e1f4b4ff293cd56016b1b9f16261887d2b6051b1ff2089363",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -nE '\"duration\"|\"DURATION\"|class vDDDTypes' src/icalendar/prop.py src/icalendar/cal/component.py && ls -a /opt/conda/envs/testbed/bin | grep -E 'python|ruff|pytest'",
+            "timeout": null
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d1f2b978b1774bd2a4a5efa8c33f5e9c|fc_0e1f4b4ff293cd56016b1b9f16261887d2b6051b1ff2089363",
+            "content": "src/icalendar/prop.py:551:class vDDDTypes(TimeBase):\nsrc/icalendar/prop.py:802:        If the property permits, multiple \"duration\" values are\nsrc/icalendar/prop.py:949:        [ISO.8601.2004] basic format for \"DURATION\" of the period.\nsrc/icalendar/prop.py:1327:        specified with the \"DURATION\" property, then the same nominal duration will apply\nsrc/icalendar/prop.py:1968:        self[\"duration\"] = vDDDTypes\nsrc/icalendar/prop.py:2013:            \"duration\": \"duration\",\nsrc/icalendar/prop.py:2038:            \"trigger\": \"duration\",\npytest\npython\npython3\npython3-config\npython3.9\npython3.9-config",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17786,
+        "completion_tokens": 165,
+        "cached_tokens": 16896,
+        "cost_usd": 0.0051196,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 79,
+          "pi_total_tokens": 17951
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6aa0468e",
+        "pi_parent_id": "1fc3e4a1",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f11292087d298f55f59a194f9eb",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-11T06:58:41.196Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Refining duration handling**\n\n**Selecting duration type check**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_14c8fc5494814d00bbd4766975291f78|fc_0e1f4b4ff293cd56016b1b9f1f462087d2a4390ef9467dd561",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/icalendar/cal/todo.py",
+            "edits": [
+              {
+                "oldText": "        This duration is calculated from the start and end of the Todo.\n        You cannot set the duration as it is unclear what happens to start and end.\n        \"\"\"\n        return self.end - self.start",
+                "newText": "        If DURATION is present, return it even if DTSTART is missing.\n        Otherwise, calculate the duration from the start and end of the Todo.\n        You cannot set the duration as it is unclear what happens to start and end.\n        \"\"\"\n        _, _, duration = self._get_start_end_duration()\n        if isinstance(duration, timedelta):\n            return duration\n        return self.end - self.start"
+              }
+            ]
+          }
+        },
+        {
+          "tool_call_id": "call_efbd9cd0367d488ab0dfa9009894573a|fc_0e1f4b4ff293cd56016b1b9f207d0487d28f380636aec26019",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/CHANGES.rst",
+            "edits": [
+              {
+                "oldText": "Bug fixes:\n\n- Fix invalid calendar: Parsing a date with TZID results in a datetime to not loose the timezone.",
+                "newText": "Bug fixes:\n\n- Return the explicit ``DURATION`` from ``Todo.duration`` even when ``DTSTART`` is missing.\n- Fix invalid calendar: Parsing a date with TZID results in a datetime to not loose the timezone."
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_14c8fc5494814d00bbd4766975291f78|fc_0e1f4b4ff293cd56016b1b9f1f462087d2a4390ef9467dd561",
+            "content": "Successfully replaced 1 block(s) in /testbed/src/icalendar/cal/todo.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_efbd9cd0367d488ab0dfa9009894573a|fc_0e1f4b4ff293cd56016b1b9f207d0487d28f380636aec26019",
+            "content": "Successfully replaced 1 block(s) in /testbed/CHANGES.rst.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18141,
+        "completion_tokens": 440,
+        "cached_tokens": 17664,
+        "cost_usd": 0.007120400000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 142,
+          "pi_total_tokens": 18581
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0ded77f3",
+        "pi_parent_id": "50482935",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f16bd8887d2ada30e5a594477d3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-11T06:58:44.693Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_442b8cbc591c42528d0d7550413d91ca|fc_0e1f4b4ff293cd56016b1b9f22b0e487d2b65acb9c2c000521",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONPATH=src python -m pytest -q",
+            "timeout": 120
+          }
+        },
+        {
+          "tool_call_id": "call_fb89c87db4924db9a10d8862ad4bac98|fc_0e1f4b4ff293cd56016b1b9f245f1c87d2be9ddc92c4e7a45d",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git diff --check && git diff --stat && /opt/conda/envs/testbed/bin/python -m pytest --version",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_442b8cbc591c42528d0d7550413d91ca|fc_0e1f4b4ff293cd56016b1b9f22b0e487d2b65acb9c2c000521",
+            "content": "........................................................................ [  0%]\n........................................................................ [  1%]\n........................................................................ [  2%]\n........................................................................ [  3%]\n........................................................................ [  3%]\n..........................................................s............. [  4%]\n........................................................................ [  5%]\n........................................................................ [  6%]\n........................................................................ [  6%]\n........................................................................ [  7%]\n........................................................................ [  8%]\n........................................................................ [  9%]\n........................................................................ [  9%]\n........................................................................ [ 10%]\n........................................................................ [ 11%]\n........................................................................ [ 12%]\n........................................................................ [ 12%]\n........................................................................ [ 13%]\n........................................................................ [ 14%]\n........................................................................ [ 15%]\n........................................................................ [ 15%]\n........................................................................ [ 16%]\n................................................................s....... [ 17%]\n........................................................................ [ 18%]\n........................................................................ [ 19%]\n........................................................................ [ 19%]\n........................................................................ [ 20%]\n........................................................................ [ 21%]\n........................................................................ [ 22%]\n........................................................................ [ 22%]\n........................................................................ [ 23%]\n........................................................................ [ 24%]\n........................................................................ [ 25%]\n........................................................................ [ 25%]\n........................................................................ [ 26%]\n........................................................................ [ 27%]\n........................................................................ [ 28%]\n........................................................................ [ 28%]\n........................................................................ [ 29%]\n........................................................................ [ 30%]\n........................................................................ [ 31%]\n..sss...........................ssss....sss............................. [ 31%]\n........................................................................ [ 32%]\n........s............................................................... [ 33%]\n........................................................................ [ 34%]\n........................................................................ [ 34%]\n........................................................................ [ 35%]\n........................................................................ [ 36%]\n........................................................................ [ 37%]\n........................................................................ [ 38%]\n........................................................................ [ 38%]\n........................................................................ [ 39%]\n........................................................................ [ 40%]\n........................................................................ [ 41%]\n...............ssssss................................................... [ 41%]\n........................................................................ [ 42%]\n........................................................................ [ 43%]\n........................................................................ [ 44%]\n........................................................................ [ 44%]\n........................................................................ [ 45%]\n........................................................................ [ 46%]\n........................................................................ [ 47%]\n........................................................................ [ 47%]\n........................................................................ [ 48%]\n........................................................................ [ 49%]\n........................................................................ [ 50%]\n........................................................................ [ 50%]\n........................................................................ [ 51%]\n........................................................................ [ 52%]\n........................................................................ [ 53%]\n........................................................................ [ 53%]\n........................................................................ [ 54%]\n........................................................................ [ 55%]\n........................................................................ [ 56%]\n........................................................................ [ 57%]\n.................................s...................................... [ 57%]\n...........................F............................................ [ 58%]\n........................................................................ [ 59%]\n........................................................................ [ 60%]\n........................................................................ [ 60%]\n........................................................................ [ 61%]\n........................................................................ [ 62%]\n........................................................................ [ 63%]\n........................................................................ [ 63%]\n........................................................................ [ 64%]\n........................................................................ [ 65%]\n........................................................................ [ 66%]\n........................................................................ [ 66%]\n........................................................................ [ 67%]\n........................................................................ [ 68%]\n........................................................................ [ 69%]\n........................................................................ [ 69%]\n.....s.................................................................. [ 70%]\n........................................................................ [ 71%]\n........................................................................ [ 72%]\n........................................................................ [ 73%]\n........................................................................ [ 73%]\n........................................................................ [ 74%]\n........................................................................ [ 75%]\n........................................................................ [ 76%]\n........................................................................ [ 76%]\n........................................................................ [ 77%]\n........................................................................ [ 78%]\n........................................................................ [ 79%]\n........................................................................ [ 79%]\n........................................................................ [ 80%]\n........................................................................ [ 81%]\n........................................................................ [ 82%]\n........................................................................ [ 82%]\n........................................................................ [ 83%]\n........................................................................ [ 84%]\n........................................................................ [ 85%]\n........................................................................ [ 85%]\n........................................................................ [ 86%]\n........................................................................ [ 87%]\n........................................................................ [ 88%]\n........................................................................ [ 88%]\n........................................................................ [ 89%]\n........................................................................ [ 90%]\n........................................................................ [ 91%]\n........................................................................ [ 92%]\n........................................................................ [ 92%]\n........................................................................ [ 93%]\n........................................................................ [ 94%]\n........................................................................ [ 95%]\n........................................................................ [ 95%]\n........................................................................ [ 96%]\n........................................................................ [ 97%]\n........................................................................ [ 98%]\n........................................................................ [ 98%]\n........................................................................ [ 99%]\n....................................                                     [100%]\n=================================== FAILURES ===================================\n___________ test_timezone_names_are_known[tzp_0-build/etc/localtime] ___________\n\ntz_name = 'build/etc/localtime'\ntzp_ = <icalendar.timezone.pytz.PYTZ object at 0x7ddbd054f290>\n\n    @pytest.mark.parametrize(\n        \"tz_name\", PYTZ_TIMEZONES + list(zoneinfo.available_timezones())\n    )\n    @pytest.mark.parametrize(\"tzp_\", TZP_)\n    def test_timezone_names_are_known(tz_name, tzp_):\n        \"\"\"Make sure that all timezones are understood.\"\"\"\n        if tz_name in (\"Factory\", \"localtime\"):\n            pytest.skip()\n>       assert tzp_.knows_timezone_id(tz_name), (\n            f\"{tzp_.__class__.__name__} should know {tz_name}\"\n        )\nE       AssertionError: PYTZ should know build/etc/localtime\nE       assert False\nE        +  where False = knows_timezone_id('build/etc/localtime')\nE        +    where knows_timezone_id = <icalendar.timezone.pytz.PYTZ object at 0x7ddbd054f290>.knows_timezone_id\n\nsrc/icalendar/tests/test_pytz_zoneinfo_integration.py:40: AssertionError\n=========================== short test summary info ============================\nFAILED src/icalendar/tests/test_pytz_zoneinfo_integration.py::test_timezone_names_are_known[tzp_0-build/etc/localtime]\n1 failed, 9446 passed, 21 skipped in 41.56s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          },
+          {
+            "source_call_id": "call_fb89c87db4924db9a10d8862ad4bac98|fc_0e1f4b4ff293cd56016b1b9f245f1c87d2be9ddc92c4e7a45d",
+            "content": "CHANGES.rst                                        |  1 +\n src/icalendar/cal/todo.py                          |  6 ++++-\n .../tests/test_issue_662_component_properties.py   | 30 +++++++++++++++-------\n 3 files changed, 27 insertions(+), 10 deletions(-)\npytest 8.4.1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18636,
+        "completion_tokens": 101,
+        "cached_tokens": 18432,
+        "cost_usd": 0.0032612,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 18737
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "86e8f8af",
+        "pi_parent_id": "1fb5541a",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f21ad6087d286eafb83f1723fff",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-11T06:59:31.998Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_ded3887dd123448584d76b670f11bcc9|fc_0e1f4b4ff293cd56016b1b9f51c13887d2af05080fd388d40d",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONPATH=src /opt/conda/envs/testbed/bin/python -m pytest -q",
+            "timeout": 120
+          }
+        },
+        {
+          "tool_call_id": "call_151880865d984493b0a88741be5c1d0b|fc_0e1f4b4ff293cd56016b1b9f53acec87d29c436ad245136ebd",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONPATH=src python -m pytest -q src/icalendar/tests/test_issue_662_component_properties.py && git status --short",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_ded3887dd123448584d76b670f11bcc9|fc_0e1f4b4ff293cd56016b1b9f51c13887d2af05080fd388d40d",
+            "content": "........................................................................ [  0%]\n........................................................................ [  1%]\n........................................................................ [  2%]\n........................................................................ [  3%]\n........................................................................ [  3%]\n..........................................................s............. [  4%]\n........................................................................ [  5%]\n........................................................................ [  6%]\n........................................................................ [  6%]\n........................................................................ [  7%]\n........................................................................ [  8%]\n........................................................................ [  9%]\n........................................................................ [  9%]\n........................................................................ [ 10%]\n........................................................................ [ 11%]\n........................................................................ [ 12%]\n........................................................................ [ 12%]\n.........................s.............................................. [ 13%]\n........................................................................ [ 14%]\n........................................................................ [ 15%]\n........................................................................ [ 15%]\n........................................................................ [ 16%]\n........................................................................ [ 17%]\n........................................................................ [ 18%]\n........................................................................ [ 19%]\n........................................................................ [ 19%]\n........................................................................ [ 20%]\n........................................................................ [ 21%]\n........................................................................ [ 22%]\n........................................................................ [ 22%]\n........................................................................ [ 23%]\n........................................................................ [ 24%]\n........................................................................ [ 25%]\n........................................................................ [ 25%]\n........................................................................ [ 26%]\n........................................................................ [ 27%]\n........................................................................ [ 28%]\n........................................................................ [ 28%]\n........................................................................ [ 29%]\n........................................................................ [ 30%]\n........................................................................ [ 31%]\n..s.................s................s.................................. [ 31%]\n...................ssss....sss.......................................... [ 32%]\n........s............................................................... [ 33%]\n........................................................................ [ 34%]\n........................................................................ [ 34%]\n........................................................................ [ 35%]\n........................................................................ [ 36%]\n........................................................................ [ 37%]\n........................................................................ [ 38%]\n........................................................................ [ 38%]\n........................................................................ [ 39%]\n........................................................................ [ 40%]\n........................................................................ [ 41%]\n...............ssssss................................................... [ 41%]\n........................................................................ [ 42%]\n........................................................................ [ 43%]\n........................................................................ [ 44%]\n........................................................................ [ 44%]\n........................................................................ [ 45%]\n........................................................................ [ 46%]\n........................................................................ [ 47%]\n........................................................................ [ 47%]\n........................................................................ [ 48%]\n........................................................................ [ 49%]\n........................................................................ [ 50%]\n........................................................................ [ 50%]\n........................................................................ [ 51%]\n........................................................................ [ 52%]\n........................................................................ [ 53%]\n........................................................................ [ 53%]\n........................................................................ [ 54%]\n........................................................................ [ 55%]\n...............................................................s........ [ 56%]\n........................................................................ [ 57%]\n........................................................................ [ 57%]\n................................................................F....... [ 58%]\n........................................................................ [ 59%]\n........................................................................ [ 60%]\n........................................................................ [ 60%]\n........................................................................ [ 61%]\n........................................................................ [ 62%]\n........................................................................ [ 63%]\n........................................................................ [ 63%]\n........................................................................ [ 64%]\n........................................................................ [ 65%]\n........................................................................ [ 66%]\n........................................................................ [ 66%]\n........................................................................ [ 67%]\n........................................................................ [ 68%]\n...................................s.................................... [ 69%]\n........................................................................ [ 69%]\n........................................................................ [ 70%]\n........................................................................ [ 71%]\n........................................................................ [ 72%]\n........................................................................ [ 73%]\n........................................................................ [ 73%]\n........................................................................ [ 74%]\n........................................................................ [ 75%]\n........................................................................ [ 76%]\n........................................................................ [ 76%]\n........................................................................ [ 77%]\n........................................................................ [ 78%]\n........................................................................ [ 79%]\n........................................................................ [ 79%]\n........................................................................ [ 80%]\n........................................................................ [ 81%]\n........................................................................ [ 82%]\n........................................................................ [ 82%]\n........................................................................ [ 83%]\n........................................................................ [ 84%]\n........................................................................ [ 85%]\n........................................................................ [ 85%]\n........................................................................ [ 86%]\n........................................................................ [ 87%]\n........................................................................ [ 88%]\n........................................................................ [ 88%]\n........................................................................ [ 89%]\n........................................................................ [ 90%]\n........................................................................ [ 91%]\n........................................................................ [ 92%]\n........................................................................ [ 92%]\n........................................................................ [ 93%]\n........................................................................ [ 94%]\n........................................................................ [ 95%]\n........................................................................ [ 95%]\n........................................................................ [ 96%]\n........................................................................ [ 97%]\n........................................................................ [ 98%]\n........................................................................ [ 98%]\n........................................................................ [ 99%]\n....................................                                     [100%]\n=================================== FAILURES ===================================\n___________ test_timezone_names_are_known[tzp_0-build/etc/localtime] ___________\n\ntz_name = 'build/etc/localtime'\ntzp_ = <icalendar.timezone.pytz.PYTZ object at 0x7c3982ca4a60>\n\n    @pytest.mark.parametrize(\n        \"tz_name\", PYTZ_TIMEZONES + list(zoneinfo.available_timezones())\n    )\n    @pytest.mark.parametrize(\"tzp_\", TZP_)\n    def test_timezone_names_are_known(tz_name, tzp_):\n        \"\"\"Make sure that all timezones are understood.\"\"\"\n        if tz_name in (\"Factory\", \"localtime\"):\n            pytest.skip()\n>       assert tzp_.knows_timezone_id(tz_name), (\n            f\"{tzp_.__class__.__name__} should know {tz_name}\"\n        )\nE       AssertionError: PYTZ should know build/etc/localtime\nE       assert False\nE        +  where False = knows_timezone_id('build/etc/localtime')\nE        +    where knows_timezone_id = <icalendar.timezone.pytz.PYTZ object at 0x7c3982ca4a60>.knows_timezone_id\n\nsrc/icalendar/tests/test_pytz_zoneinfo_integration.py:40: AssertionError\n=========================== short test summary info ============================\nFAILED src/icalendar/tests/test_pytz_zoneinfo_integration.py::test_timezone_names_are_known[tzp_0-build/etc/localtime]\n1 failed, 9446 passed, 21 skipped in 52.81s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          },
+          {
+            "source_call_id": "call_151880865d984493b0a88741be5c1d0b|fc_0e1f4b4ff293cd56016b1b9f53acec87d29c436ad245136ebd",
+            "content": "........................................................................ [  7%]\n........................................................................ [ 15%]\n........................................................................ [ 23%]\n........................................................................ [ 31%]\n........................................................................ [ 39%]\n........................................................................ [ 47%]\n........................................................................ [ 55%]\n........................................................................ [ 63%]\n........................................................................ [ 71%]\n........................................................................ [ 79%]\n........................................................................ [ 86%]\n........................................................................ [ 94%]\n...............................................                          [100%]\n911 passed in 7.99s\n M CHANGES.rst\n M src/icalendar/cal/todo.py\n M src/icalendar/tests/test_issue_662_component_properties.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20124,
+        "completion_tokens": 113,
+        "cached_tokens": 0,
+        "cost_usd": 0.041378,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 20237
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3781c08e",
+        "pi_parent_id": "90d26803",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f50ed6487d2bb155597f17a9f4c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-11T07:00:34.087Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Checking failure baseline**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d82b723f2ffa4d3dbb16f4598bbeac00|fc_0e1f4b4ff293cd56016b1b9f91ca7487d2b936f1c660f8b976",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -c 'from zoneinfo import TZPATH; print(TZPATH)' && git diff --check && git diff",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d82b723f2ffa4d3dbb16f4598bbeac00|fc_0e1f4b4ff293cd56016b1b9f91ca7487d2b936f1c660f8b976",
+            "content": "('/opt/conda/share/zoneinfo', '/opt/conda/share/tzinfo')\ndiff --git a/CHANGES.rst b/CHANGES.rst\nindex a6169f7..101306e 100644\n--- a/CHANGES.rst\n+++ b/CHANGES.rst\n@@ -44,6 +44,7 @@ New features:\n \n Bug fixes:\n \n+- Return the explicit ``DURATION`` from ``Todo.duration`` even when ``DTSTART`` is missing.\n - Fix invalid calendar: Parsing a date with TZID results in a datetime to not loose the timezone. See `Issue 187 <https://github.com/collective/icalendar/issues/187>`_.\n - Fix timezone placement in ``add_missing_timezones()``: ``VTIMEZONE`` components now appear before ``VEVENT`` and other components that reference them. See `Issue 844 <https://github.com/collective/icalendar/issues/844>`_.\n \ndiff --git a/src/icalendar/cal/todo.py b/src/icalendar/cal/todo.py\nindex 1b09004..e05d2d3 100644\n--- a/src/icalendar/cal/todo.py\n+++ b/src/icalendar/cal/todo.py\n@@ -215,9 +215,13 @@ class Todo(Component):\n     def duration(self) -> timedelta:\n         \"\"\"The duration of the VTODO.\n \n-        This duration is calculated from the start and end of the Todo.\n+        If DURATION is present, return it even if DTSTART is missing.\n+        Otherwise, calculate the duration from the start and end of the Todo.\n         You cannot set the duration as it is unclear what happens to start and end.\n         \"\"\"\n+        _, _, duration = self._get_start_end_duration()\n+        if isinstance(duration, timedelta):\n+            return duration\n         return self.end - self.start\n \n     X_MOZ_SNOOZE_TIME = X_MOZ_SNOOZE_TIME_property\ndiff --git a/src/icalendar/tests/test_issue_662_component_properties.py b/src/icalendar/tests/test_issue_662_component_properties.py\nindex 4528700..b981515 100644\n--- a/src/icalendar/tests/test_issue_662_component_properties.py\n+++ b/src/icalendar/tests/test_issue_662_component_properties.py\n@@ -326,9 +326,9 @@ invalid_todo_end_4.add(\"DURATION\", timedelta(hours=1))\n         ),\n     ],\n )\n-@pytest.mark.parametrize(\"attr\", [\"start\", \"end\"])\n+@pytest.mark.parametrize(\"attr\", [\"start\", \"end\", \"duration\"])\n def test_invalid_event(invalid_component, message, attr):\n-    \"\"\"Test that the end and start throuw the right error.\"\"\"\n+    \"\"\"Test that start, end, and duration raise the right error.\"\"\"\n     with pytest.raises(InvalidCalendar) as e:\n         getattr(invalid_component, attr)\n     assert e.value.args[0] == message\n@@ -376,18 +376,31 @@ def test_todo_duration_one_day():\n     component that needs to be completed before May 1st, 2007.  On\n     midnight May 1st, 2007 this to-do would be considered overdue.\n     \"\"\"\n-    event = Event()\n-    event.start = date(2024, 10, 11)\n-    assert event.end == event.start + timedelta(days=1)\n-    assert event.duration == timedelta(days=1)\n+    todo = Todo()\n+    todo.start = date(2024, 10, 11)\n+    assert todo.end == todo.start + timedelta(days=1)\n+    assert todo.duration == timedelta(days=1)\n+\n+\n+def test_todo_duration_without_dtstart():\n+    todo = Todo.from_ical(\n+        \"BEGIN:VTODO\\r\\n\"\n+        \"UID:taskwithoutdtstart\\r\\n\"\n+        \"DTSTAMP:20070313T123432Z\\r\\n\"\n+        \"DURATION:P5D\\r\\n\"\n+        \"END:VTODO\\r\\n\"\n+    )\n+    assert todo.duration == timedelta(days=5)\n+    with pytest.raises(IncompleteComponent):\n+        todo.start  # noqa: B018\n+    with pytest.raises(IncompleteComponent):\n+        todo.end  # noqa: B018\n \n \n incomplete_event_1 = Event()\n incomplete_event_2 = Event()\n incomplete_event_2.add(\"DURATION\", timedelta(hours=1))\n incomplete_todo_1 = Todo()\n-incomplete_todo_2 = Todo()\n-incomplete_todo_2.add(\"DURATION\", timedelta(hours=1))\n \n \n @pytest.mark.parametrize(\n@@ -396,7 +409,6 @@ incomplete_todo_2.add(\"DURATION\", timedelta(hours=1))\n         incomplete_event_1,\n         incomplete_event_2,\n         incomplete_todo_1,\n-        incomplete_todo_2,\n     ],\n )\n @pytest.mark.parametrize(\"attr\", [\"start\", \"end\", \"duration\"])",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21697,
+        "completion_tokens": 88,
+        "cached_tokens": 19968,
+        "cost_usd": 0.0063348,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 36,
+          "pi_total_tokens": 21785
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5a09aa4e",
+        "pi_parent_id": "5cb8e411",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f8c761887d2898bb387c0c0149d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-11T07:00:36.984Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_33741187fe384fcb9cec2705a3677e50|fc_0e1f4b4ff293cd56016b1b9f93bb7087d2a0cbf25c4f942d65",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && PYTHONTZPATH=/usr/share/zoneinfo PYTHONPATH=src /opt/conda/envs/testbed/bin/python -m pytest -qq -o console_output_style=classic",
+            "timeout": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_33741187fe384fcb9cec2705a3677e50|fc_0e1f4b4ff293cd56016b1b9f93bb7087d2a0cbf25c4f942d65",
+            "content": "..................................................................................................................................................................................................................................................................................................................................................................................................................................s..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................s........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................s.................s................s.....................................................ssss....sss..................................................s.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................ssssss.....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................s...............................................................................................................s...........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................s...............................................................................................................s.....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22848,
+        "completion_tokens": 65,
+        "cached_tokens": 21504,
+        "cost_usd": 0.0054884,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 22913
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a3afa306",
+        "pi_parent_id": "3edd7812",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9f92c19c87d29b3fed0cbba117ce",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-11T07:01:30.570Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "Fixed `Todo.duration` in `src/icalendar/cal/todo.py`. A task with `DURATION:P5D` and no `DTSTART` now returns `timedelta(days=5)`. Accessing `todo.start` or `todo.end` still raises `IncompleteComponent` for that task.\n\nAdded a regression test. The full suite passed with `PYTHONTZPATH=/usr/share/zoneinfo`; Conda\u2019s default timezone data caused one unrelated failure.",
+      "reasoning_content": "**Checking the full suite**",
+      "metrics": {
+        "prompt_tokens": 23109,
+        "completion_tokens": 131,
+        "cached_tokens": 22784,
+        "cost_usd": 0.0042384,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 27,
+          "pi_total_tokens": 23240
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c647b1b9",
+        "pi_parent_id": "54401898",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0e1f4b4ff293cd56016b1b9fc23b9087d2b3817c66760fcff5",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "completed"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 223449,
+    "total_completion_tokens": 2781,
+    "total_cached_tokens": 179968,
+    "total_cost_usd": 0.1327688,
+    "total_steps": 17,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 669,
+      "pi_total_tokens": 226230
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+    "schema_version": 1,
+    "id": "d70f14a3-0594-4dce-9107-be56ef1b0fcd",
+    "started_at": "2026-12-11T00:52:53.938980",
+    "updated_at": "2026-12-11T01:07:01.723413",
+    "finished_at": "2026-12-11T01:07:01.723413",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__openai-codex/gpt-6.2-sol__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 5,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.4
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "tobymao__sqlglot-4696__V4AaMkd",
+                            "macbre__sql-metadata-553__SLEFfAD"
+                        ],
+                        "0.0": [
+                            "collective__icalendar-880__7zHKriN",
+                            "tox-dev__tox-3846__nZt69Cy",
+                            "agronholm__anyio-1134__oUrYE97"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 807390,
+        "n_cache_tokens": 674560,
+        "n_output_tokens": 10242,
+        "cost_usd": 0.435536
+    }
+}

@@ -1,0 +1,27 @@
+Skipping image OS validation for hb__2cb6e603fe01e56f1aad1996a020ae22: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: chmod -R a+rX /installed-agent/routed-harness
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent/extensions /tmp/harbor-pi-agent/extensions && ln -sfn /installed-agent/routed-harness ~/.pi/agent/extensions/routed-harness && ln -sfn /installed-agent/routed-harness /tmp/harbor-pi-agent/extensions/routed-harness
+Command outputs captured
+Running command: pi_instruction_215cebf7910d4443b478cf18a5c3b7d4="$PI_INSTRUCTION_215CEBF7910D4443B478CF18A5C3B7D4"; unset PI_INSTRUCTION_215CEBF7910D4443B478CF18A5C3B7D4; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_215cebf7910d4443b478cf18a5c3b7d4" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model router/auto 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/Best/Best-20261211T063318Z/tox-dev__tox-3846__34dHYXG/agent/trajectory.json
+Collecting main service artifacts

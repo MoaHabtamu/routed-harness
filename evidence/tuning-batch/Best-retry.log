@@ -1,0 +1,25 @@
+== Best on 5 tasks -> tmp/tuning-batch/Best/Best-20261211T063318Z (-a routed_pi:RoutedPi -m router/auto)
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+LiteLLM could not resolve model 'router/auto'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+  5/5 Mean: 0.600 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:15:17 0:00:00
+swe-rebench/swe-rebench-leaderboard • pi • router/auto
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      5 │          0 │ 0.600 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     3 │
+│ 0.0    │     2 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 15m 17s
+Results written to tmp/tuning-batch/Best/Best-20261211T063318Z/result.json
+Inspect results by running `harbor view tmp/tuning-batch/Best`
+Share results by running `harbor upload 
+tmp/tuning-batch/Best/Best-20261211T063318Z`
+

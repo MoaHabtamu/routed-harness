@@ -1,0 +1,67 @@
+Updated 0 paths from 4e6eeda
+============================= test session starts ==============================
+collecting ... collected 28 items
+
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_absolute_sym_link_to_folder PASSED [  3%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_bad_relative_path PASSED [  7%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_relative_path PASSED [ 10%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_sym_link PASSED [ 14%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_sym_link_to_sibling_directory PASSED [ 17%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_builtin_open_modes PASSED [ 21%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_directory_permissions PASSED [ 25%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_empty_file PASSED [ 28%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_empty_path PASSED [ 32%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_in_a_folder PASSED [ 35%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_with_binary_contents PASSED [ 39%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_with_contents PASSED [ 42%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_getmtime_nonexistent_path PASSED [ 46%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_empty_file PASSED [ 50%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_real_file PASSED [ 53%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_isabs PASSED [ 57%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_link_to_folder_after_chdir PASSED [ 60%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_non_existent_file PASSED [ 64%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_none_path PASSED [ 67%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_path_through_sym_link_to_parent PASSED [ 71%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_relative_path PASSED [ 75%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_relative_sym_link_to_folder PASSED [ 78%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_root_path PASSED [ 82%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_empty_file PASSED [ 85%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_parent PASSED [ 89%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_real_file PASSED [ 92%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_sibling_directory PASSED [ 96%]
+pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_sibling_directory_non_existent_file PASSED [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_absolute_sym_link_to_folder
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_bad_relative_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_relative_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_sym_link
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_broken_sym_link_to_sibling_directory
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_builtin_open_modes
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_directory_permissions
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_empty_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_empty_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_in_a_folder
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_with_binary_contents
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_file_with_contents
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_getmtime_nonexistent_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_empty_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_real_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_isabs
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_link_to_folder_after_chdir
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_non_existent_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_none_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_path_through_sym_link_to_parent
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_relative_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_relative_sym_link_to_folder
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_root_path
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_empty_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_parent
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_real_file
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_sibling_directory
+PASSED pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_sym_link_to_sibling_directory_non_existent_file
+============================== 28 passed in 0.15s ==============================
+Updated 1 path from 4e6eeda
+SWE-rebench results:
+PASSED

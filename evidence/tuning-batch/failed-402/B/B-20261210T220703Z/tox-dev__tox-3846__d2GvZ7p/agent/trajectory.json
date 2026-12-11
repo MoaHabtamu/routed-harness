@@ -1,0 +1,60 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a26204-75de-734a-a687-f1d4c5686c52",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "meta/muse-ember-1.1"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:13:09.470Z",
+      "source": "user",
+      "message": "New-style versions with factor (3.14-tests) don't set the version\n## Issue\n\nAs a first step to toml (yes, yes), I've started to use new-style version numbers (3.14) instead of old-school (py314) and it appears that they do not set the base version anymore.\n\n## Environment\n\nHappens macOS Tahoe, tox 4.47.0\n\n## Output of running tox\n\nYou can see it happening in my svcs. It [does work in CI](https://github.com/hynek/svcs/actions/runs/22610666228/job/65512279513), because setup-python makes the respective Python version the main one. But locally, all environments run with the main Python version, in my case 3.14. For example:\n\n```\nuvx --with tox-uv tox -e 3.10-tests\n.pkg: _optional_hooks> python /Users/hynek/.cache/uv/archive-v0/4of8YRQ_SUZz60A1xTkm8/lib/python3.14/site-packages/pyproject_api/_backend.py True hatchling.build\n.pkg: get_requires_for_build_wheel> python /Users/hynek/.cache/uv/archive-v0/4of8YRQ_SUZz60A1xTkm8/lib/python3.14/site-packages/pyproject_api/_backend.py True hatchling.build\n.pkg: get_requires_for_build_editable> python /Users/hynek/.cache/uv/archive-v0/4of8YRQ_SUZz60A1xTkm8/lib/python3.14/site-packages/pyproject_api/_backend.py True hatchling.build\n.pkg: build_wheel> python /Users/hynek/.cache/uv/archive-v0/4of8YRQ_SUZz60A1xTkm8/lib/python3.14/site-packages/pyproject_api/_backend.py True hatchling.build\n3.10-tests: install_package> /Users/hynek/.cache/uv/archive-v0/4of8YRQ_SUZz60A1xTkm8/bin/uv pip install --reinstall --no-deps svcs@/Users/hynek/FOSS/svcs/.tox/.tmp/package/16/svcs-25.1.1.dev78-py3-none-any.whl\n3.10-tests: commands[0]> coverage run -m pytest\n=========================================================================================================================================== test session starts ===========================================================================================================================================\nplatform darwin -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0\n                   =============\n```",
+      "extra": {
+        "pi_event_id": "0cae7fd6",
+        "pi_parent_id": "ad7771bc"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:13:10.792Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "fa4093a2",
+        "pi_parent_id": "0cae7fd6",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_cached_tokens": 0,
+    "total_steps": 2,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "pi_total_tokens": 0
+    }
+  }
+}

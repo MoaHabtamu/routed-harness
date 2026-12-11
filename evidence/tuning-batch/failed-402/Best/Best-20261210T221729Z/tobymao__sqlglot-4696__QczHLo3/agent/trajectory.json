@@ -1,0 +1,60 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2620b-16c9-721f-8e3a-349f12822317",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "router/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:20:25.266Z",
+      "source": "user",
+      "message": "SQLGlot brakes AUTOINCREMENT statement without arguments in Snowflake dialect\nHi team,\n\nI encountered an unexpected behavior with AUtOINCREMENT in Snowflake dialect\n**Fully reproducible code snippet**\nPlease include a fully reproducible code snippet or the input sql, dialect, and expected output.\nCode snippet:\n```python\nimport sqlglot\n\nprint(\n    sqlglot.parse_one(\"CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTOINCREMENT COMMENT 'id')\", \"snowflake\").sql(dialect=\"snowflake\")\n)\n```\noutput:\n```\nCREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTO_INCREMENT COMMENT 'id')\n```\n\nAs you see, `AUTOINCREMENT` was replaced with `AUTO_INCREMENT`, which causes that the query in broken.\n\n**Official Documentation**\nPlease include links to official SQL documentation related to your issue.\n - https://docs.snowflake.com/en/sql-reference/sql/create-table#syntax",
+      "extra": {
+        "pi_event_id": "48dc8959",
+        "pi_parent_id": "ff161e6f"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:20:26.163Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8a50f9d9",
+        "pi_parent_id": "ef93364b",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_cached_tokens": 0,
+    "total_steps": 2,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "pi_total_tokens": 0
+    }
+  }
+}

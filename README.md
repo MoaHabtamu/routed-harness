@@ -42,6 +42,8 @@ scripts/run-config.sh A    HELDOUT.md     # Pi pinned to the strong model, defau
 scripts/run-config.sh B    HELDOUT.md     # Pi pinned to the cheap model
 scripts/run-config.sh Best HELDOUT.md     # Pi + this plugin on router/auto
 python3 scripts/collect_traces.py && python3 scripts/results.py && scripts/check-secrets.sh
+python3 scripts/estimate_check.py   # switch-economics figures in CLAIMS.md, from traces/
+python3 scripts/scan_failures.py runs/Best evidence/tuning-batch/Best evidence/tuning-batch/failed-402/Best evidence/harbor-jobs   # S1–S4 counts in FAILURES.md
 ```
 
 API keys come from `.env` or the environment. They are never passed with `--ae`, because Harbor writes `--ae` values into its job files in plain text.
@@ -56,7 +58,7 @@ scripts/harbor-smoke.sh       # real Harbor run of configuration Best on a one-f
 
 ## Layout
 
-`src/index.ts` (Pi glue: virtual model, events, `/route`, sub-task tool) · `src/policy/` (policy file loader and `decide()`) · `src/engines/` · `src/economics.ts` (switch-cost model) · `src/features.ts` (session signals) · `src/trace.ts`, `src/receipt.ts`, `src/explain.ts` · `harbor/` · `scripts/` · `interim/` (Sim Hours world) · [`DESIGN.md`](DESIGN.md) · [`KNOWN_GAPS.md`](KNOWN_GAPS.md).
+`src/index.ts` (Pi glue: virtual model, events, `/route`, sub-task tool) · `src/policy/` (policy file loader and `decide()`) · `src/engines/` · `src/economics.ts` (switch-cost model) · `src/features.ts` (session signals) · `src/trace.ts`, `src/receipt.ts`, `src/explain.ts` · `harbor/` · `scripts/` · `interim/` (Sim Hours world) · `evidence/` (run files of the non-held-out Best/A/B runs that FAILURES.md and CLAIMS.md cite: tuning batch, Meta 402 cutoff, 8–9 December live checks, Sol-at-high diagnostic; one leaked key redacted) · [`DESIGN.md`](DESIGN.md) · [`KNOWN_GAPS.md`](KNOWN_GAPS.md).
 
 ## Credits and what is ours
 

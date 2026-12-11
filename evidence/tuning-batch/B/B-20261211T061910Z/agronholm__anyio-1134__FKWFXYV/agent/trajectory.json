@@ -1,0 +1,1535 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a263cb-c90b-71b5-ba24-3adeb99a3c1d",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "meta/muse-ember-1.1"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T06:30:29.511Z",
+      "source": "user",
+      "message": "to_process.run_sync fails to set up __main__ in worker process when run from an entry point\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n\n- [x] I have checked that my bug is still present in the latest release\n\n\n### AnyIO version\n\n4.11\n\n### Python version\n\n3.11\n\n### What happened?\n\nI have a package with an entry point defined in `pyproject.toml` and I want to run a function in a worker process. The function imports `dill`, which raises\n\n```python\n[snip]\n\n  File \"/data/ilia/envs/famo/lib/python3.11/site-packages/dill/_dill.py\", line 80, in <module>\n    import __main__ as _main_module\n          ^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named '__main__'\n```\n\nI've tried to debug this a bit, and it turns out that `importlib.util.spec_from_file_location` (used [in the worker process to set up `__main__`](https://github.com/agronholm/anyio/blob/08737af202f6610cdb8ba53fecaefd9c03269637/src/anyio/to_process.py#L230)) always returns `None` if the path does not end in `.py` or `.pyc`.\n\n`sys.modules[\"__main__\"].__spec__` is also `None` in that case.\n\n### How can we reproduce the bug?\n\nWrite a small dummy package with an entry point defined in `pyproject.toml` that runs a function in a worker process.",
+      "extra": {
+        "pi_event_id": "1b1695b6",
+        "pi_parent_id": "c3cbd503"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-11T06:30:31.279Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Fixing `__main__` setup for entry-point scripts \u2014 tracing the worker bootstrap to find the extension-less failure.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cbcefa71dfb08446cd25452407|fc_01a263cbcefa71dfb08446cd25452407",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cbcefa71dfb08446cd25452407|fc_01a263cbcefa71dfb08446cd25452407",
+            "content": "from __future__ import annotations\n\n__all__ = (\n    \"current_default_process_limiter\",\n    \"process_worker\",\n    \"run_sync\",\n)\n\nimport os\nimport pickle\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom typing import TypeVar, cast\n\nfrom ._core._eventloop import current_time, get_async_backend, get_cancelled_exc_class\nfrom ._core._exceptions import BrokenWorkerProcess\nfrom ._core._subprocesses import open_process\nfrom ._core._synchronization import CapacityLimiter\nfrom ._core._tasks import CancelScope, fail_after\nfrom .abc import ByteReceiveStream, ByteSendStream, Process\nfrom .lowlevel import RunVar, checkpoint_if_cancelled\nfrom .streams.buffered import BufferedByteReceiveStream\n\nif sys.version_info >= (3, 11):\n    from typing import TypeVarTuple, Unpack\nelse:\n    from typing_extensions import TypeVarTuple, Unpack\n\nWORKER_MAX_IDLE_TIME = 300  # 5 minutes\n\nT_Retval = TypeVar(\"T_Retval\")\nPosArgsT = TypeVarTuple(\"PosArgsT\")\n\n_process_pool_workers: RunVar[set[Process]] = RunVar(\"_process_pool_workers\")\n_process_pool_idle_workers: RunVar[deque[tuple[Process, float]]] = RunVar(\n    \"_process_pool_idle_workers\"\n)\n_default_process_limiter: RunVar[CapacityLimiter] = RunVar(\"_default_process_limiter\")\n\n\nasync def run_sync(  # type: ignore[return]\n    func: Callable[[Unpack[PosArgsT]], T_Retval],\n    *args: Unpack[PosArgsT],\n    cancellable: bool = False,\n    limiter: CapacityLimiter | None = None,\n) -> T_Retval:\n    \"\"\"\n    Call the given function with the given arguments in a worker process.\n\n    If the ``cancellable`` option is enabled and the task waiting for its completion is\n    cancelled, the worker process running it will be abruptly terminated using SIGKILL\n    (or ``terminateProcess()`` on Windows).\n\n    :param func: a callable\n    :param args: positional arguments for the callable\n    :param cancellable: ``True`` to allow cancellation of the operation while it's\n        running\n    :param limiter: capacity limiter to use to limit the total amount of processes\n        running (if omitted, the default limiter is used)\n    :raises NoEventLoopError: if no supported asynchronous event loop is running in the\n        current thread\n    :return: an awaitable that yields the return value of the function.\n\n    \"\"\"\n\n    async def send_raw_command(pickled_cmd: bytes) -> object:\n        try:\n            await stdin.send(pickled_cmd)\n            response = await buffered.receive_until(b\"\\n\", 50)\n            status, length = response.split(b\" \")\n            if status not in (b\"RETURN\", b\"EXCEPTION\"):\n                raise RuntimeError(\n                    f\"Worker process returned unexpected response: {response!r}\"\n                )\n\n            pickled_response = await buffered.receive_exactly(int(length))\n        except BaseException as exc:\n            workers.discard(process)\n            try:\n                process.kill()\n                with CancelScope(shield=True):\n                    await process.aclose()\n            except ProcessLookupError:\n                pass\n\n            if isinstance(exc, get_cancelled_exc_class()):\n                raise\n            else:\n                raise BrokenWorkerProcess from exc\n\n        retval = pickle.loads(pickled_response)\n        if status == b\"EXCEPTION\":\n            assert isinstance(retval, BaseException)\n            raise retval\n        else:\n            return retval\n\n    # First pickle the request before trying to reserve a worker process\n    await checkpoint_if_cancelled()\n    request = pickle.dumps((\"run\", func, args), protocol=pickle.HIGHEST_PROTOCOL)\n\n    # If this is the first run in this event loop thread, set up the necessary variables\n    try:\n        workers = _process_pool_workers.get()\n        idle_workers = _process_pool_idle_workers.get()\n    except LookupError:\n        workers = set()\n        idle_workers = deque()\n        _process_pool_workers.set(workers)\n        _process_pool_idle_workers.set(idle_workers)\n        get_async_backend().setup_process_pool_exit_at_shutdown(workers)\n\n    async with limiter or current_default_process_limiter():\n        # Pop processes from the pool (starting from the most recently used) until we\n        # find one that hasn't exited yet\n        process: Process\n        while idle_workers:\n            process, idle_since = idle_workers.pop()\n            if process.returncode is None:\n                stdin = cast(ByteSendStream, process.stdin)\n                buffered = BufferedByteReceiveStream(\n                    cast(ByteReceiveStream, process.stdout)\n                )\n\n                # Prune any other workers that have been idle for WORKER_MAX_IDLE_TIME\n                # seconds or longer\n                now = current_time()\n                killed_processes: list[Process] = []\n                while idle_workers:\n                    if now - idle_workers[0][1] < WORKER_MAX_IDLE_TIME:\n                        break\n\n                    process_to_kill, idle_since = idle_workers.popleft()\n                    process_to_kill.kill()\n                    workers.remove(process_to_kill)\n                    killed_processes.append(process_to_kill)\n\n                with CancelScope(shield=True):\n                    for killed_process in killed_processes:\n                        await killed_process.aclose()\n\n                break\n\n            workers.remove(process)\n        else:\n            command = [sys.executable, \"-u\", \"-m\", __name__]\n            process = await open_process(\n                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE\n            )\n            try:\n                stdin = cast(ByteSendStream, process.stdin)\n                buffered = BufferedByteReceiveStream(\n                    cast(ByteReceiveStream, process.stdout)\n                )\n                with fail_after(20):\n                    message = await buffered.receive(6)\n\n                if message != b\"READY\\n\":\n                    raise BrokenWorkerProcess(\n                        f\"Worker process returned unexpected response: {message!r}\"\n                    )\n\n                main_module_path = getattr(sys.modules[\"__main__\"], \"__file__\", None)\n                pickled = pickle.dumps(\n                    (\"init\", sys.path, main_module_path),\n                    protocol=pickle.HIGHEST_PROTOCOL,\n                )\n                await send_raw_command(pickled)\n            except (BrokenWorkerProcess, get_cancelled_exc_class()):\n                raise\n            except BaseException as exc:\n                process.kill()\n                raise BrokenWorkerProcess(\n                    \"Error during worker process initialization\"\n                ) from exc\n\n            workers.add(process)\n\n        with CancelScope(shield=not cancellable):\n            try:\n                return cast(T_Retval, await send_raw_command(request))\n            finally:\n                if process in workers:\n                    idle_workers.append((process, current_time()))\n\n\ndef current_default_process_limiter() -> CapacityLimiter:\n    \"\"\"\n    Return the capacity limiter that is used by default to limit the number of worker\n    processes.\n\n    :return: a capacity limiter object\n\n    \"\"\"\n    try:\n        return _default_process_limiter.get()\n    except LookupError:\n        limiter = CapacityLimiter(os.cpu_count() or 2)\n        _default_process_limiter.set(limiter)\n        return limiter\n\n\ndef process_worker() -> None:\n    # Redirect standard streams to os.devnull so that user code won't interfere with the\n    # parent-worker communication\n    stdin = sys.stdin\n    stdout = sys.stdout\n    sys.stdin = open(os.devnull)\n    sys.stdout = open(os.devnull, \"w\")\n\n    stdout.buffer.write(b\"READY\\n\")\n    while True:\n        retval = exception = None\n        try:\n            command, *args = pickle.load(stdin.buffer)\n        except EOFError:\n            return\n        except BaseException as exc:\n            exception = exc\n        else:\n            if command == \"run\":\n                func, args = args\n                try:\n                    retval = func(*args)\n                except BaseException as exc:\n                    exception = exc\n            elif command == \"init\":\n                main_module_path: str | None\n                sys.path, main_module_path = args\n                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n        try:\n            if exception is not None:\n                status = b\"EXCEPTION\"\n                pickled = pickle.dumps(exception, pickle.HIGHEST_PROTOCOL)\n            else:\n                status = b\"RETURN\"\n                pickled = pickle.dumps(retval, pickle.HIGHEST_PROTOCOL)\n        except BaseException as exc:\n            exception = exc\n            status = b\"EXCEPTION\"\n            pickled = pickle.dumps(exc, pickle.HIGHEST_PROTOCOL)\n\n        stdout.buffer.write(b\"%s %d\\n\" % (status, len(pickled)))\n        stdout.buffer.write(pickled)\n\n        # Respect SIGTERM\n        if isinstance(exception, SystemExit):\n            raise exception\n\n\nif __name__ == \"__main__\":\n    process_worker()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2766,
+        "completion_tokens": 91,
+        "cached_tokens": 0,
+        "cost_usd": 0.00022547,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 3,
+          "pi_total_tokens": 2857
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1894efa1",
+        "pi_parent_id": "1b1695b6",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b9886f3900b7a734f4043",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-11T06:30:33.226Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cbd34872018f01cab52866195f|fc_01a263cbd34872018f01cab52866195f",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -rn to_process tests --include=\"*.py\" | head -n 100; echo ---; ls tests/test_to_process* 2>/dev/null; find tests -name \"*process*\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cbd34872018f01cab52866195f|fc_01a263cbd34872018f01cab52866195f",
+            "content": "tests/test_to_process.py:17:    to_process,\ntests/test_to_process.py:29:    worker_pid = await to_process.run_sync(os.getpid)\ntests/test_to_process.py:31:    assert await to_process.run_sync(os.getpid) == worker_pid\ntests/test_to_process.py:36:    assert await to_process.run_sync(eval, \"sys.path\") == sys.path\ntests/test_to_process.py:41:    assert await to_process.run_sync(partial(sorted, reverse=True), [\"a\", \"b\"]) == [\ntests/test_to_process.py:50:        assert await to_process.run_sync(int, \"a\")\ntests/test_to_process.py:55:    worker_pid = await to_process.run_sync(os.getpid)\ntests/test_to_process.py:56:    await to_process.run_sync(print, \"hello\")\ntests/test_to_process.py:57:    await to_process.run_sync(print, \"world\")\ntests/test_to_process.py:58:    assert await to_process.run_sync(os.getpid) == worker_pid\ntests/test_to_process.py:63:    Test that starting to_process.run_sync() in a cancelled scope does not cause a\ntests/test_to_process.py:69:        await to_process.run_sync(os.getpid)\ntests/test_to_process.py:71:    pytest.raises(LookupError, to_process._process_pool_workers.get)\ntests/test_to_process.py:81:    worker_pid = await to_process.run_sync(os.getpid)\ntests/test_to_process.py:84:            tg.start_soon(partial(to_process.run_sync, cancellable=True), time.sleep, 5)\ntests/test_to_process.py:89:    assert await to_process.run_sync(os.getpid) != worker_pid\ntests/test_to_process.py:98:    worker_pid1 = await to_process.run_sync(os.getpid)\ntests/test_to_process.py:99:    workers = to_process._process_pool_workers.get()\ntests/test_to_process.py:100:    idle_workers = to_process._process_pool_idle_workers.get()\ntests/test_to_process.py:108:            (fake_idle_process, -to_process.WORKER_MAX_IDLE_TIME - 1)\ntests/test_to_process.py:111:        worker_pid2 = await to_process.run_sync(os.getpid)\ntests/test_to_process.py:130:    await to_process.run_sync(os.getpid)\n---\ntests/test_to_process.py\ntests/test_subprocesses.py\ntests/test_to_process.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4835,
+        "completion_tokens": 81,
+        "cached_tokens": 2676,
+        "cost_usd": 0.00018483199999999998,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4916
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c34d019a",
+        "pi_parent_id": "659c1d1b",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98888e75f2bace174d2a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-11T06:30:34.236Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cbda7671928360157d346b6c6b|fc_01a263cbda7671928360157d346b6c6b",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/tests/test_to_process.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cbda7671928360157d346b6c6b|fc_01a263cbda7671928360157d346b6c6b",
+            "content": "from __future__ import annotations\n\nimport os\nimport sys\nimport time\nfrom functools import partial\nfrom pathlib import Path\nfrom unittest.mock import Mock\n\nimport pytest\nfrom pytest import MonkeyPatch\n\nfrom anyio import (\n    CancelScope,\n    create_task_group,\n    fail_after,\n    to_process,\n    wait_all_tasks_blocked,\n)\nfrom anyio.abc import Process\n\n\nasync def test_run_sync_in_process_pool() -> None:\n    \"\"\"\n    Test that the function runs in a different process, and the same process in both\n    calls.\n\n    \"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    assert worker_pid != os.getpid()\n    assert await to_process.run_sync(os.getpid) == worker_pid\n\n\nasync def test_identical_sys_path() -> None:\n    \"\"\"Test that partial() can be used to pass keyword arguments.\"\"\"\n    assert await to_process.run_sync(eval, \"sys.path\") == sys.path\n\n\nasync def test_partial() -> None:\n    \"\"\"Test that partial() can be used to pass keyword arguments.\"\"\"\n    assert await to_process.run_sync(partial(sorted, reverse=True), [\"a\", \"b\"]) == [\n        \"b\",\n        \"a\",\n    ]\n\n\nasync def test_exception() -> None:\n    \"\"\"Test that exceptions are delivered properly.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int\"):\n        assert await to_process.run_sync(int, \"a\")\n\n\nasync def test_print() -> None:\n    \"\"\"Test that print() won't interfere with parent-worker communication.\"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    await to_process.run_sync(print, \"hello\")\n    await to_process.run_sync(print, \"world\")\n    assert await to_process.run_sync(os.getpid) == worker_pid\n\n\nasync def test_cancel_before() -> None:\n    \"\"\"\n    Test that starting to_process.run_sync() in a cancelled scope does not cause a\n    worker process to be reserved.\n\n    \"\"\"\n    with CancelScope() as scope:\n        scope.cancel()\n        await to_process.run_sync(os.getpid)\n\n    pytest.raises(LookupError, to_process._process_pool_workers.get)\n\n\n@pytest.mark.usefixtures(\"deactivate_blockbuster\")\nasync def test_cancel_during() -> None:\n    \"\"\"\n    Test that cancelling an operation on the worker process causes the process to be\n    killed.\n\n    \"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    with fail_after(4):\n        async with create_task_group() as tg:\n            tg.start_soon(partial(to_process.run_sync, cancellable=True), time.sleep, 5)\n            await wait_all_tasks_blocked()\n            tg.cancel_scope.cancel()\n\n    # The previous worker was killed so we should get a new one now\n    assert await to_process.run_sync(os.getpid) != worker_pid\n\n\nasync def test_exec_while_pruning() -> None:\n    \"\"\"\n    Test that in the case when one or more idle workers are pruned, the originally\n    selected idle worker is re-added to the queue of idle workers.\n    \"\"\"\n\n    worker_pid1 = await to_process.run_sync(os.getpid)\n    workers = to_process._process_pool_workers.get()\n    idle_workers = to_process._process_pool_idle_workers.get()\n    real_worker = next(iter(workers))\n\n    fake_idle_process = Mock(Process)\n    workers.add(fake_idle_process)\n    try:\n        # Add a mock worker process that's guaranteed to be eligible for pruning\n        idle_workers.appendleft(\n            (fake_idle_process, -to_process.WORKER_MAX_IDLE_TIME - 1)\n        )\n\n        worker_pid2 = await to_process.run_sync(os.getpid)\n        assert worker_pid1 == worker_pid2\n        fake_idle_process.kill.assert_called_once_with()\n        assert idle_workers[0][0] is real_worker\n    finally:\n        workers.discard(fake_idle_process)\n\n\nasync def test_nonexistent_main_module(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    \"\"\"\n    Test that worker process creation won't fail if the detected path to the `__main__`\n    module doesn't exist. Regression test for #696.\n    \"\"\"\n\n    script_path = tmp_path / \"badscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5438,
+        "completion_tokens": 48,
+        "cached_tokens": 4724,
+        "cost_usd": 7.6228e-05,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 5486
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "623cf619",
+        "pi_parent_id": "c43ce025",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b988972620c8e8bce4f05",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-11T06:30:37.826Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cbe6f57261bb1118ee6627ef2c|fc_01a263cbe6f57261bb1118ee6627ef2c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python3 -c \"import multiprocessing.spawn, inspect; print(inspect.getsource(multiprocessing.spawn._fixup_main_from_path))\"; python3 -c \"import multiprocessing.spawn, inspect; print(inspect.getsource(multiprocessing.spawn._get_main_spec))\" 2>&1 | head -n 200; python3 --version; ls -l /usr/local/bin/py* 2>/dev/null; which pytest; head -1 $(which pytest)"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cbe6f57261bb1118ee6627ef2c|fc_01a263cbe6f57261bb1118ee6627ef2c",
+            "content": "def _fixup_main_from_path(main_path):\n    # If this process was forked, __main__ may already be populated\n    current_main = sys.modules['__main__']\n\n    # Unfortunately, the main ipython launch script historically had no\n    # \"if __name__ == '__main__'\" guard, so we work around that\n    # by treating it like a __main__.py file\n    # See https://github.com/ipython/ipython/issues/4698\n    main_name = os.path.splitext(os.path.basename(main_path))[0]\n    if main_name == 'ipython':\n        return\n\n    # Otherwise, if __file__ already has the setting we expect,\n    # there's nothing more to do\n    if getattr(current_main, '__file__', None) == main_path:\n        return\n\n    # If the parent process has sent a path through rather than a module\n    # name we assume it is an executable script that may contain\n    # non-main code that needs to be executed\n    old_main_modules.append(current_main)\n    main_module = types.ModuleType(\"__mp_main__\")\n    main_content = runpy.run_path(main_path,\n                                  run_name=\"__mp_main__\")\n    main_module.__dict__.update(main_content)\n    sys.modules['__main__'] = sys.modules['__mp_main__'] = main_module\n\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nAttributeError: module 'multiprocessing.spawn' has no attribute '_get_main_spec'\nPython 3.12.4\n/opt/conda/envs/testbed/bin/pytest\n#!/opt/conda/envs/testbed/bin/python3.13",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6405,
+        "completion_tokens": 328,
+        "cached_tokens": 5364,
+        "cost_usd": 0.000198398,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 186,
+          "pi_total_tokens": 6733
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e625f404",
+        "pi_parent_id": "058fcfcc",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b988cd43714aa6a7e47f6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-11T06:30:39.678Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cbee9f76f1ac2ebd2fd8621aa0|fc_01a263cbee9f76f1ac2ebd2fd8621aa0",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python3 -c \"import multiprocessing.spawn, inspect; print(inspect.getsource(multiprocessing.spawn._fixup_main_from_name))\"; python3 -c \"import multiprocessing.spawn, inspect; print(inspect.getsource(multiprocessing.spawn.get_preparation_data))\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cbee9f76f1ac2ebd2fd8621aa0|fc_01a263cbee9f76f1ac2ebd2fd8621aa0",
+            "content": "def _fixup_main_from_name(mod_name):\n    # __main__.py files for packages, directories, zip archives, etc, run\n    # their \"main only\" code unconditionally, so we don't even try to\n    # populate anything in __main__, nor do we make any changes to\n    # __main__ attributes\n    current_main = sys.modules['__main__']\n    if mod_name == \"__main__\" or mod_name.endswith(\".__main__\"):\n        return\n\n    # If this process was forked, __main__ may already be populated\n    if getattr(current_main.__spec__, \"name\", None) == mod_name:\n        return\n\n    # Otherwise, __main__ may contain some non-main code where we need to\n    # support unpickling it properly. We rerun it as __mp_main__ and make\n    # the normal __main__ an alias to that\n    old_main_modules.append(current_main)\n    main_module = types.ModuleType(\"__mp_main__\")\n    main_content = runpy.run_module(mod_name,\n                                    run_name=\"__mp_main__\",\n                                    alter_sys=True)\n    main_module.__dict__.update(main_content)\n    sys.modules['__main__'] = sys.modules['__mp_main__'] = main_module\n\ndef get_preparation_data(name):\n    '''\n    Return info about parent needed by child to unpickle process object\n    '''\n    _check_not_importing_main()\n    d = dict(\n        log_to_stderr=util._log_to_stderr,\n        authkey=process.current_process().authkey,\n        )\n\n    if util._logger is not None:\n        d['log_level'] = util._logger.getEffectiveLevel()\n\n    sys_path=sys.path.copy()\n    try:\n        i = sys_path.index('')\n    except ValueError:\n        pass\n    else:\n        sys_path[i] = process.ORIGINAL_DIR\n\n    d.update(\n        name=name,\n        sys_path=sys_path,\n        sys_argv=sys.argv,\n        orig_dir=process.ORIGINAL_DIR,\n        dir=os.getcwd(),\n        start_method=get_start_method(),\n        )\n\n    # Figure out whether to initialise main in the subprocess as a module\n    # or through direct execution (or to leave it alone entirely)\n    main_module = sys.modules['__main__']\n    main_mod_name = getattr(main_module.__spec__, \"name\", None)\n    if main_mod_name is not None:\n        d['init_main_from_name'] = main_mod_name\n    elif sys.platform != 'win32' or (not WINEXE and not WINSERVICE):\n        main_path = getattr(main_module, '__file__', None)\n        if main_path is not None:\n            if (not os.path.isabs(main_path) and\n                        process.ORIGINAL_DIR is not None):\n                main_path = os.path.join(process.ORIGINAL_DIR, main_path)\n            d['init_main_from_path'] = os.path.normpath(main_path)\n\n    return d",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7106,
+        "completion_tokens": 95,
+        "cached_tokens": 6388,
+        "cost_usd": 9.6286e-05,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7201
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1ed6290d",
+        "pi_parent_id": "ef06a36d",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b988f66f36d31d19d4d5d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-11T06:30:47.735Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "reasoning_content": "Evaluating runpy as a fallback for extensionless files in anyio's to_process worker and comparing module attribute handling.\n\nExtending the fallback to handle zipapp and entry-point cases and ruling out __main__.__file__ edge cases.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc087a76b8b5fafccfe1b6af7b|fc_01a263cc087a76b8b5fafccfe1b6af7b",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cat >/tmp/test_runpy.py <<'PY'\nimport runpy, tempfile, os, sys\nfrom importlib.util import spec_from_file_location\n\ncode = \"\"\"\ndef foo(): return 42\nprint(\"name=\", __name__, \"file=\", __file__)\nif __name__ == \"__main__\":\n    print(\"main block\")\nelse:\n    print(\"not main block\")\n\"\"\"\nfor suffix in [\".py\", \"\", \".pyc\"]:\n    with tempfile.TemporaryDirectory() as td:\n        p = os.path.join(td, \"myscript\"+suffix)\n        if suffix==\".pyc\":\n            import py_compile\n            py_compile.compile(os.path.join(td,\"myscript.py\") if False else _src if False else __file__, cfile=p) if False else None\n            # simpler: write py then compile\n            src=os.path.join(td,\"myscript.py\")\n            open(src,\"w\").write(code)\n            py_compile.compile(src, cfile=p)\n        else:\n            open(p,\"w\").write(code)\n        print(\"--- suffix\", repr(suffix), p)\n        spec = spec_from_file_location(\"__mp_main__\", p)\n        print(\"spec:\", spec)\n        try:\n            res = runpy.run_path(p, run_name=\"__mp_main__\")\n            print(\"run_path ok\", res.get(\"foo\")())\n        except Exception as e:\n            print(\"run_path fail\", type(e), e)\nPY\npython3 /tmp/test_runpy.py; echo ---; cat >/tmp/myscript_noext <<'PY'\n#!/usr/bin/env python3\ndef foo(): return 42\nprint(\"name=\", __name__)\nPY\nchmod +x /tmp/myscript_noext\npython3 -c \"import runpy; print(runpy.run_path('/tmp/myscript_noext', run_name='__mp_main__'))\"\npython3 -c \"import sys; print(sys.modules['__main__'].__spec__)\" \n/tmp/myscript_noext; echo exit:$?\nhead -1 $(which pytest)\npython3 -c \"import __main__; print(__main__.__file__, __main__.__spec__)\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc087a76b8b5fafccfe1b6af7b|fc_01a263cc087a76b8b5fafccfe1b6af7b",
+            "content": "--- suffix '.py' /tmp/tmptli_c4pz/myscript.py\nspec: ModuleSpec(name='__mp_main__', loader=<_frozen_importlib_external.SourceFileLoader object at 0x7f586d779250>, origin='/tmp/tmptli_c4pz/myscript.py')\nname= __mp_main__ file= /tmp/tmptli_c4pz/myscript.py\nnot main block\nrun_path ok 42\n--- suffix '' /tmp/tmp6cve293n/myscript\nspec: None\nname= __mp_main__ file= /tmp/tmp6cve293n/myscript\nnot main block\nrun_path ok 42\n--- suffix '.pyc' /tmp/tmpi6y2pszv/myscript.pyc\nspec: ModuleSpec(name='__mp_main__', loader=<_frozen_importlib_external.SourcelessFileLoader object at 0x7f586d803350>, origin='/tmp/tmpi6y2pszv/myscript.pyc')\nname= __mp_main__ file= /tmp/tmpi6y2pszv/myscript.pyc\nnot main block\nrun_path ok 42\n---\nname= __mp_main__\n{'__name__': '__mp_main__', '__doc__': None, '__package__': '', '__loader__': None, '__spec__': None, '__file__': '/tmp/myscript_noext', '__cached__': None, '__builtins__': {'__name__': 'builtins', '__doc__': \"Built-in functions, types, exceptions, and other objects.\\n\\nThis module provides direct access to all 'built-in'\\nidentifiers of Python; for example, builtins.len is\\nthe full name for the built-in function len().\\n\\nThis module is not normally accessed explicitly by most\\napplications, but can be useful in modules that provide\\nobjects with the same name as a built-in value, but in\\nwhich the built-in of that name is also needed.\", '__package__': '', '__loader__': <class '_frozen_importlib.BuiltinImporter'>, '__spec__': ModuleSpec(name='builtins', loader=<class '_frozen_importlib.BuiltinImporter'>, origin='built-in'), '__build_class__': <built-in function __build_class__>, '__import__': <built-in function __import__>, 'abs': <built-in function abs>, 'all': <built-in function all>, 'any': <built-in function any>, 'ascii': <built-in function ascii>, 'bin': <built-in function bin>, 'breakpoint': <built-in function breakpoint>, 'callable': <built-in function callable>, 'chr': <built-in function chr>, 'compile': <built-in function compile>, 'delattr': <built-in function delattr>, 'dir': <built-in function dir>, 'divmod': <built-in function divmod>, 'eval': <built-in function eval>, 'exec': <built-in function exec>, 'format': <built-in function format>, 'getattr': <built-in function getattr>, 'globals': <built-in function globals>, 'hasattr': <built-in function hasattr>, 'hash': <built-in function hash>, 'hex': <built-in function hex>, 'id': <built-in function id>, 'input': <built-in function input>, 'isinstance': <built-in function isinstance>, 'issubclass': <built-in function issubclass>, 'iter': <built-in function iter>, 'aiter': <built-in function aiter>, 'len': <built-in function len>, 'locals': <built-in function locals>, 'max': <built-in function max>, 'min': <built-in function min>, 'next': <built-in function next>, 'anext': <built-in function anext>, 'oct': <built-in function oct>, 'ord': <built-in function ord>, 'pow': <built-in function pow>, 'print': <built-in function print>, 'repr': <built-in function repr>, 'round': <built-in function round>, 'setattr': <built-in function setattr>, 'sorted': <built-in function sorted>, 'sum': <built-in function sum>, 'vars': <built-in function vars>, 'None': None, 'Ellipsis': Ellipsis, 'NotImplemented': NotImplemented, 'False': False, 'True': True, 'bool': <class 'bool'>, 'memoryview': <class 'memoryview'>, 'bytearray': <class 'bytearray'>, 'bytes': <class 'bytes'>, 'classmethod': <class 'classmethod'>, 'complex': <class 'complex'>, 'dict': <class 'dict'>, 'enumerate': <class 'enumerate'>, 'filter': <class 'filter'>, 'float': <class 'float'>, 'frozenset': <class 'frozenset'>, 'property': <class 'property'>, 'int': <class 'int'>, 'list': <class 'list'>, 'map': <class 'map'>, 'object': <class 'object'>, 'range': <class 'range'>, 'reversed': <class 'reversed'>, 'set': <class 'set'>, 'slice': <class 'slice'>, 'staticmethod': <class 'staticmethod'>, 'str': <class 'str'>, 'super': <class 'super'>, 'tuple': <class 'tuple'>, 'type': <class 'type'>, 'zip': <class 'zip'>, '__debug__': True, 'BaseException': <class 'BaseException'>, 'BaseExceptionGroup': <class 'BaseExceptionGroup'>, 'Exception': <class 'Exception'>, 'GeneratorExit': <class 'GeneratorExit'>, 'KeyboardInterrupt': <class 'KeyboardInterrupt'>, 'SystemExit': <class 'SystemExit'>, 'ArithmeticError': <class 'ArithmeticError'>, 'AssertionError': <class 'AssertionError'>, 'AttributeError': <class 'AttributeError'>, 'BufferError': <class 'BufferError'>, 'EOFError': <class 'EOFError'>, 'ImportError': <class 'ImportError'>, 'LookupError': <class 'LookupError'>, 'MemoryError': <class 'MemoryError'>, 'NameError': <class 'NameError'>, 'OSError': <class 'OSError'>, 'ReferenceError': <class 'ReferenceError'>, 'RuntimeError': <class 'RuntimeError'>, 'StopAsyncIteration': <class 'StopAsyncIteration'>, 'StopIteration': <class 'StopIteration'>, 'SyntaxError': <class 'SyntaxError'>, 'SystemError': <class 'SystemError'>, 'TypeError': <class 'TypeError'>, 'ValueError': <class 'ValueError'>, 'Warning': <class 'Warning'>, 'FloatingPointError': <class 'FloatingPointError'>, 'OverflowError': <class 'OverflowError'>, 'ZeroDivisionError': <class 'ZeroDivisionError'>, 'BytesWarning': <class 'BytesWarning'>, 'DeprecationWarning': <class 'DeprecationWarning'>, 'EncodingWarning': <class 'EncodingWarning'>, 'FutureWarning': <class 'FutureWarning'>, 'ImportWarning': <class 'ImportWarning'>, 'PendingDeprecationWarning': <class 'PendingDeprecationWarning'>, 'ResourceWarning': <class 'ResourceWarning'>, 'RuntimeWarning': <class 'RuntimeWarning'>, 'SyntaxWarning': <class 'SyntaxWarning'>, 'UnicodeWarning': <class 'UnicodeWarning'>, 'UserWarning': <class 'UserWarning'>, 'BlockingIOError': <class 'BlockingIOError'>, 'ChildProcessError': <class 'ChildProcessError'>, 'ConnectionError': <class 'ConnectionError'>, 'FileExistsError': <class 'FileExistsError'>, 'FileNotFoundError': <class 'FileNotFoundError'>, 'InterruptedError': <class 'InterruptedError'>, 'IsADirectoryError': <class 'IsADirectoryError'>, 'NotADirectoryError': <class 'NotADirectoryError'>, 'PermissionError': <class 'PermissionError'>, 'ProcessLookupError': <class 'ProcessLookupError'>, 'TimeoutError': <class 'TimeoutError'>, 'IndentationError': <class 'IndentationError'>, 'IndexError': <class 'IndexError'>, 'KeyError': <class 'KeyError'>, 'ModuleNotFoundError': <class 'ModuleNotFoundError'>, 'NotImplementedError': <class 'NotImplementedError'>, 'RecursionError': <class 'RecursionError'>, 'UnboundLocalError': <class 'UnboundLocalError'>, 'UnicodeError': <class 'UnicodeError'>, 'BrokenPipeError': <class 'BrokenPipeError'>, 'ConnectionAbortedError': <class 'ConnectionAbortedError'>, 'ConnectionRefusedError': <class 'ConnectionRefusedError'>, 'ConnectionResetError': <class 'ConnectionResetError'>, 'TabError': <class 'TabError'>, 'UnicodeDecodeError': <class 'UnicodeDecodeError'>, 'UnicodeEncodeError': <class 'UnicodeEncodeError'>, 'UnicodeTranslateError': <class 'UnicodeTranslateError'>, 'ExceptionGroup': <class 'ExceptionGroup'>, 'EnvironmentError': <class 'OSError'>, 'IOError': <class 'OSError'>, 'open': <built-in function open>, 'quit': Use quit() or Ctrl-D (i.e. EOF) to exit, 'exit': Use exit() or Ctrl-D (i.e. EOF) to exit, 'copyright': Copyright (c) 2001-2023 Python Software Foundation.\nAll Rights Reserved.\n\nCopyright (c) 2000 BeOpen.com.\nAll Rights Reserved.\n\nCopyright (c) 1995-2001 Corporation for National Research Initiatives.\nAll Rights Reserved.\n\nCopyright (c) 1991-1995 Stichting Mathematisch Centrum, Amsterdam.\nAll Rights Reserved., 'credits':     Thanks to CWI, CNRI, BeOpen.com, Zope Corporation and a cast of thousands\n    for supporting Python development.  See www.python.org for more information., 'license': Type license() to see the full license text, 'help': Type help() for interactive help, or help(object) for help about object.}, 'foo': <function foo at 0x7c627b2e3060>}\nNone\nname= __main__\nexit:0\n#!/opt/conda/envs/testbed/bin/python3.13\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nAttributeError: module '__main__' has no attribute '__file__'. Did you mean: '__name__'?\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7836,
+        "completion_tokens": 1541,
+        "cached_tokens": 7028,
+        "cost_usd": 0.0006099659999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 999,
+          "pi_total_tokens": 9377
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9eb7010a",
+        "pi_parent_id": "1c04e9bf",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98916d6e15e5aa81461d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-11T06:31:10.054Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Confirmed: extension-less scripts get no loader from `spec_from_file_location`, so `__main__` vanishes. I'll add a `runpy` fallback and guarantee `__main__` always exists.",
+      "reasoning_content": "Evaluating run_path for all cases while checking loader behavior, package name handling, and Windows exe stub edge cases.\n\nAdding a spec-loader check with a run_path fallback and exception handling to avoid breaking worker init on binary exe files.\n\nEvaluating a SourceFileLoader fallback and empty-module guard to avoid breaking Windows exe entrypoints.\n\nSwitching to runpy.run_path for extensionless scripts and registering __main__ before execution.\n\nExtending the fallback to handle extensionless scripts and Windows .exe cases while keeping exception behavior consistent.\n\nAdding a pre-registration fallback for extensionless scripts and handling loader-none and nonexistent-file cases.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc619d74c4b052cf0b57a8f2ca|fc_01a263cc619d74c4b052cf0b57a8f2ca",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/docs/versionhistory.rst",
+            "limit": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc619d74c4b052cf0b57a8f2ca|fc_01a263cc619d74c4b052cf0b57a8f2ca",
+            "content": "Version history\n===============\n\nThis library adheres to `Semantic Versioning 2.0 <http://semver.org/>`_.\n\n**UNRELEASED**\n\n- Added the ``local_port`` parameter to :func:`connect_tcp` to allow binding to a\n  specific local port before connecting\n  (`#1067 <https://github.com/agronholm/anyio/issues/1067>`_; PR by @nullwiz)\n- Added support for custom capacity limiters in async path and file I/O\n  functions and classes\n- Added the ``create_task()`` task group method for easier asyncio migration\n  and to allow retrieving task return values more easily\n- Improved the error message when a known backend is not installed to suggest the\n  install command\n  (`#1115 <https://github.com/agronholm/anyio/pull/1115>`_; PR by @EmmanuelNiyonshuti)\n- Improved ``anyio.Path`` to preserve subclass types by returning ``Self`` in methods\n  that return path objects\n  (`#1130 <https://github.com/agronholm/anyio/issues/1130>`_; PR by @EmmanuelNiyonshuti)\n- Changed the parameter type annotation in ``anyio.Path.write_bytes()`` to accept\n  any ``ReadableBuffer``, thus allowing it to accept ``bytearray`` and ``memoryview`` to\n  match ``pathlib.Path.write_bytes()``\n  (`#1135 <https://github.com/agronholm/anyio/issues/1135>`_; PR by @SAY-5)\n- Fixed cancellation exception escaping a cancel scope when triggered via\n  ``check_cancelled()`` in a worker thread\n  (`#1113 <https://github.com/agronholm/anyio/issues/1113>`_)\n- Fixed ``TaskGroup`` raising ``AttributeError`` instead of a clear error when entered\n  more than once\n  (`#1109 <https://github.com/agronholm/anyio/issues/1109>`_; PR by @bahtya)\n- Fixed lost type information when passing arguments to ``lru_cache``\n  (`#1104 <https://github.com/agronholm/anyio/pull/1104>`_; PR by @Graeme22)\n- Fixed test resumption after ``KeyboardInterrupt`` in async generator fixtures on the\n  asyncio backend\n  (`#1060 <https://github.com/agronholm/anyio/issues/1060>`_; PR by @EmmanuelNiyonshuti)\n- Fixed ``SocketListener.from_socket()`` returning a TCP listener for ``AF_UNIX``\n  listening sockets, causing ``accept()`` to fail with ``ENOTSUP``\n  (`#1132 <https://github.com/agronholm/anyio/issues/1132>`_; PR by @kudato)\n\n**4.13.0**\n\n- Dropped support for Python 3.9\n- Added a ``ttl`` parameter to the ``anyio.functools.lru_cache`` wrapper\n  (`#1073 <https://github.com/agronholm/anyio/pull/1073>`_; PR by @Graeme22)\n- Widened the type annotations of file I/O streams to accept ``IO[bytes]``\n  instead of just ``BinaryIO``\n  (`#1078 <https://github.com/agronholm/anyio/issues/1078>`_)\n- Fixed ``anyio.Path`` not being compatible with Python 3.15 due to the removal of\n  ``pathlib.Path.is_reserved()`` and the addition of ``pathlib.Path.__vfspath__()``\n  (`#1061 <https://github.com/agronholm/anyio/issues/1061>`_; PR by @veeceey)\n- Fixed the ``BrokenResourceError`` raised by the asyncio ``SocketStream`` not having\n  the original exception as its cause\n  (`#1055 <https://github.com/agronholm/anyio/issues/1055>`_; PR by @veeceey)\n- Fixed the ``TypeError`` raised when using \"func\" as a parameter name in\n  ``pytest.mark.parametrize`` when using the pytest plugin\n  (`#1068 <https://github.com/agronholm/anyio/pull/1068>`_; PR by @JohnnyDeuss)\n- Fixed the pytest plugin not running tests that had the ``anyio`` marker added\n  programmatically via ``pytest_collection_modifyitems``\n  (`#422 <https://github.com/agronholm/anyio/issues/422>`_; PR by @chbndrhnns)\n- Fixed cancellation exceptions leaking from a ``CancelScope`` on asyncio when they are\n\n[1225 more lines in file. Use offset=61 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11639,
+        "completion_tokens": 4615,
+        "cached_tokens": 7796,
+        "cost_usd": 0.001899852,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 4366,
+          "pi_total_tokens": 16254
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3d360ba6",
+        "pi_parent_id": "0b2b68da",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b989903289b719d44449c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-11T06:31:12.162Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc6d23725f8a03d7a725579eee|fc_01a263cc6d23725f8a03d7a725579eee",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "edits": [
+              {
+                "newText": "import os\nimport pickle\nimport runpy\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom types import ModuleType",
+                "oldText": "import os\nimport pickle\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc6d23725f8a03d7a725579eee|fc_01a263cc6d23725f8a03d7a725579eee",
+            "content": "Successfully replaced 1 block(s) in /testbed/src/anyio/to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17124,
+        "completion_tokens": 170,
+        "cached_tokens": 11636,
+        "cost_usd": 0.00046693200000000003,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 4,
+          "pi_total_tokens": 17294
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "29bf9453",
+        "pi_parent_id": "26d6b7d0",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98af97099e1396484ab7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-11T06:31:16.930Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc797574dd8f022cbaf49327c3|fc_01a263cc797574dd8f022cbaf49327c3",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "edits": [
+              {
+                "newText": "            elif command == \"init\":\n                main_module_path: str | None\n                sys.path, main_module_path = args\n                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            spec.loader.exec_module(main)\n                        elif os.path.splitext(main_module_path)[1].lower() != \".exe\":\n                            # spec_from_file_location() returns None for files\n                            # without a recognized extension (e.g. entry point\n                            # scripts installed without a .py suffix), so fall\n                            # back to executing the file with runpy, mirroring\n                            # what multiprocessing does in this situation.\n                            # Native executable launchers (e.g. .exe files on\n                            # Windows) are not Python source files, so skip\n                            # executing those.\n                            main = ModuleType(\"__mp_main__\")\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            main.__dict__.update(\n                                runpy.run_path(\n                                    main_module_path, run_name=\"__mp_main__\"\n                                )\n                            )\n                    except BaseException as exc:\n                        exception = exc\n\n                if \"__main__\" not in sys.modules:\n                    # Ensure that __main__ exists in the worker process even if\n                    # the parent's main module could not be located or loaded\n                    # (e.g. when there is no __main__.__file__, as with ``python -c``\n                    # or an interactive interpreter, or when the entry point is a\n                    # native executable launcher). Some libraries (e.g. dill)\n                    # unconditionally import __main__.\n                    main = ModuleType(\"__mp_main__\")\n                    if main_module_path:\n                        main.__file__ = main_module_path\n\n                    sys.modules[\"__mp_main__\"] = main\n                    sys.modules[\"__main__\"] = main",
+                "oldText": "            elif command == \"init\":\n                main_module_path: str | None\n                sys.path, main_module_path = args\n                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc797574dd8f022cbaf49327c3|fc_01a263cc797574dd8f022cbaf49327c3",
+            "content": "Successfully replaced 1 block(s) in /testbed/src/anyio/to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17332,
+        "completion_tokens": 758,
+        "cached_tokens": 17012,
+        "cost_usd": 0.000321724,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 18090
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "78686496",
+        "pi_parent_id": "ff26a30f",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98b2c19347d08252441a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-11T06:31:21.163Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "reasoning_content": "Analyzing runpy module registration edge cases and __file__ attribute handling for __main__.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc91807489b5b1cdc6f7832dcb|fc_01a263cc91807489b5b1cdc6f7832dcb",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python3 -c \"import inspect, runpy; print(inspect.getsource(runpy._run_module_code)); print(inspect.getsource(runpy._TempModule)); print(inspect.getsource(runpy.run_path))\""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc91807489b5b1cdc6f7832dcb|fc_01a263cc91807489b5b1cdc6f7832dcb",
+            "content": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/opt/conda/lib/python3.12/inspect.py\", line 1279, in getsource\n    lines, lnum = getsourcelines(object)\n                  ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/inspect.py\", line 1261, in getsourcelines\n    lines, lnum = findsource(object)\n                  ^^^^^^^^^^^^^^^^^^\n  File \"/opt/conda/lib/python3.12/inspect.py\", line 1090, in findsource\n    raise OSError('could not get source code')\nOSError: could not get source code\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18128,
+        "completion_tokens": 662,
+        "cached_tokens": 17268,
+        "cost_usd": 0.000326436,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 553,
+          "pi_total_tokens": 18790
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "338cddc8",
+        "pi_parent_id": "04204782",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98b65c0cdcc9de3e4c5e",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-11T06:31:23.082Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cc97ef76bcba7db68aad1c22ff|fc_01a263cc97ef76bcba7db68aad1c22ff",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python3 - << 'PY'\nimport runpy, inspect\nprint(runpy.__file__)\nPY\ngrep -n \"class _TempModule\\|def _run_module_code\\|def run_path\" -A 40 /opt/conda/lib/python3.12/runpy.py | head -n 120"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cc97ef76bcba7db68aad1c22ff|fc_01a263cc97ef76bcba7db68aad1c22ff",
+            "content": "/opt/conda/lib/python3.12/runpy.py\n26:class _TempModule(object):\n27-    \"\"\"Temporarily replace a module in sys.modules with an empty namespace\"\"\"\n28-    def __init__(self, mod_name):\n29-        self.mod_name = mod_name\n30-        self.module = ModuleType(mod_name)\n31-        self._saved_module = []\n32-\n33-    def __enter__(self):\n34-        mod_name = self.mod_name\n35-        try:\n36-            self._saved_module.append(sys.modules[mod_name])\n37-        except KeyError:\n38-            pass\n39-        sys.modules[mod_name] = self.module\n40-        return self\n41-\n42-    def __exit__(self, *args):\n43-        if self._saved_module:\n44-            sys.modules[self.mod_name] = self._saved_module[0]\n45-        else:\n46-            del sys.modules[self.mod_name]\n47-        self._saved_module = []\n48-\n49-class _ModifiedArgv0(object):\n50-    def __init__(self, value):\n51-        self.value = value\n52-        self._saved_value = self._sentinel = object()\n53-\n54-    def __enter__(self):\n55-        if self._saved_value is not self._sentinel:\n56-            raise RuntimeError(\"Already preserving saved value\")\n57-        self._saved_value = sys.argv[0]\n58-        sys.argv[0] = self.value\n59-\n60-    def __exit__(self, *args):\n61-        self.value = self._sentinel\n62-        sys.argv[0] = self._saved_value\n63-\n64-# TODO: Replace these helpers with importlib._bootstrap_external functions.\n65-def _run_code(code, run_globals, init_globals=None,\n66-              mod_name=None, mod_spec=None,\n--\n91:def _run_module_code(code, init_globals=None,\n92-                    mod_name=None, mod_spec=None,\n93-                    pkg_name=None, script_name=None):\n94-    \"\"\"Helper to run code in new namespace with sys modified\"\"\"\n95-    fname = script_name if mod_spec is None else mod_spec.origin\n96-    with _TempModule(mod_name) as temp_module, _ModifiedArgv0(fname):\n97-        mod_globals = temp_module.module.__dict__\n98-        _run_code(code, mod_globals, init_globals,\n99-                  mod_name, mod_spec, pkg_name, script_name)\n100-    # Copy the globals of the temporary module, as they\n101-    # may be cleared when the temporary module goes away\n102-    return mod_globals.copy()\n103-\n104-# Helper to get the full name, spec and code for a module\n105-def _get_module_details(mod_name, error=ImportError):\n106-    if mod_name.startswith(\".\"):\n107-        raise error(\"Relative module names not supported\")\n108-    pkg_name, _, _ = mod_name.rpartition(\".\")\n109-    if pkg_name:\n110-        # Try importing the parent to avoid catching initialization errors\n111-        try:\n112-            __import__(pkg_name)\n113-        except ImportError as e:\n114-            # If the parent or higher ancestor package is missing, let the\n115-            # error be raised by find_spec() below and then be caught. But do\n116-            # not allow other errors to be caught.\n117-            if e.name is None or (e.name != pkg_name and\n118-                    not pkg_name.startswith(e.name + \".\")):\n119-                raise\n120-        # Warn if the module has already been imported under its normal name\n121-        existing = sys.modules.get(mod_name)\n122-        if existing is not None and not hasattr(existing, \"__path__\"):\n123-            from warnings import warn\n124-            msg = \"{mod_name!r} found in sys.modules after import of \" \\\n125-                \"package {pkg_name!r}, but prior to execution of \" \\\n126-                \"{mod_name!r}; this may result in unpredictable \" \\\n127-                \"behaviour\".format(mod_name=mod_name, pkg_name=pkg_name)\n128-            warn(RuntimeWarning(msg))\n129-\n130-    try:\n131-        spec = importlib.util.find_spec(mod_name)\n--\n262:def run_path(path_name, init_globals=None, run_name=None):\n263-    \"\"\"Execute code located at the specified filesystem location.\n264-\n265-       path_name -- filesystem location of a Python script, zipfile,\n266-       or directory containing a top level __main__.py script.\n267-\n268-       Optional arguments:\n269-       init_globals -- dictionary used to pre-populate the module\u2019s\n270-       globals dictionary before the code is executed.\n271-\n272-       run_name -- if not None, this will be used to set __name__;\n273-       otherwise, '<run_path>' will be used for __name__.\n274-\n275-       Returns the resulting module globals dictionary.\n276-    \"\"\"\n277-    if run_name is None:\n278-        run_name = \"<run_path>\"\n279-    pkg_name = run_name.rpartition(\".\")[0]\n280-    from pkgutil import get_importer\n281-    importer = get_importer(path_name)\n282-    if isinstance(importer, type(None)):\n283-        # Not a valid sys.path entry, so run the code directly\n284-        # execfile() doesn't help as we want to allow compiled files\n285-        code, fname = _get_code_from_file(run_name, path_name)\n286-        return _run_module_code(code, init_globals, run_name,\n287-                                pkg_name=pkg_name, script_name=fname)\n288-    else:\n289-        # Finder is defined for path, so add it to\n290-        # the start of sys.path\n291-        sys.path.insert(0, path_name)\n292-        try:\n293-            # Here's where things are a little different from the run_module\n294-            # case. There, we only had to replace the module in sys while the\n295-            # code was running and doing so was somewhat optional. Here, we\n296-            # have no choice and we have to remove it even while we read the\n297-            # code. If we don't do this, a __loader__ attribute in the",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18947,
+        "completion_tokens": 102,
+        "cached_tokens": 18036,
+        "cost_usd": 0.000135542,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 19049
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4f2bce15",
+        "pi_parent_id": "4c85638d",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98ba92d67f62fc2f41a8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-11T06:31:25.037Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cca095762cb4d9fcf7d6899e40|fc_01a263cca095762cb4d9fcf7d6899e40",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -n '64,95p' /opt/conda/lib/python3.12/runpy.py; sed -n '288,340p' /opt/conda/lib/python3.12/runpy.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cca095762cb4d9fcf7d6899e40|fc_01a263cca095762cb4d9fcf7d6899e40",
+            "content": "# TODO: Replace these helpers with importlib._bootstrap_external functions.\ndef _run_code(code, run_globals, init_globals=None,\n              mod_name=None, mod_spec=None,\n              pkg_name=None, script_name=None):\n    \"\"\"Helper to run code in nominated namespace\"\"\"\n    if init_globals is not None:\n        run_globals.update(init_globals)\n    if mod_spec is None:\n        loader = None\n        fname = script_name\n        cached = None\n    else:\n        loader = mod_spec.loader\n        fname = mod_spec.origin\n        cached = mod_spec.cached\n        if pkg_name is None:\n            pkg_name = mod_spec.parent\n    run_globals.update(__name__ = mod_name,\n                       __file__ = fname,\n                       __cached__ = cached,\n                       __doc__ = None,\n                       __loader__ = loader,\n                       __package__ = pkg_name,\n                       __spec__ = mod_spec)\n    exec(code, run_globals)\n    return run_globals\n\ndef _run_module_code(code, init_globals=None,\n                    mod_name=None, mod_spec=None,\n                    pkg_name=None, script_name=None):\n    \"\"\"Helper to run code in new namespace with sys modified\"\"\"\n    fname = script_name if mod_spec is None else mod_spec.origin\n    else:\n        # Finder is defined for path, so add it to\n        # the start of sys.path\n        sys.path.insert(0, path_name)\n        try:\n            # Here's where things are a little different from the run_module\n            # case. There, we only had to replace the module in sys while the\n            # code was running and doing so was somewhat optional. Here, we\n            # have no choice and we have to remove it even while we read the\n            # code. If we don't do this, a __loader__ attribute in the\n            # existing __main__ module may prevent location of the new module.\n            mod_name, mod_spec, code = _get_main_module_details()\n            with _TempModule(run_name) as temp_module, \\\n                 _ModifiedArgv0(path_name):\n                mod_globals = temp_module.module.__dict__\n                return _run_code(code, mod_globals, init_globals,\n                                    run_name, mod_spec, pkg_name).copy()\n        finally:\n            try:\n                sys.path.remove(path_name)\n            except ValueError:\n                pass\n\n\nif __name__ == \"__main__\":\n    # Run the module specified as the next command line argument\n    if len(sys.argv) < 2:\n        print(\"No module specified for execution\", file=sys.stderr)\n    else:\n        del sys.argv[0] # Make the requested module sys.argv[0]\n        _run_module_as_main(sys.argv[0])",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20442,
+        "completion_tokens": 192,
+        "cached_tokens": 18932,
+        "cost_usd": 0.000210764,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 103,
+          "pi_total_tokens": 20634
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c77aa015",
+        "pi_parent_id": "09bef7ab",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98bc12a8ebab1a364e94",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-11T06:31:30.946Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "`runpy` executes in a temp module, so `import __main__` during top-level code would see an empty namespace. I'll switch the fallback to `SourceFileLoader` which executes directly in the registered module.",
+      "reasoning_content": "Analyzing multiprocessing module globals handling and dict copy behavior for function __globals__ references.\n\nSwitching the fallback to SourceFileLoader.exec_module to unify execution semantics with the spec branch.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263ccb4b774779d639ae659578338|fc_01a263ccb4b774779d639ae659578338",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python3 - << 'PY'\nfrom importlib.machinery import SourceFileLoader\nfrom importlib.util import spec_from_loader, module_from_spec\nimport types, sys, os, tempfile\ncode=\"\"\"\nimport __main__ as m\nx_before=1\ntry:\n    print(\"during exec __main__.x_before=\", m.x_before)\nexcept Exception as e:\n    print(\"during exec fail\", e)\ndef foo(): return x_before\nprint(\"name\",__name__,\"file\",__file__,\"loader\",__loader__,\"spec\",__spec__,\"package\",__package__)\n\"\"\"\nwith tempfile.TemporaryDirectory() as td:\n    p=os.path.join(td,\"myscript\")\n    open(p,\"w\").write(code)\n    loader=SourceFileLoader(\"__mp_main__\", p)\n    spec=spec_from_loader(\"__mp_main__\", loader)\n    print(spec)\n    main=module_from_spec(spec)\n    sys.modules[\"__mp_main__\"]=main\n    sys.modules[\"__main__\"]=main\n    loader.exec_module(main)\n    print(\"after\", main.__dict__.keys(), main.foo())\n    # cleanup ?\nPY"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263ccb4b774779d639ae659578338|fc_01a263ccb4b774779d639ae659578338",
+            "content": "ModuleSpec(name='__mp_main__', loader=<_frozen_importlib_external.SourceFileLoader object at 0x769f38be58e0>, origin='/tmp/tmptlhkl_t8/myscript')\nduring exec __main__.x_before= 1\nname __mp_main__ file /tmp/tmptlhkl_t8/myscript loader <_frozen_importlib_external.SourceFileLoader object at 0x769f38be58e0> spec ModuleSpec(name='__mp_main__', loader=<_frozen_importlib_external.SourceFileLoader object at 0x769f38be58e0>, origin='/tmp/tmptlhkl_t8/myscript') package \nafter dict_keys(['__name__', '__doc__', '__package__', '__loader__', '__spec__', '__file__', '__builtins__', 'm', 'x_before', 'foo']) 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21225,
+        "completion_tokens": 1103,
+        "cached_tokens": 20340,
+        "cost_usd": 0.00048868,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 729,
+          "pi_total_tokens": 22328
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5a5b146d",
+        "pi_parent_id": "fc4e6b7f",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98bebf327ac8b2454fb3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-11T06:31:33.306Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263ccbf5c7690a5ea55137b9292d0|fc_01a263ccbf5c7690a5ea55137b9292d0",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "offset": 1,
+            "limit": 30
+          }
+        },
+        {
+          "tool_call_id": "call_01a263ccc00c7301a9fabb3b0176457a|fc_01a263ccc00c7301a9fabb3b0176457a",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "offset": 210
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263ccbf5c7690a5ea55137b9292d0|fc_01a263ccbf5c7690a5ea55137b9292d0",
+            "content": "from __future__ import annotations\n\n__all__ = (\n    \"current_default_process_limiter\",\n    \"process_worker\",\n    \"run_sync\",\n)\n\nimport os\nimport pickle\nimport runpy\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom types import ModuleType\nfrom typing import TypeVar, cast\n\nfrom ._core._eventloop import current_time, get_async_backend, get_cancelled_exc_class\nfrom ._core._exceptions import BrokenWorkerProcess\nfrom ._core._subprocesses import open_process\nfrom ._core._synchronization import CapacityLimiter\nfrom ._core._tasks import CancelScope, fail_after\nfrom .abc import ByteReceiveStream, ByteSendStream, Process\nfrom .lowlevel import RunVar, checkpoint_if_cancelled\nfrom .streams.buffered import BufferedByteReceiveStream\n\nif sys.version_info >= (3, 11):\n    from typing import TypeVarTuple, Unpack\n\n[271 more lines in file. Use offset=31 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a263ccc00c7301a9fabb3b0176457a|fc_01a263ccc00c7301a9fabb3b0176457a",
+            "content": "# parent-worker communication\n    stdin = sys.stdin\n    stdout = sys.stdout\n    sys.stdin = open(os.devnull)\n    sys.stdout = open(os.devnull, \"w\")\n\n    stdout.buffer.write(b\"READY\\n\")\n    while True:\n        retval = exception = None\n        try:\n            command, *args = pickle.load(stdin.buffer)\n        except EOFError:\n            return\n        except BaseException as exc:\n            exception = exc\n        else:\n            if command == \"run\":\n                func, args = args\n                try:\n                    retval = func(*args)\n                except BaseException as exc:\n                    exception = exc\n            elif command == \"init\":\n                main_module_path: str | None\n                sys.path, main_module_path = args\n                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            spec.loader.exec_module(main)\n                        elif os.path.splitext(main_module_path)[1].lower() != \".exe\":\n                            # spec_from_file_location() returns None for files\n                            # without a recognized extension (e.g. entry point\n                            # scripts installed without a .py suffix), so fall\n                            # back to executing the file with runpy, mirroring\n                            # what multiprocessing does in this situation.\n                            # Native executable launchers (e.g. .exe files on\n                            # Windows) are not Python source files, so skip\n                            # executing those.\n                            main = ModuleType(\"__mp_main__\")\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            main.__dict__.update(\n                                runpy.run_path(\n                                    main_module_path, run_name=\"__mp_main__\"\n                                )\n                            )\n                    except BaseException as exc:\n                        exception = exc\n\n                if \"__main__\" not in sys.modules:\n                    # Ensure that __main__ exists in the worker process even if\n                    # the parent's main module could not be located or loaded\n                    # (e.g. when there is no __main__.__file__, as with ``python -c``\n                    # or an interactive interpreter, or when the entry point is a\n                    # native executable launcher). Some libraries (e.g. dill)\n                    # unconditionally import __main__.\n                    main = ModuleType(\"__mp_main__\")\n                    if main_module_path:\n                        main.__file__ = main_module_path\n\n                    sys.modules[\"__mp_main__\"] = main\n                    sys.modules[\"__main__\"] = main\n        try:\n            if exception is not None:\n                status = b\"EXCEPTION\"\n                pickled = pickle.dumps(exception, pickle.HIGHEST_PROTOCOL)\n            else:\n                status = b\"RETURN\"\n                pickled = pickle.dumps(retval, pickle.HIGHEST_PROTOCOL)\n        except BaseException as exc:\n            exception = exc\n            status = b\"EXCEPTION\"\n            pickled = pickle.dumps(exc, pickle.HIGHEST_PROTOCOL)\n\n        stdout.buffer.write(b\"%s %d\\n\" % (status, len(pickled)))\n        stdout.buffer.write(pickled)\n\n        # Respect SIGTERM\n        if isinstance(exception, SystemExit):\n            raise exception\n\n\nif __name__ == \"__main__\":\n    process_worker()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22494,
+        "completion_tokens": 252,
+        "cached_tokens": 21108,
+        "cost_usd": 0.000227436,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 101,
+          "pi_total_tokens": 22746
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "118e0692",
+        "pi_parent_id": "b0a9b9c5",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98c45299caf483ab4bb1",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-11T06:31:37.060Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263ccc970709eb9b5f25d51951725|fc_01a263ccc970709eb9b5f25d51951725",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "edits": [
+              {
+                "oldText": "import os\nimport pickle\nimport runpy\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom types import ModuleType",
+                "newText": "import os\nimport pickle\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.machinery import SourceFileLoader\nfrom importlib.util import module_from_spec, spec_from_file_location, spec_from_loader\nfrom types import ModuleType"
+              },
+              {
+                "oldText": "                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            spec.loader.exec_module(main)\n                        elif os.path.splitext(main_module_path)[1].lower() != \".exe\":\n                            # spec_from_file_location() returns None for files\n                            # without a recognized extension (e.g. entry point\n                            # scripts installed without a .py suffix), so fall\n                            # back to executing the file with runpy, mirroring\n                            # what multiprocessing does in this situation.\n                            # Native executable launchers (e.g. .exe files on\n                            # Windows) are not Python source files, so skip\n                            # executing those.\n                            main = ModuleType(\"__mp_main__\")\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            main.__dict__.update(\n                                runpy.run_path(\n                                    main_module_path, run_name=\"__mp_main__\"\n                                )\n                            )\n                    except BaseException as exc:\n                        exception = exc",
+                "newText": "                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if not (spec and spec.loader) and (\n                            os.path.splitext(main_module_path)[1].lower() != \".exe\"\n                        ):\n                            # spec_from_file_location() returns None for files\n                            # without a recognized extension (e.g. entry point\n                            # scripts installed without a .py suffix, whose\n                            # __spec__ is also None), so fall back to loading\n                            # the file as a source file. Native executable\n                            # launchers (e.g. .exe files on Windows) are not\n                            # Python source files, so skip executing those.\n                            loader = SourceFileLoader(\n                                \"__mp_main__\", main_module_path\n                            )\n                            spec = spec_from_loader(\"__mp_main__\", loader)\n\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            sys.modules[\"__mp_main__\"] = main\n                            sys.modules[\"__main__\"] = main\n                            spec.loader.exec_module(main)\n                    except BaseException as exc:\n                        exception = exc"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263ccc970709eb9b5f25d51951725|fc_01a263ccc970709eb9b5f25d51951725",
+            "content": "Successfully replaced 2 block(s) in /testbed/src/anyio/to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23776,
+        "completion_tokens": 802,
+        "cached_tokens": 0,
+        "cost_usd": 0.0019450200000000002,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 80,
+          "pi_total_tokens": 24578
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e2d4e5ea",
+        "pi_parent_id": "ffe10bb1",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98c6a41a4a59c1b1470e",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-11T06:31:59.466Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd2257717da9835d514adceb5c|fc_01a263cd2257717da9835d514adceb5c",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/tests/test_to_process.py",
+            "edits": [
+              {
+                "oldText": "    script_path = tmp_path / \"badscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)",
+                "newText": "    script_path = tmp_path / \"badscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)\n\n\nasync def test_extensionless_main_module(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    \"\"\"\n    Test that worker processes can load an extensionless main module (such\n    as an entry point script) and that __main__ is available in the worker.\n    \"\"\"\n\n    script_path = tmp_path / \"entry_point_script\"\n    script_path.write_text(\n        \"main_value = 123\\n\\n\\n\"\n        \"def get_main_value():\\n    return main_value\\n\"\n    )\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n    assert (\n        await to_process.run_sync(eval, \"__import__('__main__').main_value\") == 123\n    )\n    assert (\n        await to_process.run_sync(\n            eval, \"__import__('__main__').get_main_value()\"\n        )\n        == 123\n    )\n\n\nasync def test_main_module_missing(monkeypatch: MonkeyPatch) -> None:\n    \"\"\"\n    Test that __main__ is importable in the worker process even when the parent\n    process has no __main__.__file__ (e.g. when run via ``python -c``).\n    \"\"\"\n\n    monkeypatch.delattr(\"__main__.__file__\", raising=False)\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd2257717da9835d514adceb5c|fc_01a263cd2257717da9835d514adceb5c",
+            "content": "Successfully replaced 1 block(s) in /testbed/tests/test_to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24616,
+        "completion_tokens": 834,
+        "cached_tokens": 23668,
+        "cost_usd": 0.000405596,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 327,
+          "pi_total_tokens": 25450
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "90978719",
+        "pi_parent_id": "0f5d9ed6",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98dc3ac72765da2a423b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-11T06:32:02.475Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd31d7775a8d1e9d5e8e764e9d|fc_01a263cd31d7775a8d1e9d5e8e764e9d",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/docs/versionhistory.rst",
+            "edits": [
+              {
+                "newText": "**UNRELEASED**\n\n- Fixed ``to_process.run_sync()`` failing to set up ``__main__`` in the worker\n  process when the main module is an extensionless entry point script\n- Added the ``local_port`` parameter",
+                "oldText": "**UNRELEASED**\n\n- Added the ``local_port`` parameter"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd31d7775a8d1e9d5e8e764e9d|fc_01a263cd31d7775a8d1e9d5e8e764e9d",
+            "content": "Successfully replaced 1 block(s) in /testbed/docs/versionhistory.rst.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25480,
+        "completion_tokens": 387,
+        "cached_tokens": 22388,
+        "cost_usd": 0.000396666,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 242,
+          "pi_total_tokens": 25867
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "352c540b",
+        "pi_parent_id": "eafbece4",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98e0aa6cacfeefd34564",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-11T06:32:04.502Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd399475b08de65ee1cfce1f35|fc_01a263cd399475b08de65ee1cfce1f35",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python -m pytest tests/test_to_process.py -v 2>&1 | tail -n 50"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd399475b08de65ee1cfce1f35|fc_01a263cd399475b08de65ee1cfce1f35",
+            "content": "/opt/conda/bin/python: No module named pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25908,
+        "completion_tokens": 86,
+        "cached_tokens": 24564,
+        "cost_usd": 0.000173308,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 19,
+          "pi_total_tokens": 25994
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6fda5d27",
+        "pi_parent_id": "1f6a77df",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98e3d5d111a944894134",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-11T06:32:06.362Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd40d976c3a79bb327b2861ec6|fc_01a263cd40d976c3a79bb327b2861ec6",
+          "function_name": "bash",
+          "arguments": {
+            "command": "which python; python --version; ls /opt/conda/envs/testbed/bin/py* ; /opt/conda/envs/testbed/bin/python -m pytest tests/test_to_process.py -v 2>&1 | tail -n 80"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd40d976c3a79bb327b2861ec6|fc_01a263cd40d976c3a79bb327b2861ec6",
+            "content": "/opt/conda/bin/python\nPython 3.12.4\n/opt/conda/envs/testbed/bin/py.test\n/opt/conda/envs/testbed/bin/pydoc\n/opt/conda/envs/testbed/bin/pydoc3\n/opt/conda/envs/testbed/bin/pydoc3.13\n/opt/conda/envs/testbed/bin/pygmentize\n/opt/conda/envs/testbed/bin/pytest\n/opt/conda/envs/testbed/bin/python\n/opt/conda/envs/testbed/bin/python3\n/opt/conda/envs/testbed/bin/python3-config\n/opt/conda/envs/testbed/bin/python3.1\n/opt/conda/envs/testbed/bin/python3.13\n/opt/conda/envs/testbed/bin/python3.13-config\n============================= test session starts ==============================\nplatform linux -- Python 3.13.13, pytest-9.0.3, pluggy-1.6.0 -- /opt/conda/envs/testbed/bin/python\ncachedir: .pytest_cache\nrootdir: /testbed\nconfigfile: pyproject.toml\nplugins: anyio-4.13.0.post25, mock-3.15.1, timeout-2.4.0\ntimeout: 20.0s\ntimeout method: signal\ntimeout func_only: False\ncollecting ... collected 44 items\n\ntests/test_to_process.py::test_run_sync_in_process_pool[asyncio] PASSED  [  2%]\ntests/test_to_process.py::test_run_sync_in_process_pool[asyncio+uvloop] PASSED [  4%]\ntests/test_to_process.py::test_run_sync_in_process_pool[asyncio+eager] PASSED [  6%]\ntests/test_to_process.py::test_run_sync_in_process_pool[trio] PASSED     [  9%]\ntests/test_to_process.py::test_identical_sys_path[asyncio] PASSED        [ 11%]\ntests/test_to_process.py::test_identical_sys_path[asyncio+uvloop] PASSED [ 13%]\ntests/test_to_process.py::test_identical_sys_path[asyncio+eager] PASSED  [ 15%]\ntests/test_to_process.py::test_identical_sys_path[trio] PASSED           [ 18%]\ntests/test_to_process.py::test_partial[asyncio] PASSED                   [ 20%]\ntests/test_to_process.py::test_partial[asyncio+uvloop] PASSED            [ 22%]\ntests/test_to_process.py::test_partial[asyncio+eager] PASSED             [ 25%]\ntests/test_to_process.py::test_partial[trio] PASSED                      [ 27%]\ntests/test_to_process.py::test_exception[asyncio] PASSED                 [ 29%]\ntests/test_to_process.py::test_exception[asyncio+uvloop] PASSED          [ 31%]\ntests/test_to_process.py::test_exception[asyncio+eager] PASSED           [ 34%]\ntests/test_to_process.py::test_exception[trio] PASSED                    [ 36%]\ntests/test_to_process.py::test_print[asyncio] PASSED                     [ 38%]\ntests/test_to_process.py::test_print[asyncio+uvloop] PASSED              [ 40%]\ntests/test_to_process.py::test_print[asyncio+eager] PASSED               [ 43%]\ntests/test_to_process.py::test_print[trio] PASSED                        [ 45%]\ntests/test_to_process.py::test_cancel_before[asyncio] PASSED             [ 47%]\ntests/test_to_process.py::test_cancel_before[asyncio+uvloop] PASSED      [ 50%]\ntests/test_to_process.py::test_cancel_before[asyncio+eager] PASSED       [ 52%]\ntests/test_to_process.py::test_cancel_before[trio] PASSED                [ 54%]\ntests/test_to_process.py::test_cancel_during[asyncio] PASSED             [ 56%]\ntests/test_to_process.py::test_cancel_during[asyncio+uvloop] PASSED      [ 59%]\ntests/test_to_process.py::test_cancel_during[asyncio+eager] PASSED       [ 61%]\ntests/test_to_process.py::test_cancel_during[trio] PASSED                [ 63%]\ntests/test_to_process.py::test_exec_while_pruning[asyncio] PASSED        [ 65%]\ntests/test_to_process.py::test_exec_while_pruning[asyncio+uvloop] PASSED [ 68%]\ntests/test_to_process.py::test_exec_while_pruning[asyncio+eager] PASSED  [ 70%]\ntests/test_to_process.py::test_exec_while_pruning[trio] PASSED           [ 72%]\ntests/test_to_process.py::test_nonexistent_main_module[asyncio] PASSED   [ 75%]\ntests/test_to_process.py::test_nonexistent_main_module[asyncio+uvloop] PASSED [ 77%]\ntests/test_to_process.py::test_nonexistent_main_module[asyncio+eager] PASSED [ 79%]\ntests/test_to_process.py::test_nonexistent_main_module[trio] PASSED      [ 81%]\ntests/test_to_process.py::test_extensionless_main_module[asyncio] PASSED [ 84%]\ntests/test_to_process.py::test_extensionless_main_module[asyncio+uvloop] PASSED [ 86%]\ntests/test_to_process.py::test_extensionless_main_module[asyncio+eager] PASSED [ 88%]\ntests/test_to_process.py::test_extensionless_main_module[trio] PASSED    [ 90%]\ntests/test_to_process.py::test_main_module_missing[asyncio] PASSED       [ 93%]\ntests/test_to_process.py::test_main_module_missing[asyncio+uvloop] PASSED [ 95%]\ntests/test_to_process.py::test_main_module_missing[asyncio+eager] PASSED [ 97%]\ntests/test_to_process.py::test_main_module_missing[trio] PASSED          [100%]\n\n============================= 44 passed in 13.21s ==============================",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 26019,
+        "completion_tokens": 90,
+        "cached_tokens": 25460,
+        "cost_usd": 0.00012155,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 26109
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d2139a06",
+        "pi_parent_id": "1ea65bb3",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98e578397511f2d94f0f",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-11T06:32:24.289Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Existing tests pass. Now verifying the real entry-point scenario end-to-end, including a function defined in `__main__` itself.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd8555714fa47f8a5fcf25592a|fc_01a263cd8555714fa47f8a5fcf25592a",
+          "function_name": "bash",
+          "arguments": {
+            "command": "mkdir -p /tmp/ep_test && cat > /tmp/ep_test/myapp <<'PY'\n#!/opt/conda/envs/testbed/bin/python\nimport anyio, os, sys\ndef worker_func(x):\n    import __main__\n    return x + 1, __main__.__file__\ndef main_func():\n    return \"hello from main\"\nasync def amain():\n    print(\"main file:\", __file__)\n    print(\"spec:\", __main__.__spec__)\n    # run function defined in __main__ (pickled by reference)\n    print(await anyio.to_process.run_sync(main_func))\n    # run function importing __main__ like dill does\n    print(await anyio.to_process.run_sync(worker_func, 41))\nif __name__ == \"__main__\":\n    anyio.run(amain)\nPY\nchmod +x /tmp/ep_test/myapp\n/opt/conda/envs/testbed/bin/python /tmp/ep_test/myapp; echo exit:$?\n/tmp/ep_test/myapp; echo exit:$?"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd8555714fa47f8a5fcf25592a|fc_01a263cd8555714fa47f8a5fcf25592a",
+            "content": "main file: /tmp/ep_test/myapp\nTraceback (most recent call last):\n  File \"/tmp/ep_test/myapp\", line 16, in <module>\n    anyio.run(amain)\n    ~~~~~~~~~^^^^^^^\n  File \"/testbed/src/anyio/_core/_eventloop.py\", line 83, in run\n    return async_backend.run(func, args, {}, backend_options)\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2374, in run\n    return runner.run(wrapper())\n           ~~~~~~~~~~^^^^^^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/base_events.py\", line 725, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2357, in wrapper\n    return await func(*args)\n           ^^^^^^^^^^^^^^^^^\n  File \"/tmp/ep_test/myapp\", line 10, in amain\n    print(\"spec:\", __main__.__spec__)\n                   ^^^^^^^^\nNameError: name '__main__' is not defined. Did you mean: '__name__'?\nexit:1\nmain file: /tmp/ep_test/myapp\nTraceback (most recent call last):\n  File \"/tmp/ep_test/myapp\", line 16, in <module>\n    anyio.run(amain)\n    ~~~~~~~~~^^^^^^^\n  File \"/testbed/src/anyio/_core/_eventloop.py\", line 83, in run\n    return async_backend.run(func, args, {}, backend_options)\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2374, in run\n    return runner.run(wrapper())\n           ~~~~~~~~~~^^^^^^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/base_events.py\", line 725, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2357, in wrapper\n    return await func(*args)\n           ^^^^^^^^^^^^^^^^^\n  File \"/tmp/ep_test/myapp\", line 10, in amain\n    print(\"spec:\", __main__.__spec__)\n                   ^^^^^^^^\nNameError: name '__main__' is not defined. Did you mean: '__name__'?\nexit:1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27436,
+        "completion_tokens": 347,
+        "cached_tokens": 25972,
+        "cost_usd": 0.000275874,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 58,
+          "pi_total_tokens": 27783
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7958ba58",
+        "pi_parent_id": "06b95259",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98f641346dc72f6a49d6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-11T06:32:27.116Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd902a77349fdade327791616a|fc_01a263cd902a77349fdade327791616a",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -i 's/print(\"spec:\", __main__.__spec__)/import __main__ as _m; print(\"spec:\", _m.__spec__)/' /tmp/ep_test/myapp\n/opt/conda/envs/testbed/bin/python /tmp/ep_test/myapp; echo exit:$?"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd902a77349fdade327791616a|fc_01a263cd902a77349fdade327791616a",
+            "content": "main file: /tmp/ep_test/myapp\nspec: None\nTraceback (most recent call last):\n  File \"/tmp/ep_test/myapp\", line 16, in <module>\n    anyio.run(amain)\n    ~~~~~~~~~^^^^^^^\n  File \"/testbed/src/anyio/_core/_eventloop.py\", line 83, in run\n    return async_backend.run(func, args, {}, backend_options)\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2374, in run\n    return runner.run(wrapper())\n           ~~~~~~~~~~^^^^^^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/opt/conda/envs/testbed/lib/python3.13/asyncio/base_events.py\", line 725, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/testbed/src/anyio/_backends/_asyncio.py\", line 2357, in wrapper\n    return await func(*args)\n           ^^^^^^^^^^^^^^^^^\n  File \"/tmp/ep_test/myapp\", line 12, in amain\n    print(await anyio.to_process.run_sync(main_func))\n                ^^^^^^^^^^^^^^^^\n  File \"/testbed/src/anyio/__init__.py\", line 115, in __getattr__\n    raise AttributeError(f\"module {__name__!r} has no attribute {attr!r}\")\nAttributeError: module 'anyio' has no attribute 'to_process'. Did you mean: 'run_process'?\nexit:1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28432,
+        "completion_tokens": 115,
+        "cached_tokens": 27380,
+        "cost_usd": 0.00016865,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 9,
+          "pi_total_tokens": 28547
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d067ea1d",
+        "pi_parent_id": "9d42cf0d",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98f9bf6980551d824786",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-11T06:32:29.315Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cd9b6e704b885377ed5be89d34|fc_01a263cd9b6e704b885377ed5be89d34",
+          "function_name": "bash",
+          "arguments": {
+            "command": "sed -i 's/import anyio, os, sys/import anyio, anyio.to_process, os, sys/' /tmp/ep_test/myapp\n/opt/conda/envs/testbed/bin/python /tmp/ep_test/myapp; echo exit:$?"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cd9b6e704b885377ed5be89d34|fc_01a263cd9b6e704b885377ed5be89d34",
+            "content": "main file: /tmp/ep_test/myapp\nspec: None\nhello from main\n(42, '/tmp/ep_test/myapp')\nexit:0",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28936,
+        "completion_tokens": 91,
+        "cached_tokens": 28404,
+        "cost_usd": 0.000125898,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 29027
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "503f9552",
+        "pi_parent_id": "052d19fb",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98fc3f3179961b724445",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-11T06:32:31.388Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cda3297152bfa41ef62f9fb13c|fc_01a263cda3297152bfa41ef62f9fb13c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "/opt/conda/envs/testbed/bin/python -c \"import dill; print(dill.__version__)\" 2>&1 | head"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cda3297152bfa41ef62f9fb13c|fc_01a263cda3297152bfa41ef62f9fb13c",
+            "content": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import dill; print(dill.__version__)\n    ^^^^^^^^^^^\nModuleNotFoundError: No module named 'dill'",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29078,
+        "completion_tokens": 104,
+        "cached_tokens": 28916,
+        "cost_usd": 0.00010557200000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 29,
+          "pi_total_tokens": 29182
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6c59577d",
+        "pi_parent_id": "80c8010e",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b98fe17d1fb023417447a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-11T06:32:33.880Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cdac8b739087550e85fc406b1b|fc_01a263cdac8b739087550e85fc406b1b",
+          "function_name": "bash",
+          "arguments": {
+            "command": "/opt/conda/envs/testbed/bin/python -m ruff check src/anyio/to_process.py tests/test_to_process.py 2>&1 | head -n 100; /opt/conda/envs/testbed/bin/python -m ruff format --check src/anyio/to_process.py tests/test_to_process.py 2>&1 | head -n 100; git -C /testbed diff --stat; git -C /testbed diff"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cdac8b739087550e85fc406b1b|fc_01a263cdac8b739087550e85fc406b1b",
+            "content": "/opt/conda/envs/testbed/bin/python: No module named ruff\n/opt/conda/envs/testbed/bin/python: No module named ruff\n docs/versionhistory.rst  |  2 ++\n src/anyio/to_process.py  | 36 ++++++++++++++++++++++++++++++++++--\n tests/test_to_process.py | 35 +++++++++++++++++++++++++++++++++++\n 3 files changed, 71 insertions(+), 2 deletions(-)\ndiff --git a/docs/versionhistory.rst b/docs/versionhistory.rst\nindex 5949d85..78bfd8c 100644\n--- a/docs/versionhistory.rst\n+++ b/docs/versionhistory.rst\n@@ -5,6 +5,8 @@ This library adheres to `Semantic Versioning 2.0 <http://semver.org/>`_.\n \n **UNRELEASED**\n \n+- Fixed ``to_process.run_sync()`` failing to set up ``__main__`` in the worker\n+  process when the main module is an extensionless entry point script\n - Added the ``local_port`` parameter to :func:`connect_tcp` to allow binding to a\n   specific local port before connecting\n   (`#1067 <https://github.com/agronholm/anyio/issues/1067>`_; PR by @nullwiz)\ndiff --git a/src/anyio/to_process.py b/src/anyio/to_process.py\nindex b289234..bdeac3b 100644\n--- a/src/anyio/to_process.py\n+++ b/src/anyio/to_process.py\n@@ -12,7 +12,9 @@ import subprocess\n import sys\n from collections import deque\n from collections.abc import Callable\n-from importlib.util import module_from_spec, spec_from_file_location\n+from importlib.machinery import SourceFileLoader\n+from importlib.util import module_from_spec, spec_from_file_location, spec_from_loader\n+from types import ModuleType\n from typing import TypeVar, cast\n \n from ._core._eventloop import current_time, get_async_backend, get_cancelled_exc_class\n@@ -236,12 +238,42 @@ def process_worker() -> None:\n                     # __main__ (like multiprocessing does) to avoid infinite recursion\n                     try:\n                         spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n+                        if not (spec and spec.loader) and (\n+                            os.path.splitext(main_module_path)[1].lower() != \".exe\"\n+                        ):\n+                            # spec_from_file_location() returns None for files\n+                            # without a recognized extension (e.g. entry point\n+                            # scripts installed without a .py suffix, whose\n+                            # __spec__ is also None), so fall back to loading\n+                            # the file as a source file. Native executable\n+                            # launchers (e.g. .exe files on Windows) are not\n+                            # Python source files, so skip executing those.\n+                            loader = SourceFileLoader(\n+                                \"__mp_main__\", main_module_path\n+                            )\n+                            spec = spec_from_loader(\"__mp_main__\", loader)\n+\n                         if spec and spec.loader:\n                             main = module_from_spec(spec)\n-                            spec.loader.exec_module(main)\n+                            sys.modules[\"__mp_main__\"] = main\n                             sys.modules[\"__main__\"] = main\n+                            spec.loader.exec_module(main)\n                     except BaseException as exc:\n                         exception = exc\n+\n+                if \"__main__\" not in sys.modules:\n+                    # Ensure that __main__ exists in the worker process even if\n+                    # the parent's main module could not be located or loaded\n+                    # (e.g. when there is no __main__.__file__, as with ``python -c``\n+                    # or an interactive interpreter, or when the entry point is a\n+                    # native executable launcher). Some libraries (e.g. dill)\n+                    # unconditionally import __main__.\n+                    main = ModuleType(\"__mp_main__\")\n+                    if main_module_path:\n+                        main.__file__ = main_module_path\n+\n+                    sys.modules[\"__mp_main__\"] = main\n+                    sys.modules[\"__main__\"] = main\n         try:\n             if exception is not None:\n                 status = b\"EXCEPTION\"\ndiff --git a/tests/test_to_process.py b/tests/test_to_process.py\nindex 0b8d014..10a9a13 100644\n--- a/tests/test_to_process.py\n+++ b/tests/test_to_process.py\n@@ -128,3 +128,38 @@ async def test_nonexistent_main_module(\n     script_path.touch()\n     monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n     await to_process.run_sync(os.getpid)\n+\n+\n+async def test_extensionless_main_module(\n+    monkeypatch: MonkeyPatch, tmp_path: Path\n+) -> None:\n+    \"\"\"\n+    Test that worker processes can load an extensionless main module (such\n+    as an entry point script) and that __main__ is available in the worker.\n+    \"\"\"\n+\n+    script_path = tmp_path / \"entry_point_script\"\n+    script_path.write_text(\n+        \"main_value = 123\\n\\n\\n\"\n+        \"def get_main_value():\\n    return main_value\\n\"\n+    )\n+    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n+    assert (\n+        await to_process.run_sync(eval, \"__import__('__main__').main_value\") == 123\n+    )\n+    assert (\n+        await to_process.run_sync(\n+            eval, \"__import__('__main__').get_main_value()\"\n+        )\n+        == 123\n+    )\n+\n+\n+async def test_main_module_missing(monkeypatch: MonkeyPatch) -> None:\n+    \"\"\"\n+    Test that __main__ is importable in the worker process even when the parent\n+    process has no __main__.__file__ (e.g. when run via ``python -c``).\n+    \"\"\"\n+\n+    monkeypatch.delattr(\"__main__.__file__\", raising=False)\n+    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29249,
+        "completion_tokens": 159,
+        "cached_tokens": 29044,
+        "cost_usd": 0.000128088,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 18,
+          "pi_total_tokens": 29408
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a2bb591c",
+        "pi_parent_id": "6d5ce877",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b9901c4815797b6664c0b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 26,
+      "timestamp": "2026-12-11T06:32:36.417Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cdb504746f9dde7171b1d30c9b|fc_01a263cdb504746f9dde7171b1d30c9b",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -A5 \"\\[tool.ruff\" pyproject.toml | head -n 30; pipx --version 2>/dev/null; which ruff pre-commit 2>/dev/null; ls /opt/conda/envs/testbed/bin/*ruff* /opt/conda/envs/testbed/bin/pre* 2>/dev/null"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cdb504746f9dde7171b1d30c9b|fc_01a263cdb504746f9dde7171b1d30c9b",
+            "content": "[tool.ruff]\nsrc = [\"src\"]\n\n[tool.ruff.lint]\nextend-select = [\n    \"ASYNC\",        # flake8-async\n    \"B\",            # flake8-bugbear\n    \"C4\",           # flake8-comprehensions\n    \"G\",            # flake8-logging-format\n--\n[tool.ruff.lint.isort]\n\"required-imports\" = [\"from __future__ import annotations\"]\n\n[tool.ruff.lint.per-file-ignores]\n\"tests/test_tempfile.py\" = [\"ASYNC230\"]\n\"tests/*.py\" = [\"ASYNC240\"]\n\n[tool.mypy]\npython_version = \"3.14\"\n\n\nCommand exited with code 2",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30729,
+        "completion_tokens": 156,
+        "cached_tokens": 29172,
+        "cost_usd": 0.000221934,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 41,
+          "pi_total_tokens": 30885
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "00bf6404",
+        "pi_parent_id": "8da55f5b",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b990354b89e2e80e043e0",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 27,
+      "timestamp": "2026-12-11T06:32:39.137Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Manual reproduction works \u2014 functions from the extensionless `__main__` now unpickle correctly. Cleaning up formatting to match Ruff style.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cdc095702f81b42a579688e4d9|fc_01a263cdc095702f81b42a579688e4d9",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/src/anyio/to_process.py",
+            "edits": [
+              {
+                "newText": "from importlib.util import (\n    module_from_spec,\n    spec_from_file_location,\n    spec_from_loader,\n)",
+                "oldText": "from importlib.util import module_from_spec, spec_from_file_location, spec_from_loader"
+              },
+              {
+                "newText": "                            loader = SourceFileLoader(\"__mp_main__\", main_module_path)\n                            spec = spec_from_loader(\"__mp_main__\", loader)",
+                "oldText": "                            loader = SourceFileLoader(\n                                \"__mp_main__\", main_module_path\n                            )\n                            spec = spec_from_loader(\"__mp_main__\", loader)"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cdc095702f81b42a579688e4d9|fc_01a263cdc095702f81b42a579688e4d9",
+            "content": "Successfully replaced 2 block(s) in /testbed/src/anyio/to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31058,
+        "completion_tokens": 380,
+        "cached_tokens": 30708,
+        "cost_usd": 0.00021891600000000002,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 142,
+          "pi_total_tokens": 31438
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ca904fac",
+        "pi_parent_id": "6761362a",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b9905795566b20b444d90",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 28,
+      "timestamp": "2026-12-11T06:32:41.258Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cdc7f1751583feb03650eb0aac|fc_01a263cdc7f1751583feb03650eb0aac",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/tests/test_to_process.py",
+            "edits": [
+              {
+                "newText": "    script_path.write_text(\n        \"main_value = 123\\n\\n\\ndef get_main_value():\\n    return main_value\\n\"\n    )\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n    assert await to_process.run_sync(eval, \"__import__('__main__').main_value\") == 123\n    assert (\n        await to_process.run_sync(eval, \"__import__('__main__').get_main_value()\")\n        == 123\n    )",
+                "oldText": "    script_path.write_text(\n        \"main_value = 123\\n\\n\\n\"\n        \"def get_main_value():\\n    return main_value\\n\"\n    )\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n    assert (\n        await to_process.run_sync(eval, \"__import__('__main__').main_value\") == 123\n    )\n    assert (\n        await to_process.run_sync(\n            eval, \"__import__('__main__').get_main_value()\"\n        )\n        == 123\n    )"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cdc7f1751583feb03650eb0aac|fc_01a263cdc7f1751583feb03650eb0aac",
+            "content": "Successfully replaced 1 block(s) in /testbed/tests/test_to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31476,
+        "completion_tokens": 314,
+        "cached_tokens": 30964,
+        "cost_usd": 0.000207668,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 31790
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c67278ae",
+        "pi_parent_id": "afaf296f",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b99087f457c0974a74184",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 29,
+      "timestamp": "2026-12-11T06:32:43.337Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a263cdd0ae72adb4a656bbfc3bbf35|fc_01a263cdd0ae72adb4a656bbfc3bbf35",
+          "function_name": "bash",
+          "arguments": {
+            "command": "/opt/conda/envs/testbed/bin/python -m pytest tests/test_to_process.py -q -k \"extensionless or missing or nonexistent\" 2>&1 | tail -n 20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a263cdd0ae72adb4a656bbfc3bbf35|fc_01a263cdd0ae72adb4a656bbfc3bbf35",
+            "content": "............                                                             [100%]\n12 passed, 32 deselected in 3.02s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31826,
+        "completion_tokens": 81,
+        "cached_tokens": 31476,
+        "cost_usd": 0.000115802,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 31907
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0d00d3fc",
+        "pi_parent_id": "e275039b",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b990abbad3fce29754a52",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 30,
+      "timestamp": "2026-12-11T06:32:51.358Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Fixed `to_process.run_sync` failing to set up `__main__` in worker processes when started from an extensionless entry-point script.\n\n**Root cause:** In `src/anyio/to_process.py`, `process_worker()` used `spec_from_file_location(\"__mp_main__\", main_module_path)`, which returns `None` for files without a recognized extension (e.g. installed entry-point scripts with a shebang but no `.py` suffix, whose `__spec__` is also `None`). The worker then deleted `sys.modules[\"__main__\"]` and never restored it, so `import __main__` (e.g. by `dill`) raised `ModuleNotFoundError`.\n\n**Fix (`src/anyio/to_process.py`):**\n- When `spec_from_file_location()` yields no loader, fall back to loading the file as a source file via `SourceFileLoader`/`spec_from_loader` (skipping native `.exe` launchers on Windows, which aren't Python source).\n- Register the loaded module as both `__mp_main__` and `__main__` *before* executing it (mirroring `multiprocessing`), so top-level code and unpickling of functions defined in `__main__` work.\n- Guarantee `__main__` exists in the worker even when the parent has no `__main__.__file__` (e.g. `python -c`, interactive interpreter, or a native launcher) by creating an empty `__mp_main__` module aliased as `__main__`.\n\n**Tests (`tests/test_to_process.py`):**\n- Added `test_extensionless_main_module`: an extensionless script's globals/functions are accessible via `__main__` in the worker.\n- Added `test_main_module_missing`: `import __main__` succeeds in the worker when the parent has no `__main__.__file__`.\n\nAlso added a changelog entry in `docs/versionhistory.rst`. Verified with the full `test_to_process.py` suite (44 passed) and a manual end-to-end run from an extensionless entry-point script passing a function defined in `__main__` to `run_sync`.",
+      "metrics": {
+        "prompt_tokens": 31946,
+        "completion_tokens": 761,
+        "cached_tokens": 31732,
+        "cost_usd": 0.00034479399999999994,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 307,
+          "pi_total_tokens": 32707
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "79f1bcd4",
+        "pi_parent_id": "7db804a7",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b991087592a0e1a7743b7",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "completed"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 607682,
+    "total_completion_tokens": 14745,
+    "total_cached_tokens": 548156,
+    "total_cost_usd": 0.010423882,
+    "total_steps": 30,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 8316,
+      "pi_total_tokens": 622427
+    }
+  }
+}

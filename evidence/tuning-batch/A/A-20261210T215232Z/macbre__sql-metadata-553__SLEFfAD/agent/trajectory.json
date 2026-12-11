@@ -1,0 +1,1063 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a261f9-5130-766c-ac78-82b052b03589",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "openai-codex/gpt-6.2-sol"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:00:59.253Z",
+      "source": "user",
+      "message": "Wrong `tables` in parsed result with sql like `ALTER TABLE ... ADD KEY ...`\nDifferent results of `Parser(sql)` in these sqls:\n\n- `ADD KEY`: columns are considered as tables, 2 results in `tables`\n- `ADD INDEX`: 1 table matched\n\n<img width=\"835\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/dd2d4227-e89e-46ec-bb25-96f7919ce8e0\" />",
+      "extra": {
+        "pi_event_id": "4cdf44f4",
+        "pi_parent_id": "b2ce6637"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:01:02.207Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_19946c82997a421da824c7fcb7ae5ad5|fc_0a3ae97469fd1079016b1b211db20487d287656a892843075c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -a; git status --short; ls /workspace",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_19946c82997a421da824c7fcb7ae5ad5|fc_0a3ae97469fd1079016b1b211db20487d287656a892843075c",
+            "content": ".\n..\n.dockerenv\n.env\nbin\nboot\ndev\netc\nhome\ninstalled-agent\nissue.md\nlib\nlib64\nlogs\nmedia\nmnt\nopt\nproc\nroot\nrun\nsbin\nsrv\nsys\ntestbed\ntmp\nusr\nvar\nfatal: not a git repository (or any of the parent directories): .git\nls: cannot access '/workspace': No such file or directory\n\n\nCommand exited with code 2",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1266,
+        "completion_tokens": 33,
+        "cached_tokens": 0,
+        "cost_usd": 0.002862,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1299
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "634289aa",
+        "pi_parent_id": "4cdf44f4",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b211d043887d29114cf48670f282d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-10T22:01:04.021Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_c9e9180ab595459e88dffb76c92b7a25|fc_0a3ae97469fd1079016b1b211f263087d2a0b3f5b079dc5940",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls -a && git status --short && rg -n 'ADD INDEX|ADD KEY|class Parser'",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_c9e9180ab595459e88dffb76c92b7a25|fc_0a3ae97469fd1079016b1b211f263087d2a0b3f5b079dc5940",
+            "content": ".\n..\n.flake8\n.git\n.github\n.gitignore\nLICENSE\nMakefile\nREADME.md\npoetry.lock\npyproject.toml\nsql_metadata\ntest\n/bin/bash: line 1: rg: command not found\n\n\nCommand exited with code 127",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1406,
+        "completion_tokens": 48,
+        "cached_tokens": 0,
+        "cost_usd": 0.003292,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1454
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d14c5948",
+        "pi_parent_id": "14c070ed",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b211e8fbc87d28b9c4e68d0391bba",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-10T22:01:06.297Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_9509ca4e23374a4b8f26b58f3c3a3802|fc_0a3ae97469fd1079016b1b21215c9c87d2a90e3f0f96a25c67",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && ls sql_metadata test && grep -RinE 'add index|add key|class Parser|ALTER TABLE' sql_metadata test",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_9509ca4e23374a4b8f26b58f3c3a3802|fc_0a3ae97469fd1079016b1b21215c9c87d2a90e3f0f96a25c67",
+            "content": "sql_metadata:\n__init__.py\ncompat.py\ngeneralizator.py\nkeywords_lists.py\nparser.py\ntoken.py\nutils.py\n\ntest:\n__init__.py\ntest.sql\ntest_aliases.py\ntest_caching.py\ntest_column_aliases.py\ntest_comments.py\ntest_compat.py\ntest_complex_aliases.py\ntest_create_table.py\ntest_drop_table.py\ntest_fully_qualified_names.py\ntest_getting_columns.py\ntest_getting_tables.py\ntest_hive.py\ntest_limit_and_offset.py\ntest_mssql_server.py\ntest_multiple_subqueries.py\ntest_normalization.py\ntest_postgress.py\ntest_query.py\ntest_query_type.py\ntest_redshift.py\ntest_sqlite.py\ntest_truncate_table.py\ntest_unions.py\ntest_values.py\ntest_with_statements.py\nsql_metadata/keywords_lists.py:82:    ALTER = \"ALTER TABLE\"\nsql_metadata/parser.py:28:class Parser:  # pylint: disable=R0902\nsql_metadata/parser.py:93:        select, insert, update, replace, create table, alter table, with + select\ntest/test_redshift.py:6:    parser = Parser(\"ALTER TABLE target_table APPEND FROM source_table\")\ntest/test_redshift.py:12:    assert Parser(\"ALTER TABLE x APPEND FROM y\").tables == [\"x\", \"y\"]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1519,
+        "completion_tokens": 52,
+        "cached_tokens": 1024,
+        "cost_usd": 0.0016124000000000002,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1571
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1d02d4c5",
+        "pi_parent_id": "de0dfa49",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b21207ce087d2a7b1191366c5242b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-10T22:01:09.866Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_6971bd5d5ecd4fee8acbe2c59263ad46|fc_0a3ae97469fd1079016b1b21235da887d2be79d886fecc7af9",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/keywords_lists.py",
+            "offset": 1,
+            "limit": 200
+          }
+        },
+        {
+          "tool_call_id": "call_3a094c1620a9430d9c18c8947c8ff144|fc_0a3ae97469fd1079016b1b212586b887d2b40404ad769ca9e5",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/token.py",
+            "offset": 1,
+            "limit": 290
+          }
+        },
+        {
+          "tool_call_id": "call_77fd0459eaa24e52aa035ce63990f9a0|fc_0a3ae97469fd1079016b1b212586b887d2bfaf59bb8a8af858",
+          "function_name": "read",
+          "arguments": {
+            "path": "/issue.md",
+            "offset": 1,
+            "limit": 120
+          }
+        },
+        {
+          "tool_call_id": "call_e590b4cd2307435fa0a8b29b45cf2e8e|fc_0a3ae97469fd1079016b1b212586b887d2af90d695ebdd3f80",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/pyproject.toml",
+            "offset": 1,
+            "limit": 120
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_6971bd5d5ecd4fee8acbe2c59263ad46|fc_0a3ae97469fd1079016b1b21235da887d2be79d886fecc7af9",
+            "content": "\"\"\"\nModule provide lists of sql keywords that should trigger or skip\nchecks for tables an columns\n\"\"\"\n\n# these keywords are followed by columns reference\nfrom enum import Enum\n\nKEYWORDS_BEFORE_COLUMNS = {\n    \"SELECT\",\n    \"WHERE\",\n    \"HAVING\",\n    \"ORDERBY\",\n    \"GROUPBY\",\n    \"ON\",\n    \"SET\",\n    \"USING\",\n}\n\n# normalized list of table preceding keywords\nTABLE_ADJUSTMENT_KEYWORDS = {\n    \"FROM\",\n    \"JOIN\",\n    \"CROSSJOIN\",\n    \"INNERJOIN\",\n    \"FULLJOIN\",\n    \"FULLOUTERJOIN\",\n    \"LEFTJOIN\",\n    \"RIGHTJOIN\",\n    \"LEFTOUTERJOIN\",\n    \"RIGHTOUTERJOIN\",\n    \"NATURALJOIN\",\n    \"INTO\",\n    \"UPDATE\",\n    \"TABLE\",\n}\n\n# next statement beginning after with statement\nWITH_ENDING_KEYWORDS = {\"UPDATE\", \"SELECT\", \"DELETE\", \"REPLACE\", \"INSERT\"}\n\n# subquery preceding keywords\nSUBQUERY_PRECEDING_KEYWORDS = {\n    \"FROM\",\n    \"JOIN\",\n    \"CROSSJOIN\",\n    \"INNERJOIN\",\n    \"FULLJOIN\",\n    \"FULLOUTERJOIN\",\n    \"LEFTJOIN\",\n    \"RIGHTJOIN\",\n    \"LEFTOUTERJOIN\",\n    \"RIGHTOUTERJOIN\",\n    \"NATURALJOIN\",\n}\n\n# section of a query in which column can exists\n# based on last normalized keyword\nCOLUMNS_SECTIONS = {\n    \"SELECT\": \"select\",\n    \"WHERE\": \"where\",\n    \"HAVING\": \"having\",\n    \"ORDERBY\": \"order_by\",\n    \"ON\": \"join\",\n    \"USING\": \"join\",\n    \"INTO\": \"insert\",\n    \"SET\": \"update\",\n    \"GROUPBY\": \"group_by\",\n}\n\n\nclass QueryType(str, Enum):\n    \"\"\"\n    Types of supported queries\n    \"\"\"\n\n    INSERT = \"INSERT\"\n    REPLACE = \"REPLACE\"\n    UPDATE = \"UPDATE\"\n    DELETE = \"DELETE\"\n    SELECT = \"SELECT\"\n    CREATE = \"CREATE TABLE\"\n    ALTER = \"ALTER TABLE\"\n    DROP = \"DROP TABLE\"\n    TRUNCATE = \"TRUNCATE TABLE\"\n\n\nclass TokenType(str, Enum):\n    \"\"\"\n    Types of SQLTokens\n    \"\"\"\n\n    COLUMN = \"COLUMN\"\n    TABLE = \"TABLE\"\n    COLUMN_ALIAS = \"COLUMN_ALIAS\"\n    TABLE_ALIAS = \"TABLE_ALIAS\"\n    WITH_NAME = \"WITH_NAME\"\n    SUB_QUERY_NAME = \"SUB_QUERY_NAME\"\n    PARENTHESIS = \"PARENTHESIS\"\n\n\n# cannot fully replace with enum as with/select has the same key\nSUPPORTED_QUERY_TYPES = {\n    \"INSERT\": QueryType.INSERT,\n    \"REPLACE\": QueryType.REPLACE,\n    \"UPDATE\": QueryType.UPDATE,\n    \"SELECT\": QueryType.SELECT,\n    \"DELETE\": QueryType.DELETE,\n    \"WITH\": QueryType.SELECT,\n    \"CREATETABLE\": QueryType.CREATE,\n    \"ALTERTABLE\": QueryType.ALTER,\n    \"DROPTABLE\": QueryType.DROP,\n    \"CREATEFUNCTION\": QueryType.CREATE,\n    \"TRUNCATETABLE\": QueryType.TRUNCATE,\n}\n\n# all the keywords we care for - rest is ignored in assigning\n# the last keyword\nRELEVANT_KEYWORDS = {\n    *KEYWORDS_BEFORE_COLUMNS,\n    *TABLE_ADJUSTMENT_KEYWORDS,\n    *WITH_ENDING_KEYWORDS,\n    *SUBQUERY_PRECEDING_KEYWORDS,\n    \"LIMIT\",\n    \"OFFSET\",\n    \"RETURNING\",\n    \"VALUES\",\n    \"INDEX\",\n    \"WITH\",\n    \"WINDOW\",\n}",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_3a094c1620a9430d9c18c8947c8ff144|fc_0a3ae97469fd1079016b1b212586b887d2b40404ad769ca9e5",
+            "content": "\"\"\"\nModule contains internal SQLToken that creates linked list\n\"\"\"\n\nfrom typing import Dict, List, Union\n\nimport sqlparse.sql\nfrom sqlparse.tokens import Comment, Name, Number, Punctuation, Wildcard, Keyword\n\nfrom sql_metadata.keywords_lists import (\n    KEYWORDS_BEFORE_COLUMNS,\n    RELEVANT_KEYWORDS,\n    QueryType,\n    TABLE_ADJUSTMENT_KEYWORDS,\n)\n\n\nclass SQLToken:  # pylint: disable=R0902, R0904\n    \"\"\"\n    Class representing single token and connected into linked list\n    \"\"\"\n\n    def __init__(\n        self,\n        tok: sqlparse.sql.Token = None,\n        index: int = -1,\n        subquery_level: int = 0,\n        last_keyword: str = None,\n    ):\n        self.position = index\n        if tok is None:\n            self._set_default_values()\n        else:\n            self.value = tok.value.strip(\"`\").strip('\"')\n            self.is_keyword = tok.is_keyword or (\n                tok.ttype.parent is Name and tok.ttype is not Name\n            )\n            self.is_name = tok.ttype is Name\n            self.is_punctuation = tok.ttype is Punctuation\n            self.is_dot = str(tok) == \".\"\n            self.is_wildcard = tok.ttype is Wildcard\n            self.is_integer = tok.ttype is Number.Integer\n            self.is_float = tok.ttype is Number.Float\n            self.is_comment = tok.ttype is Comment or tok.ttype.parent == Comment\n            self.is_as_keyword = tok.ttype is Keyword and tok.normalized == \"AS\"\n\n            self.is_left_parenthesis = str(tok) == \"(\"\n            self.is_right_parenthesis = str(tok) == \")\"\n            self.last_keyword = last_keyword\n            self.next_token = EmptyToken\n            self.previous_token = EmptyToken\n            self.subquery_level = subquery_level\n        self.token_type = None\n\n        self._set_default_parenthesis_status()\n\n    def _set_default_values(self):\n        self.value = \"\"\n        self.is_keyword = False\n        self.is_name = False\n        self.is_punctuation = False\n        self.is_dot = False\n        self.is_wildcard = False\n        self.is_integer = False\n        self.is_float = False\n        self.is_comment = False\n        self.is_as_keyword = False\n\n        self.is_left_parenthesis = False\n        self.is_right_parenthesis = False\n        self.last_keyword = None\n        self.subquery_level = 0\n        self.next_token = None\n        self.previous_token = None\n\n    def _set_default_parenthesis_status(self):\n        self.is_in_nested_function = False\n        self.parenthesis_level = 0\n        self.is_subquery_start = False\n        self.is_subquery_end = False\n        self.is_with_query_start = False\n        self.is_with_query_end = False\n        self.is_with_columns_start = False\n        self.is_with_columns_end = False\n        self.is_nested_function_start = False\n        self.is_nested_function_end = False\n        self.is_column_definition_start = False\n        self.is_column_definition_end = False\n        self.is_create_table_columns_declaration_start = False\n        self.is_create_table_columns_declaration_end = False\n        self.is_partition_clause_start = False\n        self.is_partition_clause_end = False\n\n    def __str__(self):\n        \"\"\"\n        String representation\n        \"\"\"\n        return self.value.strip('\"')\n\n    def __repr__(self) -> str:  # pragma: no cover\n        \"\"\"\n        Representation - useful for debugging\n        \"\"\"\n        repr_str = [\"=\".join([str(k), str(v)]) for k, v in self.__dict__.items()]\n        return f\"SQLToken({','.join(repr_str)})\"\n\n    @property\n    def normalized(self) -> str:\n        \"\"\"\n        Property returning uppercase value without end lines and spaces\n        \"\"\"\n        return self.value.translate(str.maketrans(\"\", \"\", \" \\n\\t\\r\")).upper()\n\n    @property\n    def stringified_token(self) -> str:\n        \"\"\"\n        Returns string representation with whitespace or not - used to rebuild query\n        from list of tokens\n        \"\"\"\n        if self.previous_token:\n            if (\n                self.normalized in [\")\", \".\", \",\"]\n                or self.previous_token.normalized in [\"(\", \".\"]\n                or (\n                    self.is_left_parenthesis\n                    and self.previous_token.normalized\n                    not in RELEVANT_KEYWORDS.union({\"*\", \",\", \"IN\", \"NOTIN\"})\n                )\n            ):\n                return str(self)\n            return f\" {self}\"\n        return str(self)  # pragma: no cover\n\n    @property\n    def last_keyword_normalized(self) -> str:\n        \"\"\"\n        Property returning uppercase last keyword without end lines and spaces\n        \"\"\"\n        if self.last_keyword:\n            return self.last_keyword.translate(str.maketrans(\"\", \"\", \" \\n\\t\\r\")).upper()\n        return \"\"\n\n    @property\n    def is_in_parenthesis(self) -> bool:\n        \"\"\"\n        Property checks if token is surrounded with brackets ()\n        \"\"\"\n        return self.parenthesis_level > 0\n\n    @property\n    def is_create_table_columns_definition(self) -> bool:\n        \"\"\"\n        Checks if given token is inside columns definition in\n        create table query like: create table name (<columns def>)\n        \"\"\"\n        open_parenthesis = self.find_nearest_token(\n            True, value_attribute=\"is_create_table_columns_declaration_start\"\n        )\n        if open_parenthesis is EmptyToken:\n            return False\n        close_parenthesis = self.find_nearest_token(\n            True,\n            direction=\"right\",\n            value_attribute=\"is_create_table_columns_declaration_end\",\n        )\n        return (\n            open_parenthesis is not EmptyToken and close_parenthesis is not EmptyToken\n        )\n\n    @property\n    def is_keyword_column_name(self) -> bool:\n        \"\"\"\n        Checks if given keyword can be a column name in SELECT query\n        \"\"\"\n        return (\n            self.is_keyword\n            and self.normalized not in RELEVANT_KEYWORDS\n            and self.previous_token.normalized in [\",\", \"SELECT\"]\n            and self.next_token.normalized in [\",\", \"AS\"]\n        )\n\n    @property\n    def is_alias_without_as(self) -> bool:\n        \"\"\"\n        Checks if a given token is an alias without as keyword,\n        like: SELECT col <alias1>, col2 <alias2> from table\n        \"\"\"\n        return (\n            self.next_token.normalized in [\",\", \"FROM\"]\n            and self.previous_token.normalized not in [\"*\", \",\", \".\", \"(\", \"SELECT\"]\n            and not self.previous_token.is_keyword\n            and (\n                self.last_keyword_normalized == \"SELECT\"\n                or self.previous_token.is_column_definition_end\n                or self.previous_token.is_partition_clause_end\n            )\n            and not self.previous_token.is_comment\n        )\n\n    @property\n    def is_alias_definition(self):\n        \"\"\"\n        Returns if current token is a definition of an alias.\n        Note that aliases can also be used in other queries and be a part\n        of other nested columns with aliases.\n\n        Note that this function only check if alias token is a token with\n        alias definition, it's not suitable for determining IF token is an alias\n        as it's more complicated and this method would match\n        also i.e. sub-queries names\n        \"\"\"\n        return (\n            self.is_alias_without_as\n            or self.previous_token.normalized == \"AS\"\n            or self.is_in_with_columns\n        )\n\n    @property\n    def is_alias_of_self(self) -> bool:\n        \"\"\"\n        Checks if a given token is an alias but at the same time\n        is also an alias of self, so not really an alias\n        \"\"\"\n\n        end_of_column = self.find_nearest_token(\n            [\",\", \"FROM\"], value_attribute=\"normalized\", direction=\"right\"\n        )\n        while end_of_column.is_in_nested_function:\n            end_of_column = end_of_column.find_nearest_token(\n                [\",\", \"FROM\"], value_attribute=\"normalized\", direction=\"right\"\n            )\n        return end_of_column.previous_token.normalized == self.normalized\n\n    @property\n    def is_in_with_columns(self) -> bool:\n        \"\"\"\n        Checks if token is inside with colums part of a query\n        \"\"\"\n        return (\n            self.find_nearest_token(\"(\").is_with_columns_start\n            and self.find_nearest_token(\")\", direction=\"right\").is_with_columns_end\n        )\n\n    @property\n    def is_wildcard_not_operator(self):\n        \"\"\"\n        Determines if * encountered in query is a wildcard like select <*> from aa\n        or is that an operator like Select aa <*> bb as cc from dd\n        \"\"\"\n        return self.normalized == \"*\" and (\n            self.previous_token.value in [\",\", \".\", \"SELECT\"]\n            or (self.previous_token.value == \"(\")\n            and self.next_token.value == \")\"\n        )\n\n    @property\n    def is_potential_table_name(self) -> bool:\n        \"\"\"\n        Checks if token is a possible candidate for table name\n        \"\"\"\n        return (\n            (self.is_name or self.is_keyword)\n            and self.last_keyword_normalized in TABLE_ADJUSTMENT_KEYWORDS\n            and self.previous_token.normalized not in [\"AS\", \"WITH\"]\n            and self.normalized not in [\"AS\", \"SELECT\", \"IF\", \"SET\", \"WITH\"]\n        )\n\n    @property\n    def is_with_statement_nested_in_subquery(self) -> bool:\n        \"\"\"\n        Checks if token is with statement nested in subquery\n        \"\"\"\n        return (\n            self.normalized == \"WITH\"\n            and self.previous_token.is_left_parenthesis\n            and self.get_nth_previous(2).normalized == \"FROM\"\n        )\n\n    @property\n    def is_alias_of_table_or_alias_of_subquery(self) -> bool:\n        \"\"\"\n        Checks if token is alias of table or alias of subquery\n\n        It's not a list of tables, e.g. SELECT * FROM foo, bar\n        hence, it can be the case of alias without AS, e.g. SELECT * FROM foo bar\n        or an alias of subquery (SELECT * FROM foo) bar\n        \"\"\"\n        is_alias_without_as = (\n            self.previous_token.normalized != self.last_keyword_normalized\n            and not self.previous_token.is_punctuation\n\n[276 more lines in file. Use offset=291 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_77fd0459eaa24e52aa035ce63990f9a0|fc_0a3ae97469fd1079016b1b212586b887d2bfaf59bb8a8af858",
+            "content": "### Wrong `tables` in parsed result with sql like `ALTER TABLE ... ADD KEY ...`\nDifferent results of `Parser(sql)` in these sqls:\n\n- `ADD KEY`: columns are considered as tables, 2 results in `tables`\n- `ADD INDEX`: 1 table matched\n\n<img width=\"835\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/dd2d4227-e89e-46ec-bb25-96f7919ce8e0\" />",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_e590b4cd2307435fa0a8b29b45cf2e8e|fc_0a3ae97469fd1079016b1b212586b887d2af90d695ebdd3f80",
+            "content": "[tool.poetry]\nname = \"sql_metadata\"\nversion = \"2.16.0\"\nlicense=\"MIT\"\ndescription = \"Uses tokenized query returned by python-sqlparse and generates query metadata\"\nauthors = [\"Maciej Brencz <maciej.brencz@gmail.com>\", \"Rados\u0142aw Dr\u0105\u017ckiewicz <collerek@gmail.com>\"]\nreadme = \"README.md\"\nhomepage = \"https://github.com/macbre/sql-metadata\"\nrepository = \"https://github.com/macbre/sql-metadata\"\n\npackages = [\n    { include=\"sql_metadata\" }\n]\n\n[tool.poetry.dependencies]\npython = \"^3.9\"\nsqlparse = \">=0.4.1,<0.6.0\"\n\n[tool.poetry.dev-dependencies]\nblack = \"^25.1\"\ncoverage = {extras = [\"toml\"], version = \"^7.8\"}\npylint = \"^3.2.7\"\npytest = \"^8.3.4\"\npytest-cov = \"^6.1.1\"\nflake8 = \"^7.2.0\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.coverage.run]\nrelative_files = true\n\n[tool.coverage.report]\nshow_missing = true\nfail_under = 100",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1868,
+        "completion_tokens": 127,
+        "cached_tokens": 1280,
+        "cost_usd": 0.0025740000000000003,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1995
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "12263779",
+        "pi_parent_id": "73a42142",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b2122985087d2a6ebc5496c69bea7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-10T22:01:15.858Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_bef3ab60aa494c25918c7d2a88ab45c1|fc_0a3ae97469fd1079016b1b2127379487d2bdddd94137d0f424",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -nE 'RELEVANT_KEYWORDS|last_keyword|def tables' sql_metadata/parser.py && python - <<'PY'\nfrom sql_metadata import Parser\nimport sqlparse\nprint(sqlparse.__version__)\nfor s in ['ALTER TABLE t ADD KEY k (a, b)', 'ALTER TABLE t ADD INDEX k (a, b)', 'ALTER TABLE t ADD PRIMARY KEY (a, b)', 'ALTER TABLE t ADD UNIQUE KEY k (a, b)', 'ALTER TABLE t ADD KEY (a, b)', 'ALTER TABLE t ADD INDEX (a, b)', 'ALTER TABLE t ADD COLUMN a INT, ADD KEY k (a, b)', 'SELECT key FROM key','SELECT * FROM `key`','ALTER TABLE `key` ADD KEY `idx` (`a`, `b`)']:\n print(s, Parser(s).tables, [(t.value,str(t.ttype)) for t in sqlparse.parse(s)[0].flatten() if not t.is_whitespace])\nPY",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_bef3ab60aa494c25918c7d2a88ab45c1|fc_0a3ae97469fd1079016b1b2127379487d2bdddd94137d0f424",
+            "content": "18:    RELEVANT_KEYWORDS,\n148:        last_keyword = None\n159:                last_keyword=last_keyword,\n176:                    last_keyword = self._preceded_keywords.pop()\n178:            last_keyword = self._determine_last_relevant_keyword(\n179:                token=token, last_keyword=last_keyword\n229:                        keyword=token.last_keyword_normalized, column=column\n348:    def tables(self) -> List[str]:\n373:                    token.last_keyword_normalized == \"UPDATE\"\n395:                if token.last_keyword_normalized == \"LIMIT\" and not limit:\n398:                elif token.last_keyword_normalized == \"OFFSET\":\n403:                    and token.last_keyword_normalized == \"LIMIT\"\n417:    def tables_aliases(self) -> Dict[str, str]:\n431:                token.last_keyword_normalized in TABLE_ADJUSTMENT_KEYWORDS\n593:                token.last_keyword_normalized == \"VALUES\"\n663:            keyword=token.last_keyword_normalized, column=column\n750:        keyword = token.last_keyword_normalized\n753:            token.last_keyword_normalized in [\"FROM\", \"WITH\"]\n880:            self._preceded_keywords.append(token.last_keyword_normalized)\n887:            and token.last_keyword_normalized != \"WINDOW\"\n892:            token.last_keyword_normalized == \"TABLE\"\n993:    def _determine_last_relevant_keyword(self, token: SQLToken, last_keyword: str):\n994:        if token.value == \",\" and token.last_keyword_normalized == \"ON\":\n996:        if token.is_keyword and \"\".join(token.normalized.split()) in RELEVANT_KEYWORDS:\n1007:                and not (token.normalized == \"USING\" and last_keyword == \"SELECT\")\n1009:                last_keyword = token.normalized\n1010:        return last_keyword\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\n  File \"/testbed/sql_metadata/__init__.py\", line 7, in <module>\n    from sql_metadata.parser import Parser\n  File \"/testbed/sql_metadata/parser.py\", line 9, in <module>\n    import sqlparse\nModuleNotFoundError: No module named 'sqlparse'\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5330,
+        "completion_tokens": 234,
+        "cached_tokens": 0,
+        "cost_usd": 0.013,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 5564
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "881e4eba",
+        "pi_parent_id": "c4b272e6",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b21268aa887d28cad70d4b0376bd3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-10T22:01:20.897Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_17bcea6cc4384ad79650fbefb55492c0|fc_0a3ae97469fd1079016b1b212d72ac87d2a7e0848306cc0ebe",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/parser.py",
+            "offset": 130,
+            "limit": 55
+          }
+        },
+        {
+          "tool_call_id": "call_dbf029b2a87644a4b8643a52cc7d5c12|fc_0a3ae97469fd1079016b1b21307ce087d29a001d40686a105a",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/parser.py",
+            "offset": 348,
+            "limit": 40
+          }
+        },
+        {
+          "tool_call_id": "call_d6be7ae87c8e46138ea0f37661560802|fc_0a3ae97469fd1079016b1b21307ce087d29abfc4d9d7c189e3",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/parser.py",
+            "offset": 980,
+            "limit": 48
+          }
+        },
+        {
+          "tool_call_id": "call_7cbac25a8a54441692507c01f39812dd|fc_0a3ae97469fd1079016b1b21307ce087d2b79c6c06133710d4",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/test/test_getting_tables.py",
+            "offset": 1,
+            "limit": 170
+          }
+        },
+        {
+          "tool_call_id": "call_f0bcf93cd8a34039a3bfc43b83d406f7|fc_0a3ae97469fd1079016b1b21307ce087d2a998c2f5311fa965",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -a /opt /tmp /testbed; which python pytest; ls -a /root/.cache",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_17bcea6cc4384ad79650fbefb55492c0|fc_0a3ae97469fd1079016b1b212d72ac87d2a7e0848306cc0ebe",
+            "content": "raise ValueError(\"Not supported query type!\")\n        return self._query_type\n\n    @property\n    def tokens(self) -> List[SQLToken]:  # noqa: C901\n        \"\"\"\n        Tokenizes the query\n        \"\"\"\n        if self._tokens is not None:\n            return self._tokens\n\n        # allow parser to be overriden\n        parsed = self._parse(self._query)\n        tokens = []\n        # handle empty queries (#12)\n        if not parsed:\n            return tokens\n        self._get_sqlparse_tokens(parsed)\n        last_keyword = None\n        combine_flag = False\n        for index, tok in enumerate(self.non_empty_tokens):\n            # combine dot separated identifiers\n            if self._is_token_part_of_complex_identifier(token=tok, index=index):\n                combine_flag = True\n                continue\n            token = SQLToken(\n                tok=tok,\n                index=index,\n                subquery_level=self._subquery_level,\n                last_keyword=last_keyword,\n            )\n            if combine_flag:\n                self._combine_qualified_names(index=index, token=token)\n                combine_flag = False\n\n            previous_token = tokens[-1] if index > 0 else EmptyToken\n            token.previous_token = previous_token\n            previous_token.next_token = token if index > 0 else None\n\n            if token.is_left_parenthesis:\n                token.token_type = TokenType.PARENTHESIS\n                self._determine_opening_parenthesis_type(token=token)\n            elif token.is_right_parenthesis:\n                token.token_type = TokenType.PARENTHESIS\n                self._determine_closing_parenthesis_type(token=token)\n                if token.is_subquery_end:\n                    last_keyword = self._preceded_keywords.pop()\n\n            last_keyword = self._determine_last_relevant_keyword(\n                token=token, last_keyword=last_keyword\n            )\n            token.is_in_nested_function = self._is_in_nested_function\n            token.parenthesis_level = self._parenthesis_level\n            tokens.append(token)\n\n\n[935 more lines in file. Use offset=185 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_dbf029b2a87644a4b8643a52cc7d5c12|fc_0a3ae97469fd1079016b1b21307ce087d29a001d40686a105a",
+            "content": "def tables(self) -> List[str]:\n        \"\"\"\n        Return the list of tables this query refers to\n        \"\"\"\n        if self._tables is not None:\n            return self._tables\n        tables = UniqueList()\n        with_names = self.with_names\n\n        for token in self._not_parsed_tokens:\n            if token.is_potential_table_name:\n                if (\n                    token.is_alias_of_table_or_alias_of_subquery\n                    or token.is_with_statement_nested_in_subquery\n                    or token.is_constraint_definition_inside_create_table_clause(\n                        query_type=self.query_type\n                    )\n                    or token.is_columns_alias_of_with_query_or_column_in_insert_query(\n                        with_names=with_names\n                    )\n                ):\n                    continue\n\n                # handle INSERT INTO ON DUPLICATE KEY UPDATE queries\n                if (\n                    token.last_keyword_normalized == \"UPDATE\"\n                    and self.query_type == \"INSERT\"\n                ):\n                    continue\n                token.token_type = TokenType.TABLE\n                tables.append(str(token.value))\n\n        self._tables = tables - with_names\n        return self._tables\n\n    @property\n    def limit_and_offset(self) -> Optional[Tuple[int, int]]:\n        \"\"\"\n        Returns value for limit and offset if set\n        \"\"\"\n\n[732 more lines in file. Use offset=388 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_d6be7ae87c8e46138ea0f37661560802|fc_0a3ae97469fd1079016b1b21307ce087d29abfc4d9d7c189e3",
+            "content": "def replace_back_quotes_in_string(match):\n            return re.sub(\"<!!__QUOTE__!!>\", '\"', match.group())\n\n        # unify quoting in queries, replace double quotes to backticks\n        # it's best to keep the quotes as they can have keywords\n        # or digits at the beginning so we only strip them in SQLToken\n        # as double quotes are not properly handled in sqlparse\n        query = re.sub(r\"'.*?'\", replace_quotes_in_string, self._raw_query)\n        query = re.sub(r'\"([^`]+?)\"', r\"`\\1`\", query)\n        query = re.sub(r\"'.*?'\", replace_back_quotes_in_string, query)\n\n        return query\n\n    def _determine_last_relevant_keyword(self, token: SQLToken, last_keyword: str):\n        if token.value == \",\" and token.last_keyword_normalized == \"ON\":\n            return \"FROM\"\n        if token.is_keyword and \"\".join(token.normalized.split()) in RELEVANT_KEYWORDS:\n            if (\n                not (\n                    token.normalized == \"FROM\"\n                    and token.get_nth_previous(3).normalized == \"EXTRACT\"\n                )\n                and not (\n                    token.normalized == \"ORDERBY\"\n                    and len(self._open_parentheses) > 0\n                    and self._open_parentheses[-1].is_partition_clause_start\n                )\n                and not (token.normalized == \"USING\" and last_keyword == \"SELECT\")\n            ):\n                last_keyword = token.normalized\n        return last_keyword\n\n    def _is_token_part_of_complex_identifier(\n        self, token: sqlparse.tokens.Token, index: int\n    ) -> bool:\n        \"\"\"\n        Checks if token is a part of complex identifier like\n        <schema>.<table>.<column> or <table/sub_query>.<column>\n        \"\"\"\n        if token.is_keyword:\n            return False\n        return str(token) == \".\" or (\n            index + 1 < self.tokens_length\n            and str(self.non_empty_tokens[index + 1]) == \".\"\n        )\n\n    def _combine_qualified_names(self, index: int, token: SQLToken) -> None:\n        \"\"\"\n\n[92 more lines in file. Use offset=1028 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_7cbac25a8a54441692507c01f39812dd|fc_0a3ae97469fd1079016b1b21307ce087d2b79c6c06133710d4",
+            "content": "from sql_metadata.parser import Parser\n\n\ndef test_simple_queries_tables():\n    assert [\"test_table\"] == Parser(\"SELECT * FROM `test_table`\").tables\n\n    assert [\"0001_test_table\"] == Parser(\"SELECT * FROM `0001_test_table`\").tables\n\n    assert [\"test_table\"] == Parser(\"SELECT foo FROM `test_table`\").tables\n\n    assert [\"s.t\"] == Parser(\"SELECT * FROM s.t\").tables\n\n    assert [\"db.test_table\"] == Parser(\"SELECT foo FROM `db`.`test_table`\").tables\n\n    assert [\"test_table\"] == Parser(\"SELECT foo FROM test_table WHERE id = 1\").tables\n\n    assert [\"test_table\", \"second_table\"] == Parser(\n        \"SELECT foo FROM test_table, second_table WHERE id = 1\"\n    ).tables\n\n    assert [\"test_table\", \"second_table\"] == Parser(\n        \"SELECT foo FROM test_table CROSS JOIN second_table WHERE id = 1\"\n    ).tables\n\n    assert [\"revision\", \"page\", \"wikicities_user\"] == Parser(\n        \"SELECT rev_id,rev_page,rev_text_id,rev_timestamp,rev_comment,rev_user_text,\"\n        \"rev_user,rev_minor_edit,rev_deleted,rev_len,rev_parent_id,rev_shaN,\"\n        \"page_namespace,page_title,page_id,page_latest,user_name \"\n        \"FROM `revision` INNER JOIN `page` ON ((page_id = rev_page)) \"\n        \"LEFT JOIN `wikicities_user` ON ((rev_user != N) AND (user_id = rev_user)) \"\n        \"WHERE rev_id = X LIMIT N\"\n    ).tables\n\n    assert [\"events\"] == Parser(\n        \"SELECT COUNT( 0 ) AS cnt, date_format(event_date, '%Y-%m-%d') AS date \t \"\n        \"FROM events \t WHERE event_date BETWEEN '2017-10-18 00:00:00' \t \"\n        \"AND '2017-10-24 23:59:59'  \t \"\n        \"AND wiki_id = '1289985' GROUP BY date WITH ROLLUP\"\n    ).tables\n\n\ndef test_complex_query_tables():\n    # complex queries\n    # @see https://github.com/macbre/query-digest/issues/16\n    assert [\"report_wiki_recent_pageviews\", \"dimension_wikis\"] == Parser(\n        \"SELECT r.wiki_id AS id, pageviews_Nday AS pageviews \"\n        \"FROM report_wiki_recent_pageviews AS r \"\n        \"INNER JOIN dimension_wikis AS d ON r.wiki_id = d.wiki_id \"\n        \"WHERE d.public = X AND r.lang = X AND r.hub_name = X \"\n        \"ORDER BY pageviews DESC LIMIT N\"\n    ).tables\n\n    assert [\"dimension_wikis\", \"fact_wam_scores\"] == Parser(\n        \"SELECT DISTINCT dw.lang FROM `dimension_wikis` `dw` \"\n        \"INNER JOIN `fact_wam_scores` `fwN` ON ((dw.wiki_id = fwN.wiki_id)) \"\n        \"WHERE fwN.time_id = FROM_UNIXTIME(N) ORDER BY dw.lang ASC\"\n    ).tables\n\n    assert [\"fact_wam_scores\", \"dimension_wikis\"] == Parser(\n        \"SELECT count(fwN.wiki_id) as wam_results_total FROM `fact_wam_scores` `fwN` \"\n        \"left join `fact_wam_scores` `fwN` ON ((fwN.wiki_id = fwN.wiki_id) \"\n        \"AND (fwN.time_id = FROM_UNIXTIME(N))) \"\n        \"left join `dimension_wikis` `dw` ON ((fwN.wiki_id = dw.wiki_id)) \"\n        \"WHERE (fwN.time_id = FROM_UNIXTIME(N)) AND (dw.url like X OR dw.title like X) \"\n        \"AND fwN.vertical_id IN (XYZ) AND dw.lang = X AND (fwN.wiki_id NOT IN (XYZ)) \"\n        \"AND ((dw.url IS NOT NULL AND dw.title IS NOT NULL))\"\n    ).tables\n\n    assert [\"revision\", \"page\", \"wikicities_cN.user\"] == Parser(\n        \"SELECT rev_id,rev_page,rev_text_id,rev_timestamp,rev_comment,rev_user_text,\"\n        \"rev_user,rev_minor_edit,rev_deleted,rev_len,rev_parent_id,rev_shaN,\"\n        \"page_namespace,page_title,page_id,page_latest,user_name \"\n        \"FROM `revision` INNER JOIN `page` ON ((page_id = rev_page)) \"\n        \"LEFT JOIN `wikicities_cN`.`user` ON ((rev_user != N) \"\n        \"AND (user_id = rev_user)) WHERE rev_id = X LIMIT N\"\n    ).tables\n\n    # complex queries, take two\n    # @see https://github.com/macbre/sql-metadata/issues/6\n    assert [\"foo_pageviews\"] == Parser(\n        \"SELECT 1 as c    FROM foo_pageviews      \"\n        \"WHERE time_id = '2018-01-07 00:00:00'   AND period_id = '2' LIMIT 1\"\n    ).tables\n\n    # table aliases\n    assert [\"report_wiki_recent_pageviews\", \"dimension_wikis\"] == Parser(\n        \"SELECT r.wiki_id AS id, pageviews_7day AS pageviews \"\n        \"FROM report_wiki_recent_pageviews AS r \"\n        \"INNER JOIN dimension_wikis AS d ON r.wiki_id = d.wiki_id \"\n        \"WHERE d.public = '1' AND r.lang IN ( 'en', 'ru' ) \"\n        \"AND r.hub_name = 'gaming' ORDER BY pageviews DESC LIMIT 300\"\n    ).tables\n\n    # include multiple FROM tables when they prefixed\n    # @see https://github.com/macbre/sql-metadata/issues/38\n    assert [\"MYDB1.TABLE1\", \"MYDB2.TABLE2\"] == Parser(\n        \"SELECT A.FIELD1, B.FIELD1, (A.FIELD1 * B.FIELD1) AS QTY \"\n        \"FROM MYDB1.TABLE1 AS A, MYDB2.TABLE2 AS B\"\n    ).tables\n\n    # test whitespaces in keywords\n    # @see https://github.com/macbre/sql-metadata/issues/80\n    assert (\n        [\"tab\", \"tab2\"]\n        == Parser(\n            \"\"\"SELECT a,b,c from tab\n    full  outer \\r\\n\\t  join tab2  on (col1 = col2) group\n\\r\\n   \\t   by  a, b, c \"\"\"\n        ).tables\n    )\n\n\ndef test_joins():\n    # self joins\n    assert [\"fact_wam_scores\", \"dimension_wikis\"] == Parser(\n        \"SELECT  count(fw1.wiki_id) as wam_results_total  \"\n        \"FROM `fact_wam_scores` `fw1` left join `fact_wam_scores` `fw2` \"\n        \"ON ((fw1.wiki_id = fw2.wiki_id) \"\n        \"AND (fw2.time_id = FROM_UNIXTIME(1466380800))) \"\n        \"left join `dimension_wikis` `dw` ON ((fw1.wiki_id = dw.wiki_id))  \"\n        \"WHERE (fw1.time_id = FROM_UNIXTIME(1466467200)) \"\n        \"AND (dw.url like '%%' OR dw.title like '%%') \"\n        \"AND fw1.vertical_id IN ('0','1','2','3','4','5','6','7')  \"\n        \"AND (fw1.wiki_id NOT IN ('23312','70256','168929','463633','381622','524772',\"\n        \"'476782','9764','214934','170145','529622','52149','96420','390','468156',\"\n        \"'690804','197434','29197','88043','37317','466775','402313','169142','746246',\"\n        \"'119847','57268','1089624')) \"\n        \"AND ((dw.url IS NOT NULL AND dw.title IS NOT NULL))\"\n    ).tables\n\n    assert [\"rollup_wiki_pageviews\"] == Parser(\n        \"SELECT date_format(time_id,'%Y-%m-%d') AS date, pageviews AS cnt         \"\n        \"FROM rollup_wiki_pageviews      \"\n        \"WHERE period_id = '2'   \"\n        \"AND wiki_id = '1676379'         \"\n        \"AND time_id BETWEEN '2018-01-08'        \"\n        \"AND '2018-01-01'\"\n    ).tables\n\n    # JOINs\n    assert [\"product_a.users\", \"product_b.users\"] == Parser(\n        \"SELECT a.* FROM product_a.users AS a \"\n        \"JOIN product_b.users AS b ON a.ip_address = b.ip_address\"\n    ).tables\n\n    assert [\"redirect\", \"page\"] == Parser(\n        \"SELECT  page_title  FROM `redirect` INNER JOIN `page` \"\n        \"ON (rd_title = 'foo' AND rd_namespace = '100' AND (page_id = rd_from))\"\n    ).tables\n\n    assert [\"redirect\", \"page\"] == Parser(\n        \"SELECT  page_title  FROM `redirect` INNER JOIN `page` `foo` \"\n        \"ON (rd_title = 'foo' AND rd_namespace = '100' AND (foo.page_id = rd_from))\"\n    ).tables\n\n    # see #34\n    assert [\"foos\", \"bars\"] == Parser(\n        \"SELECT foo FROM `foos` JOIN `bars` ON (foos.id = bars.id)\"\n    ).tables\n\n    assert [\"foos\", \"bars\"] == Parser(\n        \"SELECT foo FROM `foos` FULL JOIN `bars` ON (foos.id = bars.id)\"\n    ).tables\n\n    assert [\"foos\", \"bars\"] == Parser(\n        \"SELECT foo FROM `foos` FULL OUTER JOIN `bars` ON (foos.id = bars.id)\"\n    ).tables\n\n    assert [\"foos\", \"bars\"] == Parser(\n        \"SELECT foo FROM `foos` RIGHT OUTER JOIN `bars` ON (foos.id = bars.id)\"\n\n[632 more lines in file. Use offset=171 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_f0bcf93cd8a34039a3bfc43b83d406f7|fc_0a3ae97469fd1079016b1b21307ce087d2a998c2f5311fa965",
+            "content": "/opt:\n.\n..\nconda\nminiconda3\n\n/testbed:\n.\n..\n.flake8\n.git\n.github\n.gitignore\nLICENSE\nMakefile\nREADME.md\npoetry.lock\npyproject.toml\nsql_metadata\ntest\n\n/tmp:\n.\n..\n_build_script.sh\nharbor-pi-agent\nhsperfdata_root\nnode-compile-cache\n/opt/conda/bin/python\n.\n..\nconda\npip",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6041,
+        "completion_tokens": 169,
+        "cached_tokens": 5376,
+        "cost_usd": 0.0035576,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 6210
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a9e1c854",
+        "pi_parent_id": "4923fbc8",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b212c73e487d289c530b949108205",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-10T22:01:23.129Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4b30de1b82404310ad4db4e25b947423|fc_0a3ae97469fd1079016b1b213241ac87d2986d589b1972058b",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -m pip install 'sqlparse>=0.4.1,<0.6.0' pytest",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4b30de1b82404310ad4db4e25b947423|fc_0a3ae97469fd1079016b1b213241ac87d2986d589b1972058b",
+            "content": "Collecting sqlparse<0.6.0,>=0.4.1\n  Using cached sqlparse-0.5.5-py3-none-any.whl.metadata (4.7 kB)\nCollecting pytest\n  Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)\nCollecting iniconfig>=2 (from pytest)\n  Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)\nRequirement already satisfied: packaging>=24 in /opt/conda/lib/python3.12/site-packages (from pytest) (24.1)\nCollecting pluggy<2,>=1.6 (from pytest)\n  Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)\nCollecting pygments>=2.15 (from pytest)\n  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)\nUsing cached sqlparse-0.5.5-py3-none-any.whl (46 kB)\nDownloading pytest-9.2.0-py3-none-any.whl (411 kB)\nDownloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)\nDownloading pluggy-1.7.0-py3-none-any.whl (27 kB)\nDownloading pygments-2.21.0-py3-none-any.whl (1.3 MB)\n   \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 1.3/1.3 MB 3.0 MB/s eta 0:00:00\nInstalling collected packages: sqlparse, pygments, pluggy, iniconfig, pytest\n  Attempting uninstall: pluggy\n    Found existing installation: pluggy 1.0.0\n    Uninstalling pluggy-1.0.0:\n      Successfully uninstalled pluggy-1.0.0\nSuccessfully installed iniconfig-2.3.1 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0 sqlparse-0.5.5\nWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9653,
+        "completion_tokens": 48,
+        "cached_tokens": 5888,
+        "cost_usd": 0.0085988,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 9701
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "41f62efe",
+        "pi_parent_id": "f6706ab1",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b2131740c87d2b6cd8afd32e20c65",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-10T22:01:40.382Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e954c820d70e4983a32c8f8f15fcce26|fc_0a3ae97469fd1079016b1b213e81e487d2b3738ae4438ce6e5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'PY'\nfrom sql_metadata import Parser\nimport sqlparse\nprint(sqlparse.__version__)\nfor s in ['ALTER TABLE t ADD KEY k (a, b)', 'ALTER TABLE t ADD INDEX k (a, b)', 'ALTER TABLE t ADD PRIMARY KEY (a, b)', 'ALTER TABLE t ADD UNIQUE KEY k (a, b)', 'ALTER TABLE t ADD KEY (a, b)', 'ALTER TABLE t ADD INDEX (a, b)', 'ALTER TABLE t ADD COLUMN a INT, ADD KEY k (a, b)', 'SELECT key FROM key','SELECT * FROM `key`','ALTER TABLE `key` ADD KEY `idx` (`a`, `b`)', 'ALTER TABLE t ADD KEY ix USING BTREE (a,b)', 'ALTER TABLE t ADD KEY ix (a,b), ADD COLUMN c INT', 'ALTER TABLE t ADD /* test */ KEY ix (a,b)']:\n print(s, Parser(s).tables, [(t.value,str(t.ttype)) for t in sqlparse.parse(s)[0].flatten() if not t.is_whitespace])\nPY\n grep -n -A3 'name = \"sqlparse\"' poetry.lock && grep -RniE 'primary key|foreign key|unique key|duplicate key' test | head -40",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e954c820d70e4983a32c8f8f15fcce26|fc_0a3ae97469fd1079016b1b213e81e487d2b3738ae4438ce6e5",
+            "content": "0.5.5\nALTER TABLE t ADD KEY k (a, b) ['t', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('k', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD INDEX k (a, b) ['t'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('INDEX', 'Token.Keyword'), ('k', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD PRIMARY KEY (a, b) ['t', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('PRIMARY KEY', 'Token.Keyword'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD UNIQUE KEY k (a, b) ['t', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('UNIQUE', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('k', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD KEY (a, b) ['t', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD INDEX (a, b) ['t'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('INDEX', 'Token.Keyword'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD COLUMN a INT, ADD KEY k (a, b) ['t', 'ADD', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('COLUMN', 'Token.Keyword'), ('a', 'Token.Name'), ('INT', 'Token.Name.Builtin'), (',', 'Token.Punctuation'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('k', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nSELECT key FROM key ['key'] [('SELECT', 'Token.Keyword.DML'), ('key', 'Token.Keyword'), ('FROM', 'Token.Keyword'), ('key', 'Token.Keyword')]\nSELECT * FROM `key` ['key'] [('SELECT', 'Token.Keyword.DML'), ('*', 'Token.Wildcard'), ('FROM', 'Token.Keyword'), ('`key`', 'Token.Name')]\nALTER TABLE `key` ADD KEY `idx` (`a`, `b`) ['key', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('`key`', 'Token.Name'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('`idx`', 'Token.Name'), ('(', 'Token.Punctuation'), ('`a`', 'Token.Name'), (',', 'Token.Punctuation'), ('`b`', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD KEY ix USING BTREE (a,b) ['t'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('ix', 'Token.Name'), ('USING', 'Token.Keyword'), ('BTREE', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\nALTER TABLE t ADD KEY ix (a,b), ADD COLUMN c INT ['t', 'a', 'b', 'ADD'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('KEY', 'Token.Keyword'), ('ix', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation'), (',', 'Token.Punctuation'), ('ADD', 'Token.Keyword'), ('COLUMN', 'Token.Keyword'), ('c', 'Token.Name'), ('INT', 'Token.Name.Builtin')]\nALTER TABLE t ADD /* test */ KEY ix (a,b) ['t', 'a', 'b'] [('ALTER', 'Token.Keyword.DDL'), ('TABLE', 'Token.Keyword'), ('t', 'Token.Name'), ('ADD', 'Token.Keyword'), ('/* test */', 'Token.Comment.Multiline'), ('KEY', 'Token.Keyword'), ('ix', 'Token.Name'), ('(', 'Token.Punctuation'), ('a', 'Token.Name'), (',', 'Token.Punctuation'), ('b', 'Token.Name'), (')', 'Token.Punctuation')]\n428:name = \"sqlparse\"\n429-version = \"0.5.3\"\n430-description = \"A non-validating SQL parser.\"\n431-optional = false\ntest/test_create_table.py:27:    PRIMARY KEY (`item_id`,`foo`),\ntest/test_query_type.py:101:    ((create table aa (ac int primary key)))\ntest/test_getting_tables.py:667:        \" ON DUPLICATE KEY UPDATE name='john doe', age=20\"",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10258,
+        "completion_tokens": 298,
+        "cached_tokens": 1280,
+        "cost_usd": 0.021064,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 10556
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "52b7cd42",
+        "pi_parent_id": "fd670364",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b213d85e087d280b69133089871f5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-10T22:01:48.515Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Scoping KEY handling**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_af2767ba4c4e4388a54d26fea006f53e|fc_0a3ae97469fd1079016b1b214c27b087d2b4cd2950284a1ce5",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/parser.py",
+            "offset": 25,
+            "limit": 110
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_af2767ba4c4e4388a54d26fea006f53e|fc_0a3ae97469fd1079016b1b214c27b087d2b4cd2950284a1ce5",
+            "content": "from sql_metadata.utils import UniqueList, flatten_list\n\n\nclass Parser:  # pylint: disable=R0902\n    \"\"\"\n    Main class to parse sql query\n    \"\"\"\n\n    def __init__(self, sql: str = \"\", disable_logging: bool = False) -> None:\n        self._logger = logging.getLogger(self.__class__.__name__)\n        self._logger.disabled = disable_logging\n\n        self._raw_query = sql\n        self._query = self._preprocess_query()\n        self._query_type = None\n\n        self._tokens = None\n\n        self._columns = None\n        self._columns_dict = None\n        self._columns_aliases_names = None\n        self._columns_aliases = None\n        self._columns_with_tables_aliases = {}\n        self._columns_aliases_dict = None\n\n        self._tables = None\n        self._table_aliases = None\n\n        self._with_names = None\n        self._with_queries = None\n        self._with_queries_columns = None\n        self._subqueries = None\n        self._subqueries_names = None\n        self._subqueries_parsers = {}\n        self._with_parsers = {}\n\n        self._limit_and_offset = None\n\n        self._values = None\n        self._values_dict = None\n\n        self._subquery_level = 0\n        self._nested_level = 0\n        self._parenthesis_level = 0\n        self._open_parentheses: List[SQLToken] = []\n        self._preceded_keywords: List[SQLToken] = []\n        self._aliases_to_check = None\n        self._is_in_nested_function = False\n        self._is_in_with_block = False\n        self._with_columns_candidates = {}\n        self._column_aliases_max_subquery_level = {}\n\n        self.sqlparse_tokens = None\n        self.non_empty_tokens = None\n        self.tokens_length = None\n\n    @property\n    def query(self) -> str:\n        \"\"\"\n        Returns preprocessed query\n        \"\"\"\n        return self._query.replace(\"\\n\", \" \").replace(\"  \", \" \")\n\n    @property\n    def query_type(self) -> str:\n        \"\"\"\n        Returns type of the query.\n        Currently supported queries are:\n        select, insert, update, replace, create table, alter table, with + select\n        \"\"\"\n        if self._query_type:\n            return self._query_type\n        if not self._tokens:\n            _ = self.tokens\n\n        # remove comment tokens to not confuse the logic below (see #163)\n        tokens: List[SQLToken] = list(\n            filter(lambda token: not token.is_comment, self._tokens or [])\n        )\n\n        if not tokens:\n            raise ValueError(\"Empty queries are not supported!\")\n\n        index = (\n            0\n            if not tokens[0].is_left_parenthesis\n            else tokens[0]\n            .find_nearest_token(\n                value=False, value_attribute=\"is_left_parenthesis\", direction=\"right\"\n            )\n            .position\n        )\n        if tokens[index].normalized == \"CREATE\":\n            switch = self._get_switch_by_create_query(tokens, index)\n        elif tokens[index].normalized in (\"ALTER\", \"DROP\", \"TRUNCATE\"):\n            switch = tokens[index].normalized + tokens[index + 1].normalized\n        else:\n            switch = tokens[index].normalized\n        self._query_type = SUPPORTED_QUERY_TYPES.get(switch, \"UNSUPPORTED\")\n        if self._query_type == \"UNSUPPORTED\":\n            # do not log the full query\n            # https://github.com/macbre/sql-metadata/issues/543\n            shorten_query = \" \".join(self._raw_query.split(\" \")[:3])\n\n            self._logger.error(\"Not supported query type: %s\", shorten_query)\n            raise ValueError(\"Not supported query type!\")\n        return self._query_type\n\n    @property\n    def tokens(self) -> List[SQLToken]:  # noqa: C901\n\n[985 more lines in file. Use offset=135 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11963,
+        "completion_tokens": 143,
+        "cached_tokens": 9472,
+        "cost_usd": 0.0073592,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 110,
+          "pi_total_tokens": 12106
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a38e1097",
+        "pi_parent_id": "75728be2",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b2144e70087d28c2df7296a635b3b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-10T22:01:57.835Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Checking ADD after TABLE**\n\n**Refining KEY context handling**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_94684fabb440451dbd5e89141464f192|fc_0a3ae97469fd1079016b1b2155892487d2b337158177702090",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -nE 'def _get_sqlparse_tokens|def _not_parsed_tokens|\\.is_comment' sql_metadata/parser.py && python -m pip install sqlparse==0.5.3 && python -m pytest -q",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_94684fabb440451dbd5e89141464f192|fc_0a3ae97469fd1079016b1b2155892487d2b337158177702090",
+            "content": "102:            filter(lambda token: not token.is_comment, self._tokens or [])\n628:        return [x.value for x in self.tokens if x.is_comment]\n648:    def _not_parsed_tokens(self):\n1050:    def _get_sqlparse_tokens(self, parsed) -> None:\nCollecting sqlparse==0.5.3\n  Downloading sqlparse-0.5.3-py3-none-any.whl.metadata (3.9 kB)\nDownloading sqlparse-0.5.3-py3-none-any.whl (44 kB)\nInstalling collected packages: sqlparse\n  Attempting uninstall: sqlparse\n    Found existing installation: sqlparse 0.5.5\n    Uninstalling sqlparse-0.5.5:\n      Successfully uninstalled sqlparse-0.5.5\nSuccessfully installed sqlparse-0.5.3\nWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.\n........................................................................ [ 46%]\n........................................................................ [ 92%]\n............                                                             [100%]\n156 passed in 1.43s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 12954,
+        "completion_tokens": 276,
+        "cached_tokens": 11776,
+        "cost_usd": 0.0062936,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 200,
+          "pi_total_tokens": 13230
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "346ab204",
+        "pi_parent_id": "38aea8b2",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b214cd5d887d286ad21a57e9b17c0",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-10T22:02:11.108Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Assessing KEY context**\n\n**Selecting scoped ADD handling**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_aee5d3bd69194b48b033c21e8887ad57|fc_0a3ae97469fd1079016b1b2162ca9487d29fd8691aaa85b4dc",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sql_metadata/token.py",
+            "offset": 498,
+            "limit": 70
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_aee5d3bd69194b48b033c21e8887ad57|fc_0a3ae97469fd1079016b1b2162ca9487d29fd8691aaa85b4dc",
+            "content": "coming from a subquery, that means it's a valid column\n        \"\"\"\n        return (\n            self.last_keyword_normalized == \"SELECT\"\n            and self.is_alias_of_self\n            and self.subquery_level == aliases_levels[self.value]\n        )\n\n    def token_name_is_same_as_alias_not_from_subquery(\n        self, aliases_levels: Dict\n    ) -> bool:\n        \"\"\"\n        Checks if token is also an alias, but is an alias of self that is not\n        coming from a subquery, that means it's a valid column\n        \"\"\"\n        return (\n            self.last_keyword_normalized == \"SELECT\"\n            and self.next_token.normalized == \"AS\"\n            and self.subquery_level == aliases_levels[self.value]\n        )\n\n    def table_prefixed_column(self, table_aliases: Dict) -> str:\n        \"\"\"\n        Substitutes table alias with actual table name\n        \"\"\"\n        value = self.value\n        if \".\" in value:\n            parts = value.split(\".\")\n            if len(parts) > 4:  # pragma: no cover\n                raise ValueError(f\"Wrong columns name: {value}\")\n            parts[0] = table_aliases.get(parts[0], parts[0])\n            value = \".\".join(parts)\n        return value\n\n    def get_nth_previous(self, level: int) -> \"SQLToken\":\n        \"\"\"\n        Function iterates previous tokens getting nth previous token\n        \"\"\"\n        assert level >= 1\n        if self.previous_token:\n            if level > 1:\n                return self.previous_token.get_nth_previous(level=level - 1)\n            return self.previous_token\n        return EmptyToken  # pragma: no cover\n\n    def find_nearest_token(\n        self,\n        value: Union[Union[str, bool], List[Union[str, bool]]],\n        direction: str = \"left\",\n        value_attribute: str = \"value\",\n    ) -> \"SQLToken\":\n        \"\"\"\n        Returns token with given value to the left or right.\n        If value is not found it returns EmptyToken.\n        \"\"\"\n        if not isinstance(value, list):\n            value = [value]\n        attribute = \"previous_token\" if direction == \"left\" else \"next_token\"\n        token = self\n        while getattr(token, attribute):\n            tok_value = getattr(getattr(token, attribute), value_attribute)\n            if tok_value in value:\n                return getattr(token, attribute)\n            token = getattr(token, attribute)\n        return EmptyToken\n\n\nEmptyToken = SQLToken()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 13530,
+        "completion_tokens": 229,
+        "cached_tokens": 9984,
+        "cost_usd": 0.0103804,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 196,
+          "pi_total_tokens": 13759
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5ede738b",
+        "pi_parent_id": "d4f1ea0a",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b215ad12c87d2be83b00c9a230b68",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-10T22:02:18.655Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Planning KEY context tests**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4ea98a3e318c4b48a3194c36eecc6f11|fc_0a3ae97469fd1079016b1b2169fc4087d2b68862a56be4988d",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - <<'PY'\nfrom sql_metadata import Parser\nfor q in ('SELECT key, id FROM items', 'SELECT id, key AS k FROM items', 'ALTER TABLE `db`.`t` ADD KEY ix (`a`, `b`)', 'ALTER TABLE t ADD /* test */ KEY ix (a,b)'):\n p=Parser(q); print(q, p.tables,p.columns)\nPY\n grep -n 'def test_.*\\(alter\\|ddl\\)\\|import pytest' test/test_getting_tables.py",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4ea98a3e318c4b48a3194c36eecc6f11|fc_0a3ae97469fd1079016b1b2169fc4087d2b68862a56be4988d",
+            "content": "SELECT key, id FROM items ['items'] ['key', 'id']\nSELECT id, key AS k FROM items ['items'] ['id', 'key']\nALTER TABLE `db`.`t` ADD KEY ix (`a`, `b`) ['db.t', 'a', 'b'] []\nALTER TABLE t ADD /* test */ KEY ix (a,b) ['t', 'a', 'b'] []\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14286,
+        "completion_tokens": 233,
+        "cached_tokens": 13056,
+        "cost_usd": 0.0060956,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 93,
+          "pi_total_tokens": 14519
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "bc2dac5d",
+        "pi_parent_id": "8adff325",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b2163a1b487d2b3644dd6ddda7387",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-10T22:02:25.767Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Targeting KEY variants**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_5713d0b486f843f793e3ca8a68d09445|fc_0a3ae97469fd1079016b1b2171179087d2aab06fd5f64acdb5",
+          "function_name": "write",
+          "arguments": {
+            "path": "/testbed/test/test_alter_table.py",
+            "content": "import pytest\n\nfrom sql_metadata import Parser\n\n\n@pytest.mark.parametrize(\"clause\", [\"ADD KEY\", \"ADD INDEX\", \"ADD /* comment */ KEY\"])\n@pytest.mark.parametrize(\"index_name\", [\"\", \"`idx_ab` \"])\ndef test_alter_table_add_index_tables(clause, index_name):\n    parser = Parser(f\"ALTER TABLE `db`.`items` {clause} {index_name}(`a`, `b`)\")\n\n    assert parser.tables == [\"db.items\"]\n\n\ndef test_key_can_still_be_a_column_name():\n    assert Parser(\"SELECT key, id FROM items\").columns == [\"key\", \"id\"]\n"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_5713d0b486f843f793e3ca8a68d09445|fc_0a3ae97469fd1079016b1b2171179087d2aab06fd5f64acdb5",
+            "content": "Successfully wrote to /testbed/test/test_alter_table.py",
+            "extra": {
+              "tool_name": "write",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14619,
+        "completion_tokens": 295,
+        "cached_tokens": 14336,
+        "cost_usd": 0.0049496,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 112,
+          "pi_total_tokens": 14914
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "32615b19",
+        "pi_parent_id": "43b3b2ee",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b216b32a087d2b597bb5ec7d470b4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-10T22:02:27.466Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_84ec25636ce740d788f503bd8f9a7448|fc_0a3ae97469fd1079016b1b2172c98087d2b98064b56518e7b6",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -m pytest -q test/test_alter_table.py",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_84ec25636ce740d788f503bd8f9a7448|fc_0a3ae97469fd1079016b1b2172c98087d2b98064b56518e7b6",
+            "content": "F.FF.F.                                                                  [100%]\n=================================== FAILURES ===================================\n_________________ test_alter_table_add_index_tables[-ADD KEY] __________________\n\nclause = 'ADD KEY', index_name = ''\n\n    @pytest.mark.parametrize(\"clause\", [\"ADD KEY\", \"ADD INDEX\", \"ADD /* comment */ KEY\"])\n    @pytest.mark.parametrize(\"index_name\", [\"\", \"`idx_ab` \"])\n    def test_alter_table_add_index_tables(clause, index_name):\n        parser = Parser(f\"ALTER TABLE `db`.`items` {clause} {index_name}(`a`, `b`)\")\n    \n>       assert parser.tables == [\"db.items\"]\nE       AssertionError: assert ['db.items', 'a', 'b'] == ['db.items']\nE         \nE         Left contains 2 more items, first extra item: 'a'\nE         Use -v to get more diff\n\ntest/test_alter_table.py:11: AssertionError\n__________ test_alter_table_add_index_tables[-ADD /* comment */ KEY] ___________\n\nclause = 'ADD /* comment */ KEY', index_name = ''\n\n    @pytest.mark.parametrize(\"clause\", [\"ADD KEY\", \"ADD INDEX\", \"ADD /* comment */ KEY\"])\n    @pytest.mark.parametrize(\"index_name\", [\"\", \"`idx_ab` \"])\n    def test_alter_table_add_index_tables(clause, index_name):\n        parser = Parser(f\"ALTER TABLE `db`.`items` {clause} {index_name}(`a`, `b`)\")\n    \n>       assert parser.tables == [\"db.items\"]\nE       AssertionError: assert ['db.items', 'a', 'b'] == ['db.items']\nE         \nE         Left contains 2 more items, first extra item: 'a'\nE         Use -v to get more diff\n\ntest/test_alter_table.py:11: AssertionError\n_____________ test_alter_table_add_index_tables[`idx_ab` -ADD KEY] _____________\n\nclause = 'ADD KEY', index_name = '`idx_ab` '\n\n    @pytest.mark.parametrize(\"clause\", [\"ADD KEY\", \"ADD INDEX\", \"ADD /* comment */ KEY\"])\n    @pytest.mark.parametrize(\"index_name\", [\"\", \"`idx_ab` \"])\n    def test_alter_table_add_index_tables(clause, index_name):\n        parser = Parser(f\"ALTER TABLE `db`.`items` {clause} {index_name}(`a`, `b`)\")\n    \n>       assert parser.tables == [\"db.items\"]\nE       AssertionError: assert ['db.items', 'a', 'b'] == ['db.items']\nE         \nE         Left contains 2 more items, first extra item: 'a'\nE         Use -v to get more diff\n\ntest/test_alter_table.py:11: AssertionError\n______ test_alter_table_add_index_tables[`idx_ab` -ADD /* comment */ KEY] ______\n\nclause = 'ADD /* comment */ KEY', index_name = '`idx_ab` '\n\n    @pytest.mark.parametrize(\"clause\", [\"ADD KEY\", \"ADD INDEX\", \"ADD /* comment */ KEY\"])\n    @pytest.mark.parametrize(\"index_name\", [\"\", \"`idx_ab` \"])\n    def test_alter_table_add_index_tables(clause, index_name):\n        parser = Parser(f\"ALTER TABLE `db`.`items` {clause} {index_name}(`a`, `b`)\")\n    \n>       assert parser.tables == [\"db.items\"]\nE       AssertionError: assert ['db.items', 'a', 'b'] == ['db.items']\nE         \nE         Left contains 2 more items, first extra item: 'a'\nE         Use -v to get more diff\n\ntest/test_alter_table.py:11: AssertionError\n=========================== short test summary info ============================\nFAILED test/test_alter_table.py::test_alter_table_add_index_tables[-ADD KEY]\nFAILED test/test_alter_table.py::test_alter_table_add_index_tables[-ADD /* comment */ KEY]\nFAILED test/test_alter_table.py::test_alter_table_add_index_tables[`idx_ab` -ADD KEY]\nFAILED test/test_alter_table.py::test_alter_table_add_index_tables[`idx_ab` -ADD /* comment */ KEY]\n4 failed, 3 passed in 0.07s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14936,
+        "completion_tokens": 38,
+        "cached_tokens": 13568,
+        "cost_usd": 0.0044728,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 14974
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b8fd0bbe",
+        "pi_parent_id": "0cab4baa",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b2172107487d2a79ac75ec8f6319d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-10T22:02:33.830Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Adding exact syntax**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_283d1e8746094fdaa616119601350f5d|fc_0a3ae97469fd1079016b1b217959e087d29c28b178e09a4ac1",
+          "function_name": "edit",
+          "arguments": {
+            "path": "/testbed/sql_metadata/parser.py",
+            "edits": [
+              {
+                "oldText": "        if token.value == \",\" and token.last_keyword_normalized == \"ON\":\n            return \"FROM\"\n        if token.is_keyword and \"\".join(token.normalized.split()) in RELEVANT_KEYWORDS:",
+                "newText": "        if token.value == \",\" and token.last_keyword_normalized == \"ON\":\n            return \"FROM\"\n        # ADD KEY ends the table-name context just like ADD INDEX does.\n        if last_keyword == \"TABLE\" and token.is_keyword and token.normalized == \"KEY\":\n            previous = token.find_nearest_token(False, value_attribute=\"is_comment\")\n            if previous.is_keyword and previous.normalized == \"ADD\":\n                return \"KEY\"\n        if token.is_keyword and \"\".join(token.normalized.split()) in RELEVANT_KEYWORDS:"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_283d1e8746094fdaa616119601350f5d|fc_0a3ae97469fd1079016b1b217959e087d29c28b178e09a4ac1",
+            "content": "Successfully replaced 1 block(s) in /testbed/sql_metadata/parser.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15875,
+        "completion_tokens": 241,
+        "cached_tokens": 14848,
+        "cost_usd": 0.005948799999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 30,
+          "pi_total_tokens": 16116
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a24d9501",
+        "pi_parent_id": "6ca14eaf",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b21741db487d2a41f3c72cad2550a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-10T22:02:35.490Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3dd911e170f94b0d9f783fc2d01cae03|fc_0a3ae97469fd1079016b1b217acff487d28924e3d193b331a7",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -m pytest -q && git diff --check && git status --short",
+            "timeout": 15
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3dd911e170f94b0d9f783fc2d01cae03|fc_0a3ae97469fd1079016b1b217acff487d28924e3d193b331a7",
+            "content": "........................................................................ [ 44%]\n........................................................................ [ 88%]\n...................                                                      [100%]\n163 passed in 1.09s\n M sql_metadata/parser.py\n?? test/test_alter_table.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16142,
+        "completion_tokens": 42,
+        "cached_tokens": 15616,
+        "cost_usd": 0.0030336,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 16184
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b4ebb704",
+        "pi_parent_id": "57bbc45e",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b217a221087d29b48aaaf113b43c5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-10T22:02:44.949Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Considering a lower-version test**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_58ceb0153eeb40ef9744d0b25a4374f0|fc_0a3ae97469fd1079016b1b2184a75887d2a014d6f93334ea48",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -m pip install --quiet --target /tmp/sql-metadata-sqlparse041 sqlparse==0.4.1 && PYTHONPATH=/tmp/sql-metadata-sqlparse041 python -m pytest -q test/test_alter_table.py",
+            "timeout": 25
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_58ceb0153eeb40ef9744d0b25a4374f0|fc_0a3ae97469fd1079016b1b2184a75887d2a014d6f93334ea48",
+            "content": "WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.\n.......                                                                  [100%]\n7 passed in 0.04s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16239,
+        "completion_tokens": 92,
+        "cached_tokens": 15872,
+        "cost_usd": 0.0032412000000000005,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 13,
+          "pi_total_tokens": 16331
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "be3f5e5a",
+        "pi_parent_id": "f4e4428c",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b217d283887d2b5abffc79e3f1872",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-10T22:02:50.897Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "Fixed `Parser(sql).tables` for `ALTER TABLE ... ADD KEY ...`. Like `ADD INDEX`, it now returns only the altered table, not the indexed columns.\n\nAdded regression tests for named and unnamed indexes, comments within `ADD KEY`, and `key` used as a column name. All 163 tests pass.",
+      "metrics": {
+        "prompt_tokens": 16431,
+        "completion_tokens": 69,
+        "cached_tokens": 16128,
+        "cost_usd": 0.0029088,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 16500
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "26f208fe",
+        "pi_parent_id": "0f0a832a",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0a3ae97469fd1079016b1b218891f487d2acfc8e09a0760d15",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "completed"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 184316,
+    "total_completion_tokens": 2667,
+    "total_cached_tokens": 149504,
+    "total_cost_usd": 0.11124439999999998,
+    "total_steps": 19,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 754,
+      "pi_total_tokens": 186983
+    }
+  }
+}

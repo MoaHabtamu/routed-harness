@@ -1,0 +1,21 @@
+== B on 5 tasks -> tmp/tuning-batch/B/B-20261210T220703Z (-a routed_pi:PoolPi -m meta/muse-ember-1.1)
+  5/5 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:10:10 0:00:00
+swe-rebench/swe-rebench-leaderboard • pi • muse-ember-1.1
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      5 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     5 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 10m 10s
+Results written to tmp/tuning-batch/B/B-20261210T220703Z/result.json
+Inspect results by running `harbor view tmp/tuning-batch/B`
+Share results by running `harbor upload tmp/tuning-batch/B/B-20261210T220703Z`
+

@@ -1,0 +1,139 @@
+{
+    "schema_version": 1,
+    "id": "ac10b01c-d506-4ac9-91a6-aaedca3bdf53",
+    "task_name": "swe-rebench/pytest-dev__pyfakefs-1286",
+    "trial_name": "pytest-dev__pyfakefs-1286__DHrbkm4",
+    "trial_uri": "file:///home/moaa/Desktop/10x/week%201/Technical%20Challenge/routed-harness/tmp/harbor-jobs/rebench-compare/B/B-pyfakefs-20261209-070630/pytest-dev__pyfakefs-1286__DHrbkm4",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "pytest-dev__pyfakefs-1286",
+        "ref": "sha256:3e6f583e1a861f9d73c02e73d472a863493bf07c090112e70c4108f2a7a26a55"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "b385738873796af78dbee3a2a22167e49e5567d45e6d9b6a8b0b3ec2c25a96a9",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/pytest-dev__pyfakefs-1286",
+            "ref": "sha256:3e6f583e1a861f9d73c02e73d472a863493bf07c090112e70c4108f2a7a26a55",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "pytest-dev__pyfakefs-1286__DHrbkm4",
+        "trials_dir": "tmp/harbor-jobs/rebench-compare/B/B-pyfakefs-20261209-070630",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "routed_pi:PoolPi",
+            "import_path": null,
+            "model_name": "meta/muse-ember-1.1",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "70b22932-79e4-4e27-903b-87dd080104d4",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "muse-ember-1.1",
+            "provider": "meta"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 2121749,
+        "n_cache_tokens": 2056208,
+        "n_output_tokens": 18771,
+        "cost_usd": 0.015270136,
+        "model_usage": {
+            "meta/muse-ember-1.1": {
+                "n_input_tokens": 2121749,
+                "n_cache_tokens": 2056208,
+                "n_output_tokens": 18771,
+                "cost_usd": 0.015270136
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-09T07:06:48.316221Z",
+    "finished_at": "2026-12-09T07:12:49.623671Z",
+    "environment_setup": {
+        "started_at": "2026-12-09T07:06:48.346074Z",
+        "finished_at": "2026-12-09T07:06:51.130365Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-09T07:06:51.130485Z",
+        "finished_at": "2026-12-09T07:09:06.118879Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-09T07:09:06.120007Z",
+        "finished_at": "2026-12-09T07:12:34.094673Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-09T07:12:35.158984Z",
+        "finished_at": "2026-12-09T07:12:37.737281Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

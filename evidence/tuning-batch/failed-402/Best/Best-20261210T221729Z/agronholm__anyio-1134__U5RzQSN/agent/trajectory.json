@@ -1,0 +1,60 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a2620f-a7eb-7739-b644-79391177aa5a",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "router/auto"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:25:26.521Z",
+      "source": "user",
+      "message": "to_process.run_sync fails to set up __main__ in worker process when run from an entry point\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n\n- [x] I have checked that my bug is still present in the latest release\n\n\n### AnyIO version\n\n4.11\n\n### Python version\n\n3.11\n\n### What happened?\n\nI have a package with an entry point defined in `pyproject.toml` and I want to run a function in a worker process. The function imports `dill`, which raises\n\n```python\n[snip]\n\n  File \"/data/ilia/envs/famo/lib/python3.11/site-packages/dill/_dill.py\", line 80, in <module>\n    import __main__ as _main_module\n          ^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named '__main__'\n```\n\nI've tried to debug this a bit, and it turns out that `importlib.util.spec_from_file_location` (used [in the worker process to set up `__main__`](https://github.com/agronholm/anyio/blob/08737af202f6610cdb8ba53fecaefd9c03269637/src/anyio/to_process.py#L230)) always returns `None` if the path does not end in `.py` or `.pyc`.\n\n`sys.modules[\"__main__\"].__spec__` is also `None` in that case.\n\n### How can we reproduce the bug?\n\nWrite a small dummy package with an entry point defined in `pyproject.toml` that runs a function in a worker process.",
+      "extra": {
+        "pi_event_id": "bb6fe3e1",
+        "pi_parent_id": "d3474ef8"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:25:27.891Z",
+      "source": "agent",
+      "model_name": "router/auto",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f27f4e24",
+        "pi_parent_id": "928c0d45",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 0,
+    "total_completion_tokens": 0,
+    "total_cached_tokens": 0,
+    "total_steps": 2,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "pi_total_tokens": 0
+    }
+  }
+}

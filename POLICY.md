@@ -34,6 +34,8 @@ There is no mid tier in this version. An engine that suggests "mid" gets **cheap
 4. **Start from the engine's advice** (`engine_advice`), with two limits:
    - **An unsure engine cannot save money** (`low_confidence_hold`). The engine must be at least **60% confident** to move work to a cheaper model. Below that, the current model stays.
    - **An unsure engine on the first call** (`start_tier`). If the engine is under 60% confident on the first call, the first call uses the start tier, whether the engine suggested something cheaper or something stronger.
+   - **The engine chooses a tier, not an effort.** Engines also suggest a reasoning effort (the rules engine says `high` whenever it suggests strong). The suggestion is written to the record and then discarded: each tier runs at the effort in the table above, and effort changes only through the effort-first step-up (rule 5) and slow calls (rule 10). This keeps effort from changing call to call. On the held-out tasks, Sol therefore ran at `medium` on all 72 of its calls, including the 69 where the engine had suggested `high`.
+   - **The engine reacts before the step-up rules do.** The rules engine counts a trouble signal at 3 edits to one file, or 6 calls without progress after the first edit, which is earlier than rule 5's thresholds of 4 and 8. While editing, one such signal is enough for it to suggest strong. So most moves to Sol happen here, by engine advice, before a step-up rule would fire (all three held-out moves to Sol did). An edit to a scratch file such as `/tmp/repro.py` counts as an edit.
 
 5. **Step up when the work is going badly.** These signals come from what actually happened in the session, not from the task text:
    - **Failing tests** (`step_up_failing_tests`): **2** failing test runs since the last passing run → go straight to **strong**.
@@ -65,7 +67,7 @@ There is no mid tier in this version. An engine that suggests "mid" gets **cheap
 
 ## Sub-tasks
 
-The main agent can hand a self-contained piece of work to a fresh agent that sees only a written spec (`delegate_subtask`). The same engine and the same rules pick its model, with no conversation history and so no warm cache to lose. Sub-tasks may use any tier up to **strong** (`subtask_max_tier`) and stop after **900 seconds**.
+The main agent can hand a self-contained piece of work to a fresh agent that sees only a written spec (`delegate_subtask`). The same engine and the same rules pick its model, with no conversation history and so no warm cache to lose. Sub-tasks may use any tier up to **strong** (`subtask_max_tier`) and stop after **900 seconds**. The cap is applied after the safety floor, so it must never be set below the floor tier (with the cap at strong, it cannot undercut a floor).
 
 ## What every decision leaves behind
 

@@ -1,0 +1,24 @@
+== A on 3 tasks -> tmp/sol-check/A-high/A-20261211T065456Z (-a routed_pi:PoolPi -m openai-codex/gpt-6.2-sol)
+LiteLLM could not resolve model 'openai-codex/gpt-6.2-sol'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+LiteLLM could not resolve model 'openai-codex/gpt-6.2-sol'; passing it unchanged to the agent. For an OpenAI-compatible endpoint, use openai/<model-id> with OPENAI_API_KEY and OPENAI_BASE_URL. Use --api-format if supported, or --api-key-name and --base-url to override the connection.
+  3/3 Mean: 0.333 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:14:32 0:00:00
+swe-rebench/swe-rebench-leaderboard • pi • openai-codex/gpt-6.2-sol
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      3 │          0 │ 0.333 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     2 │
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 14m 32s
+Results written to tmp/sol-check/A-high/A-20261211T065456Z/result.json
+Inspect results by running `harbor view tmp/sol-check/A-high`
+Share results by running `harbor upload tmp/sol-check/A-high/A-20261211T065456Z`
+

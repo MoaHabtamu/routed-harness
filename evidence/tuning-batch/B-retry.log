@@ -1,0 +1,25 @@
+== B on 5 tasks -> tmp/tuning-batch/B/B-20261211T061910Z (-a routed_pi:PoolPi -m meta/muse-ember-1.1)
+Installed 114 packages in 446ms
+/home/moaa/.cache/uv/archive-v0/hfwj5Dm9IFoWktuoR1soh/lib/python3.13/site-packages/harbor/cli/tasks.py:112: SyntaxWarning: invalid escape sequence '\['
+  Option("--no-package", help="Do not include \[task] section in task.toml."),
+  5/5 Mean: 0.800 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:13:08 0:00:00
+swe-rebench/swe-rebench-leaderboard • pi • muse-ember-1.1
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      5 │          0 │ 0.800 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     4 │
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 13m 8s
+Results written to tmp/tuning-batch/B/B-20261211T061910Z/result.json
+Inspect results by running `harbor view tmp/tuning-batch/B`
+Share results by running `harbor upload tmp/tuning-batch/B/B-20261211T061910Z`
+

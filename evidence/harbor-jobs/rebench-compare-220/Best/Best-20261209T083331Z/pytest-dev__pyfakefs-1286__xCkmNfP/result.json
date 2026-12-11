@@ -1,0 +1,142 @@
+{
+    "schema_version": 1,
+    "id": "01f2bf2d-888c-4ab9-b1e0-eab51e852a8e",
+    "task_name": "swe-rebench/pytest-dev__pyfakefs-1286",
+    "trial_name": "pytest-dev__pyfakefs-1286__xCkmNfP",
+    "trial_uri": "file:///home/moaa/Desktop/10x/week%201/Technical%20Challenge/routed-harness/tmp/harbor-jobs/rebench-compare-220/Best/Best-20261209T083331Z/pytest-dev__pyfakefs-1286__xCkmNfP",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "pytest-dev__pyfakefs-1286",
+        "ref": "sha256:3e6f583e1a861f9d73c02e73d472a863493bf07c090112e70c4108f2a7a26a55"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "b385738873796af78dbee3a2a22167e49e5567d45e6d9b6a8b0b3ec2c25a96a9",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/pytest-dev__pyfakefs-1286",
+            "ref": "sha256:3e6f583e1a861f9d73c02e73d472a863493bf07c090112e70c4108f2a7a26a55",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "pytest-dev__pyfakefs-1286__xCkmNfP",
+        "trials_dir": "tmp/harbor-jobs/rebench-compare-220/Best/Best-20261209T083331Z",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "router/auto",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "PI_ROUTER_ENGINE": "rules"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "f37191a9-96ec-407b-8797-a563ad648421",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "router/auto",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1089408,
+        "n_cache_tokens": 981660,
+        "n_output_tokens": 9177,
+        "cost_usd": 0.172462182,
+        "model_usage": {
+            "router/auto": {
+                "n_input_tokens": 1089408,
+                "n_cache_tokens": 981660,
+                "n_output_tokens": 9177,
+                "cost_usd": 0.172462182
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-09T08:33:58.667763Z",
+    "finished_at": "2026-12-09T08:39:31.421853Z",
+    "environment_setup": {
+        "started_at": "2026-12-09T08:33:58.729173Z",
+        "finished_at": "2026-12-09T08:34:01.643459Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-09T08:34:01.643527Z",
+        "finished_at": "2026-12-09T08:36:34.028898Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-09T08:36:34.029169Z",
+        "finished_at": "2026-12-09T08:39:15.540125Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-09T08:39:16.563248Z",
+        "finished_at": "2026-12-09T08:39:19.036237Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

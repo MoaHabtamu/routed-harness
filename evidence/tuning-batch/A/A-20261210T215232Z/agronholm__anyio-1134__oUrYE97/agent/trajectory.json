@@ -1,0 +1,682 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a261fd-6a76-7268-82f1-0e176722acad",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "openai-codex/gpt-6.2-sol"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:05:27.660Z",
+      "source": "user",
+      "message": "to_process.run_sync fails to set up __main__ in worker process when run from an entry point\n### Things to check first\n\n- [x] I have searched the existing issues and didn't find my bug already reported there\n\n- [x] I have checked that my bug is still present in the latest release\n\n\n### AnyIO version\n\n4.11\n\n### Python version\n\n3.11\n\n### What happened?\n\nI have a package with an entry point defined in `pyproject.toml` and I want to run a function in a worker process. The function imports `dill`, which raises\n\n```python\n[snip]\n\n  File \"/data/ilia/envs/famo/lib/python3.11/site-packages/dill/_dill.py\", line 80, in <module>\n    import __main__ as _main_module\n          ^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named '__main__'\n```\n\nI've tried to debug this a bit, and it turns out that `importlib.util.spec_from_file_location` (used [in the worker process to set up `__main__`](https://github.com/agronholm/anyio/blob/08737af202f6610cdb8ba53fecaefd9c03269637/src/anyio/to_process.py#L230)) always returns `None` if the path does not end in `.py` or `.pyc`.\n\n`sys.modules[\"__main__\"].__spec__` is also `None` in that case.\n\n### How can we reproduce the bug?\n\nWrite a small dummy package with an entry point defined in `pyproject.toml` that runs a function in a worker process.",
+      "extra": {
+        "pi_event_id": "27d20041",
+        "pi_parent_id": "3b98de59"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:05:31.887Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d2f312f9ce394742b54eb085fb108a51|fc_0ee59ac7cca4aa51016b1b222a405887d2b8bb5a307935cbc5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "git status --short; rg -n 'requires-python|__main__|worker_process' pyproject.toml src/anyio/to_process.py tests/test_to_process.py; ls tests; head -25 docs/versionhistory.rst; python --version; which pytest ruff pre-commit || true",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d2f312f9ce394742b54eb085fb108a51|fc_0ee59ac7cca4aa51016b1b222a405887d2b8bb5a307935cbc5",
+            "content": "/bin/bash: line 1: rg: command not found\n__init__.py\nconftest.py\nstreams\ntest_all_attributes.py\ntest_contextmanagers.py\ntest_debugging.py\ntest_deprecations.py\ntest_eventloop.py\ntest_fileio.py\ntest_from_thread.py\ntest_functools.py\ntest_lowlevel.py\ntest_pytest_plugin.py\ntest_signals.py\ntest_sockets.py\ntest_subprocesses.py\ntest_synchronization.py\ntest_taskgroups.py\ntest_tempfile.py\ntest_to_interpreter.py\ntest_to_process.py\ntest_to_thread.py\ntest_typedattr.py\nVersion history\n===============\n\nThis library adheres to `Semantic Versioning 2.0 <http://semver.org/>`_.\n\n**UNRELEASED**\n\n- Added the ``local_port`` parameter to :func:`connect_tcp` to allow binding to a\n  specific local port before connecting\n  (`#1067 <https://github.com/agronholm/anyio/issues/1067>`_; PR by @nullwiz)\n- Added support for custom capacity limiters in async path and file I/O\n  functions and classes\n- Added the ``create_task()`` task group method for easier asyncio migration\n  and to allow retrieving task return values more easily\n- Improved the error message when a known backend is not installed to suggest the\n  install command\n  (`#1115 <https://github.com/agronholm/anyio/pull/1115>`_; PR by @EmmanuelNiyonshuti)\n- Improved ``anyio.Path`` to preserve subclass types by returning ``Self`` in methods\n  that return path objects\n  (`#1130 <https://github.com/agronholm/anyio/issues/1130>`_; PR by @EmmanuelNiyonshuti)\n- Changed the parameter type annotation in ``anyio.Path.write_bytes()`` to accept\n  any ``ReadableBuffer``, thus allowing it to accept ``bytearray`` and ``memoryview`` to\n  match ``pathlib.Path.write_bytes()``\n  (`#1135 <https://github.com/agronholm/anyio/issues/1135>`_; PR by @SAY-5)\n- Fixed cancellation exception escaping a cancel scope when triggered via\nPython 3.12.4\n/opt/conda/envs/testbed/bin/pytest",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2340,
+        "completion_tokens": 82,
+        "cached_tokens": 0,
+        "cost_usd": 0.0055,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 2422
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8b40cb2f",
+        "pi_parent_id": "27d20041",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b2229724887d2859dbe6f12dd9a6a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-10T22:05:35.071Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d5731418af4546e3ab697c9f2cc484ba|fc_0ee59ac7cca4aa51016b1b222d208887d288c28d43f7da90ad",
+          "function_name": "read",
+          "arguments": {
+            "path": "src/anyio/to_process.py",
+            "offset": 1,
+            "limit": 300
+          }
+        },
+        {
+          "tool_call_id": "call_2d0ff419b9854608abb58b1ef42f1678|fc_0ee59ac7cca4aa51016b1b222eba6087d2b5990aaf4ed9a5f4",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_to_process.py",
+            "offset": 1,
+            "limit": 340
+          }
+        },
+        {
+          "tool_call_id": "call_5f07d96858ce4c77a6946d96da47bfe5|fc_0ee59ac7cca4aa51016b1b222eba6087d299e360d81beb09aa",
+          "function_name": "read",
+          "arguments": {
+            "path": "docs/versionhistory.rst",
+            "offset": 22,
+            "limit": 43
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d5731418af4546e3ab697c9f2cc484ba|fc_0ee59ac7cca4aa51016b1b222d208887d288c28d43f7da90ad",
+            "content": "from __future__ import annotations\n\n__all__ = (\n    \"current_default_process_limiter\",\n    \"process_worker\",\n    \"run_sync\",\n)\n\nimport os\nimport pickle\nimport subprocess\nimport sys\nfrom collections import deque\nfrom collections.abc import Callable\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom typing import TypeVar, cast\n\nfrom ._core._eventloop import current_time, get_async_backend, get_cancelled_exc_class\nfrom ._core._exceptions import BrokenWorkerProcess\nfrom ._core._subprocesses import open_process\nfrom ._core._synchronization import CapacityLimiter\nfrom ._core._tasks import CancelScope, fail_after\nfrom .abc import ByteReceiveStream, ByteSendStream, Process\nfrom .lowlevel import RunVar, checkpoint_if_cancelled\nfrom .streams.buffered import BufferedByteReceiveStream\n\nif sys.version_info >= (3, 11):\n    from typing import TypeVarTuple, Unpack\nelse:\n    from typing_extensions import TypeVarTuple, Unpack\n\nWORKER_MAX_IDLE_TIME = 300  # 5 minutes\n\nT_Retval = TypeVar(\"T_Retval\")\nPosArgsT = TypeVarTuple(\"PosArgsT\")\n\n_process_pool_workers: RunVar[set[Process]] = RunVar(\"_process_pool_workers\")\n_process_pool_idle_workers: RunVar[deque[tuple[Process, float]]] = RunVar(\n    \"_process_pool_idle_workers\"\n)\n_default_process_limiter: RunVar[CapacityLimiter] = RunVar(\"_default_process_limiter\")\n\n\nasync def run_sync(  # type: ignore[return]\n    func: Callable[[Unpack[PosArgsT]], T_Retval],\n    *args: Unpack[PosArgsT],\n    cancellable: bool = False,\n    limiter: CapacityLimiter | None = None,\n) -> T_Retval:\n    \"\"\"\n    Call the given function with the given arguments in a worker process.\n\n    If the ``cancellable`` option is enabled and the task waiting for its completion is\n    cancelled, the worker process running it will be abruptly terminated using SIGKILL\n    (or ``terminateProcess()`` on Windows).\n\n    :param func: a callable\n    :param args: positional arguments for the callable\n    :param cancellable: ``True`` to allow cancellation of the operation while it's\n        running\n    :param limiter: capacity limiter to use to limit the total amount of processes\n        running (if omitted, the default limiter is used)\n    :raises NoEventLoopError: if no supported asynchronous event loop is running in the\n        current thread\n    :return: an awaitable that yields the return value of the function.\n\n    \"\"\"\n\n    async def send_raw_command(pickled_cmd: bytes) -> object:\n        try:\n            await stdin.send(pickled_cmd)\n            response = await buffered.receive_until(b\"\\n\", 50)\n            status, length = response.split(b\" \")\n            if status not in (b\"RETURN\", b\"EXCEPTION\"):\n                raise RuntimeError(\n                    f\"Worker process returned unexpected response: {response!r}\"\n                )\n\n            pickled_response = await buffered.receive_exactly(int(length))\n        except BaseException as exc:\n            workers.discard(process)\n            try:\n                process.kill()\n                with CancelScope(shield=True):\n                    await process.aclose()\n            except ProcessLookupError:\n                pass\n\n            if isinstance(exc, get_cancelled_exc_class()):\n                raise\n            else:\n                raise BrokenWorkerProcess from exc\n\n        retval = pickle.loads(pickled_response)\n        if status == b\"EXCEPTION\":\n            assert isinstance(retval, BaseException)\n            raise retval\n        else:\n            return retval\n\n    # First pickle the request before trying to reserve a worker process\n    await checkpoint_if_cancelled()\n    request = pickle.dumps((\"run\", func, args), protocol=pickle.HIGHEST_PROTOCOL)\n\n    # If this is the first run in this event loop thread, set up the necessary variables\n    try:\n        workers = _process_pool_workers.get()\n        idle_workers = _process_pool_idle_workers.get()\n    except LookupError:\n        workers = set()\n        idle_workers = deque()\n        _process_pool_workers.set(workers)\n        _process_pool_idle_workers.set(idle_workers)\n        get_async_backend().setup_process_pool_exit_at_shutdown(workers)\n\n    async with limiter or current_default_process_limiter():\n        # Pop processes from the pool (starting from the most recently used) until we\n        # find one that hasn't exited yet\n        process: Process\n        while idle_workers:\n            process, idle_since = idle_workers.pop()\n            if process.returncode is None:\n                stdin = cast(ByteSendStream, process.stdin)\n                buffered = BufferedByteReceiveStream(\n                    cast(ByteReceiveStream, process.stdout)\n                )\n\n                # Prune any other workers that have been idle for WORKER_MAX_IDLE_TIME\n                # seconds or longer\n                now = current_time()\n                killed_processes: list[Process] = []\n                while idle_workers:\n                    if now - idle_workers[0][1] < WORKER_MAX_IDLE_TIME:\n                        break\n\n                    process_to_kill, idle_since = idle_workers.popleft()\n                    process_to_kill.kill()\n                    workers.remove(process_to_kill)\n                    killed_processes.append(process_to_kill)\n\n                with CancelScope(shield=True):\n                    for killed_process in killed_processes:\n                        await killed_process.aclose()\n\n                break\n\n            workers.remove(process)\n        else:\n            command = [sys.executable, \"-u\", \"-m\", __name__]\n            process = await open_process(\n                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE\n            )\n            try:\n                stdin = cast(ByteSendStream, process.stdin)\n                buffered = BufferedByteReceiveStream(\n                    cast(ByteReceiveStream, process.stdout)\n                )\n                with fail_after(20):\n                    message = await buffered.receive(6)\n\n                if message != b\"READY\\n\":\n                    raise BrokenWorkerProcess(\n                        f\"Worker process returned unexpected response: {message!r}\"\n                    )\n\n                main_module_path = getattr(sys.modules[\"__main__\"], \"__file__\", None)\n                pickled = pickle.dumps(\n                    (\"init\", sys.path, main_module_path),\n                    protocol=pickle.HIGHEST_PROTOCOL,\n                )\n                await send_raw_command(pickled)\n            except (BrokenWorkerProcess, get_cancelled_exc_class()):\n                raise\n            except BaseException as exc:\n                process.kill()\n                raise BrokenWorkerProcess(\n                    \"Error during worker process initialization\"\n                ) from exc\n\n            workers.add(process)\n\n        with CancelScope(shield=not cancellable):\n            try:\n                return cast(T_Retval, await send_raw_command(request))\n            finally:\n                if process in workers:\n                    idle_workers.append((process, current_time()))\n\n\ndef current_default_process_limiter() -> CapacityLimiter:\n    \"\"\"\n    Return the capacity limiter that is used by default to limit the number of worker\n    processes.\n\n    :return: a capacity limiter object\n\n    \"\"\"\n    try:\n        return _default_process_limiter.get()\n    except LookupError:\n        limiter = CapacityLimiter(os.cpu_count() or 2)\n        _default_process_limiter.set(limiter)\n        return limiter\n\n\ndef process_worker() -> None:\n    # Redirect standard streams to os.devnull so that user code won't interfere with the\n    # parent-worker communication\n    stdin = sys.stdin\n    stdout = sys.stdout\n    sys.stdin = open(os.devnull)\n    sys.stdout = open(os.devnull, \"w\")\n\n    stdout.buffer.write(b\"READY\\n\")\n    while True:\n        retval = exception = None\n        try:\n            command, *args = pickle.load(stdin.buffer)\n        except EOFError:\n            return\n        except BaseException as exc:\n            exception = exc\n        else:\n            if command == \"run\":\n                func, args = args\n                try:\n                    retval = func(*args)\n                except BaseException as exc:\n                    exception = exc\n            elif command == \"init\":\n                main_module_path: str | None\n                sys.path, main_module_path = args\n                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):\n                    # Load the parent's main module but as __mp_main__ instead of\n                    # __main__ (like multiprocessing does) to avoid infinite recursion\n                    try:\n                        spec = spec_from_file_location(\"__mp_main__\", main_module_path)\n                        if spec and spec.loader:\n                            main = module_from_spec(spec)\n                            spec.loader.exec_module(main)\n                            sys.modules[\"__main__\"] = main\n                    except BaseException as exc:\n                        exception = exc\n        try:\n            if exception is not None:\n                status = b\"EXCEPTION\"\n                pickled = pickle.dumps(exception, pickle.HIGHEST_PROTOCOL)\n            else:\n                status = b\"RETURN\"\n                pickled = pickle.dumps(retval, pickle.HIGHEST_PROTOCOL)\n        except BaseException as exc:\n            exception = exc\n            status = b\"EXCEPTION\"\n            pickled = pickle.dumps(exc, pickle.HIGHEST_PROTOCOL)\n\n        stdout.buffer.write(b\"%s %d\\n\" % (status, len(pickled)))\n        stdout.buffer.write(pickled)\n\n        # Respect SIGTERM\n        if isinstance(exception, SystemExit):\n            raise exception\n\n\nif __name__ == \"__main__\":\n    process_worker()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_2d0ff419b9854608abb58b1ef42f1678|fc_0ee59ac7cca4aa51016b1b222eba6087d2b5990aaf4ed9a5f4",
+            "content": "from __future__ import annotations\n\nimport os\nimport sys\nimport time\nfrom functools import partial\nfrom pathlib import Path\nfrom unittest.mock import Mock\n\nimport pytest\nfrom pytest import MonkeyPatch\n\nfrom anyio import (\n    CancelScope,\n    create_task_group,\n    fail_after,\n    to_process,\n    wait_all_tasks_blocked,\n)\nfrom anyio.abc import Process\n\n\nasync def test_run_sync_in_process_pool() -> None:\n    \"\"\"\n    Test that the function runs in a different process, and the same process in both\n    calls.\n\n    \"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    assert worker_pid != os.getpid()\n    assert await to_process.run_sync(os.getpid) == worker_pid\n\n\nasync def test_identical_sys_path() -> None:\n    \"\"\"Test that partial() can be used to pass keyword arguments.\"\"\"\n    assert await to_process.run_sync(eval, \"sys.path\") == sys.path\n\n\nasync def test_partial() -> None:\n    \"\"\"Test that partial() can be used to pass keyword arguments.\"\"\"\n    assert await to_process.run_sync(partial(sorted, reverse=True), [\"a\", \"b\"]) == [\n        \"b\",\n        \"a\",\n    ]\n\n\nasync def test_exception() -> None:\n    \"\"\"Test that exceptions are delivered properly.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int\"):\n        assert await to_process.run_sync(int, \"a\")\n\n\nasync def test_print() -> None:\n    \"\"\"Test that print() won't interfere with parent-worker communication.\"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    await to_process.run_sync(print, \"hello\")\n    await to_process.run_sync(print, \"world\")\n    assert await to_process.run_sync(os.getpid) == worker_pid\n\n\nasync def test_cancel_before() -> None:\n    \"\"\"\n    Test that starting to_process.run_sync() in a cancelled scope does not cause a\n    worker process to be reserved.\n\n    \"\"\"\n    with CancelScope() as scope:\n        scope.cancel()\n        await to_process.run_sync(os.getpid)\n\n    pytest.raises(LookupError, to_process._process_pool_workers.get)\n\n\n@pytest.mark.usefixtures(\"deactivate_blockbuster\")\nasync def test_cancel_during() -> None:\n    \"\"\"\n    Test that cancelling an operation on the worker process causes the process to be\n    killed.\n\n    \"\"\"\n    worker_pid = await to_process.run_sync(os.getpid)\n    with fail_after(4):\n        async with create_task_group() as tg:\n            tg.start_soon(partial(to_process.run_sync, cancellable=True), time.sleep, 5)\n            await wait_all_tasks_blocked()\n            tg.cancel_scope.cancel()\n\n    # The previous worker was killed so we should get a new one now\n    assert await to_process.run_sync(os.getpid) != worker_pid\n\n\nasync def test_exec_while_pruning() -> None:\n    \"\"\"\n    Test that in the case when one or more idle workers are pruned, the originally\n    selected idle worker is re-added to the queue of idle workers.\n    \"\"\"\n\n    worker_pid1 = await to_process.run_sync(os.getpid)\n    workers = to_process._process_pool_workers.get()\n    idle_workers = to_process._process_pool_idle_workers.get()\n    real_worker = next(iter(workers))\n\n    fake_idle_process = Mock(Process)\n    workers.add(fake_idle_process)\n    try:\n        # Add a mock worker process that's guaranteed to be eligible for pruning\n        idle_workers.appendleft(\n            (fake_idle_process, -to_process.WORKER_MAX_IDLE_TIME - 1)\n        )\n\n        worker_pid2 = await to_process.run_sync(os.getpid)\n        assert worker_pid1 == worker_pid2\n        fake_idle_process.kill.assert_called_once_with()\n        assert idle_workers[0][0] is real_worker\n    finally:\n        workers.discard(fake_idle_process)\n\n\nasync def test_nonexistent_main_module(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    \"\"\"\n    Test that worker process creation won't fail if the detected path to the `__main__`\n    module doesn't exist. Regression test for #696.\n    \"\"\"\n\n    script_path = tmp_path / \"badscript\"\n    script_path.touch()\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_5f07d96858ce4c77a6946d96da47bfe5|fc_0ee59ac7cca4aa51016b1b222eba6087d299e360d81beb09aa",
+            "content": "any ``ReadableBuffer``, thus allowing it to accept ``bytearray`` and ``memoryview`` to\n  match ``pathlib.Path.write_bytes()``\n  (`#1135 <https://github.com/agronholm/anyio/issues/1135>`_; PR by @SAY-5)\n- Fixed cancellation exception escaping a cancel scope when triggered via\n  ``check_cancelled()`` in a worker thread\n  (`#1113 <https://github.com/agronholm/anyio/issues/1113>`_)\n- Fixed ``TaskGroup`` raising ``AttributeError`` instead of a clear error when entered\n  more than once\n  (`#1109 <https://github.com/agronholm/anyio/issues/1109>`_; PR by @bahtya)\n- Fixed lost type information when passing arguments to ``lru_cache``\n  (`#1104 <https://github.com/agronholm/anyio/pull/1104>`_; PR by @Graeme22)\n- Fixed test resumption after ``KeyboardInterrupt`` in async generator fixtures on the\n  asyncio backend\n  (`#1060 <https://github.com/agronholm/anyio/issues/1060>`_; PR by @EmmanuelNiyonshuti)\n- Fixed ``SocketListener.from_socket()`` returning a TCP listener for ``AF_UNIX``\n  listening sockets, causing ``accept()`` to fail with ``ENOTSUP``\n  (`#1132 <https://github.com/agronholm/anyio/issues/1132>`_; PR by @kudato)\n\n**4.13.0**\n\n- Dropped support for Python 3.9\n- Added a ``ttl`` parameter to the ``anyio.functools.lru_cache`` wrapper\n  (`#1073 <https://github.com/agronholm/anyio/pull/1073>`_; PR by @Graeme22)\n- Widened the type annotations of file I/O streams to accept ``IO[bytes]``\n  instead of just ``BinaryIO``\n  (`#1078 <https://github.com/agronholm/anyio/issues/1078>`_)\n- Fixed ``anyio.Path`` not being compatible with Python 3.15 due to the removal of\n  ``pathlib.Path.is_reserved()`` and the addition of ``pathlib.Path.__vfspath__()``\n  (`#1061 <https://github.com/agronholm/anyio/issues/1061>`_; PR by @veeceey)\n- Fixed the ``BrokenResourceError`` raised by the asyncio ``SocketStream`` not having\n  the original exception as its cause\n  (`#1055 <https://github.com/agronholm/anyio/issues/1055>`_; PR by @veeceey)\n- Fixed the ``TypeError`` raised when using \"func\" as a parameter name in\n  ``pytest.mark.parametrize`` when using the pytest plugin\n  (`#1068 <https://github.com/agronholm/anyio/pull/1068>`_; PR by @JohnnyDeuss)\n- Fixed the pytest plugin not running tests that had the ``anyio`` marker added\n  programmatically via ``pytest_collection_modifyitems``\n  (`#422 <https://github.com/agronholm/anyio/issues/422>`_; PR by @chbndrhnns)\n- Fixed cancellation exceptions leaking from a ``CancelScope`` on asyncio when they are\n  contained in an exception group alongside non-cancellation exceptions (`#1091\n  <https://github.com/agronholm/anyio/issues/1091>`_; PR by @gschaffner)\n- Fixed ``Condition.wait()`` not passing on a notification when the task is cancelled\n  but already received a notification\n\n[1221 more lines in file. Use offset=65 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2928,
+        "completion_tokens": 97,
+        "cached_tokens": 2048,
+        "cost_usd": 0.0029348,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3025
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "700058a9",
+        "pi_parent_id": "fcd5a0ed",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b222c557087d2a8b6f0c7872a4f30",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-10T22:05:46.161Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Preserving original __main__**\n\n**Designing extensionless test**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_451e5f0bd06b4ae5968afed1cf6b89b7|fc_0ee59ac7cca4aa51016b1b2239dcf087d29b225d9cf8b8130f",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -nE 'requires-python|\\[tool.pytest|\\[dependency-groups\\]|testpaths' pyproject.toml; python -m pip show anyio trio pytest blockbuster ruff | grep -E '^(Name|Version|Editable project location):'; git log -4 --oneline",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_451e5f0bd06b4ae5968afed1cf6b89b7|fc_0ee59ac7cca4aa51016b1b2239dcf087d29b225d9cf8b8130f",
+            "content": "27:requires-python = \">= 3.10\"\n47:[dependency-groups]\n113:[tool.pytest.ini_options]\n118:testpaths = [\"tests\"]\nWARNING: Package(s) not found: anyio, blockbuster, pytest, ruff, trio\n01b8d02 Fixed SocketListener.from_socket() for AF_UNIX listening sockets (#1133)\nb979108 Widen Path.write_bytes data param to ReadableBuffer (#1136)\nf821c37 Fixed test resumption after KeyboardInterrupt in asyncio backend (#1121)\ncb245db Increased timeout value to fix test flakiness",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 6697,
+        "completion_tokens": 331,
+        "cached_tokens": 0,
+        "cost_usd": 0.016704,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 245,
+          "pi_total_tokens": 7028
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "a6cdac98",
+        "pi_parent_id": "e4705aa4",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b222fab2887d29f5f9e2ecb5333e7",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-10T22:05:49.438Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01f8f260cdc44f0d99ba713b153f4e55|fc_0ee59ac7cca4aa51016b1b223bc5d087d2afa4bc585fcd9601",
+          "function_name": "bash",
+          "arguments": {
+            "command": "which python; ls -a; ls /opt/conda/envs/testbed/bin | grep -E 'python|ruff|pytest|pip'; /opt/conda/envs/testbed/bin/python -m pip show anyio trio pytest blockbuster ruff | grep -E '^(Name|Version|Editable project location):'",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01f8f260cdc44f0d99ba713b153f4e55|fc_0ee59ac7cca4aa51016b1b223bc5d087d2afa4bc585fcd9601",
+            "content": "/opt/conda/bin/python\n.\n..\n.git\n.github\n.gitignore\n.pre-commit-config.yaml\n.readthedocs.yml\nAGENTS.md\nCLAUDE.md\nLICENSE\nREADME.rst\ndocs\npyproject.toml\nsrc\ntests\npip\npip3\npytest\npython\npython3\npython3-config\npython3.1\npython3.13\npython3.13-config\nWARNING: Package(s) not found: ruff\nName: anyio\nVersion: 4.13.0.post25\nEditable project location: /testbed\nName: trio\nVersion: 0.33.0\nName: pytest\nVersion: 9.0.3\nName: blockbuster\nVersion: 1.5.26",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7162,
+        "completion_tokens": 89,
+        "cached_tokens": 6912,
+        "cost_usd": 0.0020812,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7251
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "89d47f5a",
+        "pi_parent_id": "f2e92163",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b223ae4e487d29209120299987149",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-10T22:05:57.460Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Testing eval import identity**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_5f9b39f0469f412880f28cc9d49f9f01|fc_0ee59ac7cca4aa51016b1b224408a087d29395ee8536b469ec",
+          "function_name": "edit",
+          "arguments": {
+            "path": "tests/test_to_process.py",
+            "edits": [
+              {
+                "oldText": "    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    await to_process.run_sync(os.getpid)",
+                "newText": "    monkeypatch.setattr(\"__main__.__file__\", str(script_path / \"__main__.py\"))\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n\n\nasync def test_extensionless_main_module(\n    monkeypatch: MonkeyPatch, tmp_path: Path\n) -> None:\n    # Console script entry points can be extensionless and should not be re-executed.\n    script_path = tmp_path / \"entrypoint\"\n    script_path.write_text(\"raise AssertionError('entry point was re-executed')\\n\")\n    monkeypatch.setattr(\"__main__.__file__\", str(script_path))\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_5f9b39f0469f412880f28cc9d49f9f01|fc_0ee59ac7cca4aa51016b1b224408a087d29395ee8536b469ec",
+            "content": "Successfully replaced 1 block(s) in tests/test_to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7423,
+        "completion_tokens": 300,
+        "cached_tokens": 6912,
+        "cost_usd": 0.0047132,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 59,
+          "pi_total_tokens": 7723
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c527a09e",
+        "pi_parent_id": "9720e5aa",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b223ea21887d2a384ac2a767a0f29",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-10T22:05:59.340Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_0d21676689184f6abf3ec250e90c462d|fc_0ee59ac7cca4aa51016b1b22469a9c87d2a497dd1d53ebad45",
+          "function_name": "bash",
+          "arguments": {
+            "command": "pytest -q tests/test_to_process.py -k 'main_module'",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_0d21676689184f6abf3ec250e90c462d|fc_0ee59ac7cca4aa51016b1b22469a9c87d2a497dd1d53ebad45",
+            "content": "FFFFFFFF                                                                 [100%]\n=================================== FAILURES ===================================\n____________________ test_nonexistent_main_module[asyncio] _____________________\ntests/test_to_process.py:130: in test_nonexistent_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n_________________ test_nonexistent_main_module[asyncio+uvloop] _________________\ntests/test_to_process.py:130: in test_nonexistent_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n_________________ test_nonexistent_main_module[asyncio+eager] __________________\ntests/test_to_process.py:130: in test_nonexistent_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n______________________ test_nonexistent_main_module[trio] ______________________\ntests/test_to_process.py:130: in test_nonexistent_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n___________________ test_extensionless_main_module[asyncio] ____________________\ntests/test_to_process.py:140: in test_extensionless_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n________________ test_extensionless_main_module[asyncio+uvloop] ________________\ntests/test_to_process.py:140: in test_extensionless_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n________________ test_extensionless_main_module[asyncio+eager] _________________\ntests/test_to_process.py:140: in test_extensionless_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n_____________________ test_extensionless_main_module[trio] _____________________\ntests/test_to_process.py:140: in test_extensionless_main_module\n    assert await to_process.run_sync(eval, \"__import__('__main__') is not None\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:184: in run_sync\n    return cast(T_Retval, await send_raw_command(request))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/anyio/to_process.py:97: in send_raw_command\n    raise retval\nE   ModuleNotFoundError: No module named '__main__'\n=========================== short test summary info ============================\nFAILED tests/test_to_process.py::test_nonexistent_main_module[asyncio] - Modu...\nFAILED tests/test_to_process.py::test_nonexistent_main_module[asyncio+uvloop]\nFAILED tests/test_to_process.py::test_nonexistent_main_module[asyncio+eager]\nFAILED tests/test_to_process.py::test_nonexistent_main_module[trio] - ModuleN...\nFAILED tests/test_to_process.py::test_extensionless_main_module[asyncio] - Mo...\nFAILED tests/test_to_process.py::test_extensionless_main_module[asyncio+uvloop]\nFAILED tests/test_to_process.py::test_extensionless_main_module[asyncio+eager]\nFAILED tests/test_to_process.py::test_extensionless_main_module[trio] - Modul...\n8 failed, 32 deselected in 2.40s\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7747,
+        "completion_tokens": 35,
+        "cached_tokens": 2816,
+        "cost_usd": 0.010493599999999999,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7782
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "5746b514",
+        "pi_parent_id": "c9b1ab4b",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b2245cd7487d289d5c4770a1b6924",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-10T22:06:05.632Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_6edaee72b307453f85818607859015c0|fc_0ee59ac7cca4aa51016b1b224bcf1487d28da2c73b768a8ac3",
+          "function_name": "edit",
+          "arguments": {
+            "path": "src/anyio/to_process.py",
+            "edits": [
+              {
+                "oldText": "                del sys.modules[\"__main__\"]\n                if main_module_path and os.path.isfile(main_module_path):",
+                "newText": "                # Keep the worker's __main__ if the parent's cannot be loaded.\n                if main_module_path and os.path.isfile(main_module_path):"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_6edaee72b307453f85818607859015c0|fc_0ee59ac7cca4aa51016b1b224bcf1487d28da2c73b768a8ac3",
+            "content": "Successfully replaced 1 block(s) in src/anyio/to_process.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9034,
+        "completion_tokens": 91,
+        "cached_tokens": 7168,
+        "cost_usd": 0.0053587999999999995,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 9125
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "9412f460",
+        "pi_parent_id": "0f2cb97e",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b224b01fc87d2adafb52f264a703d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-10T22:06:08.478Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3fc8420776b3466cbbd979a3184f547c|fc_0ee59ac7cca4aa51016b1b224ed46087d2ba887971d8b52c39",
+          "function_name": "edit",
+          "arguments": {
+            "path": "docs/versionhistory.rst",
+            "edits": [
+              {
+                "oldText": "**4.13.0**\n",
+                "newText": "- Fixed ``to_process.run_sync()`` leaving ``__main__`` unimportable in worker\n  processes when launched from an extensionless console script\n\n**4.13.0**\n"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3fc8420776b3466cbbd979a3184f547c|fc_0ee59ac7cca4aa51016b1b224ed46087d2ba887971d8b52c39",
+            "content": "Successfully replaced 1 block(s) in docs/versionhistory.rst.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9151,
+        "completion_tokens": 85,
+        "cached_tokens": 8960,
+        "cost_usd": 0.002128,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 9236
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6dc537dd",
+        "pi_parent_id": "a6b5cd2f",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b224dee4887d2a3edbd451b05fa66",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-10T22:06:13.923Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "reasoning_content": "**Inspecting ruff encoding rule**",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_5bb22e5b000d441da5de257e53abf969|fc_0ee59ac7cca4aa51016b1b2255a0cc87d2b442f96c1847f4df",
+          "function_name": "read",
+          "arguments": {
+            "path": "pyproject.toml",
+            "offset": 62,
+            "limit": 90
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_5bb22e5b000d441da5de257e53abf969|fc_0ee59ac7cca4aa51016b1b2255a0cc87d2b442f96c1847f4df",
+            "content": "\"\"\"\n    winloop >= 0.2.3; platform_python_implementation == 'CPython' \\\n    and platform_system == 'Windows' \\\n    \"\"\"\n]\ndoc = [\n    \"packaging >= 14.1\",\n    \"Sphinx ~= 8.2\",\n    \"sphinx_rtd_theme >= 2.0.0\",\n    \"sphinx-autodoc-typehints >= 1.2.0\",\n    \"sphinx-tabs >= 3.3.1\",\n]\n\n[tool.setuptools_scm]\nversion_scheme = \"post-release\"\nlocal_scheme = \"dirty-tag\"\n\n[tool.ruff]\nsrc = [\"src\"]\n\n[tool.ruff.lint]\nextend-select = [\n    \"ASYNC\",        # flake8-async\n    \"B\",            # flake8-bugbear\n    \"C4\",           # flake8-comprehensions\n    \"G\",            # flake8-logging-format\n    \"I\",            # isort\n    \"ISC\",          # flake8-implicit-str-concat\n    \"PERF\",         # flake8-performance\n    \"PGH\",          # pygrep-hooks\n    \"RUF100\",       # unused noqa (yesqa)\n    \"T201\",         # print\n    \"UP\",           # pyupgrade\n    \"W\",            # pycodestyle warnings\n]\nignore = [\"B009\", \"PERF203\"]\n\n[tool.ruff.lint.isort]\n\"required-imports\" = [\"from __future__ import annotations\"]\n\n[tool.ruff.lint.per-file-ignores]\n\"tests/test_tempfile.py\" = [\"ASYNC230\"]\n\"tests/*.py\" = [\"ASYNC240\"]\n\n[tool.mypy]\npython_version = \"3.14\"\nstrict = true\ndisallow_any_generics = false\nwarn_return_any = false\nfiles = [\"src\", \"tests\"]\n\n[tool.pytest.ini_options]\naddopts = \"\"\"\\\n  -rsfE --tb=short --strict-config --strict-markers -p anyio -p pytest_mock \\\n  -p timeout -p no:asyncio -p no:trio \\\n  \"\"\"\ntestpaths = [\"tests\"]\nanyio_mode = \"auto\"\ntimeout = 20\nxfail_strict = true\nfilterwarnings = [\n    \"error\",\n    # Ignore resource warnings due to a CPython/Windows bug (https://bugs.python.org/issue44428)\n    \"ignore:unclosed transport <_ProactorSocketTransport.*:ResourceWarning\",\n]\nmarkers = [\n    \"network: marks tests as requiring Internet access\",\n]\n\n[tool.codespell]\nignore-words-list = \"asend,daa,hel\"\n\n[tool.coverage.run]\nsource = [\"anyio\"]\nrelative_files = true\n\n[tool.coverage.report]\nshow_missing = true\nexclude_also = [\n    \"if TYPE_CHECKING:\",\n    \"@(abc\\\\.)?abstractmethod\",\n]\n\n[tool.tox]\nenv_list = [\"pre-commit\", \"py310\", \"py311\", \"py312\", \"py313\", \"py314\", \"pypy3\", \"only_asyncio\"]\nskip_missing_interpreters = true\nrequires = [\"tox >= 4.22\"]\n\n[tool.tox.env_run_base]\ndepends = [\"pre-commit\"]\n\n[27 more lines in file. Use offset=152 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 9260,
+        "completion_tokens": 50,
+        "cached_tokens": 8960,
+        "cost_usd": 0.001996,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 20,
+          "pi_total_tokens": 9310
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "cc5edc25",
+        "pi_parent_id": "28eba46b",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b2250fad887d2ac7e963a98185df8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-10T22:06:16.879Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_bb2f8013da9240b7a6c1a3b0ecbaa288|fc_0ee59ac7cca4aa51016b1b2257119487d2a487b95cc72b4276",
+          "function_name": "edit",
+          "arguments": {
+            "path": "docs/versionhistory.rst",
+            "edits": [
+              {
+                "oldText": "  (`#1132 <https://github.com/agronholm/anyio/issues/1132>`_; PR by @kudato)\n\n- Fixed",
+                "newText": "  (`#1132 <https://github.com/agronholm/anyio/issues/1132>`_; PR by @kudato)\n- Fixed"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_bb2f8013da9240b7a6c1a3b0ecbaa288|fc_0ee59ac7cca4aa51016b1b2257119487d2a487b95cc72b4276",
+            "content": "Successfully replaced 1 block(s) in docs/versionhistory.rst.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10026,
+        "completion_tokens": 99,
+        "cached_tokens": 9216,
+        "cost_usd": 0.0035316,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 10125
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6eb14f04",
+        "pi_parent_id": "423b4f16",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b225639e087d2b43b986578f95d07",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-10T22:06:18.914Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_b965cbaefc944ed693b15fefde466285|fc_0ee59ac7cca4aa51016b1b225a3b4087d28f83ac7c5b9161b2",
+          "function_name": "bash",
+          "arguments": {
+            "command": "pytest -q tests/test_to_process.py; git diff --check",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_b965cbaefc944ed693b15fefde466285|fc_0ee59ac7cca4aa51016b1b225a3b4087d28f83ac7c5b9161b2",
+            "content": "........................................                                 [100%]\n40 passed in 9.65s",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 10149,
+        "completion_tokens": 34,
+        "cached_tokens": 9984,
+        "cost_usd": 0.0016684,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 10183
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "10dd8ed7",
+        "pi_parent_id": "a97c4aae",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b22593a2487d28e6958ced0a73ba4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-10T22:06:34.628Z",
+      "source": "agent",
+      "model_name": "openai-codex/gpt-6.2-sol",
+      "message": "Fixed `to_process.run_sync()` so workers keep their own `__main__` when the parent\u2019s main module can\u2019t be loaded. This keeps `import __main__` working for libraries like `dill` without re-executing extensionless console scripts.\n\nAdded regression coverage for extensionless entry points and missing main-module paths. All 40 process tests passed across the configured asyncio and Trio backends.",
+      "metrics": {
+        "prompt_tokens": 10210,
+        "completion_tokens": 115,
+        "cached_tokens": 9984,
+        "cost_usd": 0.0026004,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 26,
+          "pi_total_tokens": 10325
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f5c1a45a",
+        "pi_parent_id": "1e399e5f",
+        "provider": "openai-codex",
+        "api": "openai-codex-responses",
+        "response_id": "resp_0ee59ac7cca4aa51016b1b2265866487d2ba9436922716d72a",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "completed"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 92127,
+    "total_completion_tokens": 1408,
+    "total_cached_tokens": 72960,
+    "total_cost_usd": 0.05971,
+    "total_steps": 13,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 350,
+      "pi_total_tokens": 93535
+    }
+  }
+}

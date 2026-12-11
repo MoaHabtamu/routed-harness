@@ -1,0 +1,1461 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a26201-2d18-74e1-9627-81ef49e4241f",
+  "agent": {
+    "name": "pi",
+    "version": "1.8.0",
+    "model_name": "meta/muse-ember-1.1"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-10T22:09:34.096Z",
+      "source": "user",
+      "message": "SQLGlot brakes AUTOINCREMENT statement without arguments in Snowflake dialect\nHi team,\n\nI encountered an unexpected behavior with AUtOINCREMENT in Snowflake dialect\n**Fully reproducible code snippet**\nPlease include a fully reproducible code snippet or the input sql, dialect, and expected output.\nCode snippet:\n```python\nimport sqlglot\n\nprint(\n    sqlglot.parse_one(\"CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTOINCREMENT COMMENT 'id')\", \"snowflake\").sql(dialect=\"snowflake\")\n)\n```\noutput:\n```\nCREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTO_INCREMENT COMMENT 'id')\n```\n\nAs you see, `AUTOINCREMENT` was replaced with `AUTO_INCREMENT`, which causes that the query in broken.\n\n**Official Documentation**\nPlease include links to official SQL documentation related to your issue.\n - https://docs.snowflake.com/en/sql-reference/sql/create-table#syntax",
+      "extra": {
+        "pi_event_id": "b0b11314",
+        "pi_parent_id": "72f98521"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-10T22:09:36.582Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "Fixing Snowflake\u2019s `AUTOINCREMENT` \u2014 tracing where it\u2019s rewritten to the invalid `AUTO_INCREMENT`.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a2620135547386bece445ecad885b3|fc_01a2620135547386bece445ecad885b3",
+          "function_name": "bash",
+          "arguments": {
+            "command": "pwd; ls -la"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a2620135547386bece445ecad885b3|fc_01a2620135547386bece445ecad885b3",
+            "content": "/\ntotal 84\ndrwxr-xr-x   1 root root 4096 Dec 10 22:09 .\ndrwxr-xr-x   1 root root 4096 Dec 10 22:09 ..\n-rwxr-xr-x   1 root root    0 Dec 10 22:07 .dockerenv\n-rw-r--r--   1 root root  247 Jan  1  1970 .env\nlrwxrwxrwx   1 root root    7 Aug 12  2024 bin -> usr/bin\ndrwxr-xr-x   2 root root 4096 Mar 29  2024 boot\ndrwxr-xr-x   5 root root  340 Dec 10 22:07 dev\ndrwxr-xr-x   1 root root 4096 Dec 10 22:07 etc\ndrwxr-xr-x   2 root root 4096 Mar 29  2024 home\ndrwxr-xr-x   2 root root 4096 Dec 10 22:07 installed-agent\n-rw-rw-rw-   1 root root  898 Jan  1  1970 issue.md\nlrwxrwxrwx   1 root root    7 Aug 12  2024 lib -> usr/lib\nlrwxrwxrwx   1 root root    9 Aug 12  2024 lib64 -> usr/lib64\ndrwxr-xr-x   1 root root 4096 Dec 10 22:07 logs\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 media\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 mnt\ndrwxr-xr-x   3 root root 4096 Jul  8  2025 opt\ndr-xr-xr-x 470 root root    0 Dec 10 22:07 proc\ndrwx------   1 root root 4096 Dec 10 22:09 root\ndrwxr-xr-x   9 root root 4096 Jan  1  1970 run\nlrwxrwxrwx   1 root root    8 Aug 12  2024 sbin -> usr/sbin\ndrwxr-xr-x   2 root root 4096 Aug 12  2024 srv\ndr-xr-xr-x  13 root root    0 Dec 10 22:07 sys\ndrwxr-xr-x  13 root root 4096 Jan  1  1970 testbed\ndrwxrwxrwt   1 root root 4096 Dec 10 22:09 tmp\ndrwxr-xr-x   1 root root 4096 Jan  1  1970 usr\ndrwxr-xr-x  11 root root 4096 Jan  1  1970 var",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1826,
+        "completion_tokens": 85,
+        "cached_tokens": 0,
+        "cost_usd": 0.00015757,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 3,
+          "pi_total_tokens": 1911
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8398696f",
+        "pi_parent_id": "b0b11314",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b231f9a31b612fff2499d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-10T22:09:37.963Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262013a54743aa23cdac1d96e42e1|fc_01a262013a54743aa23cdac1d96e42e1",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -la /testbed; cat /issue.md 2>/dev/null; ls /testbed/sqlglot 2>/dev/null | head -n 100"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262013a54743aa23cdac1d96e42e1|fc_01a262013a54743aa23cdac1d96e42e1",
+            "content": "total 788\ndrwxr-xr-x 13 root root   4096 Jan  1  1970 .\ndrwxr-xr-x  1 root root   4096 Dec 10 22:09 ..\ndrwxr-xr-x  3 root root   4096 Jan  1  1970 .eggs\ndrwxr-xr-x  8 root root   4096 Jan  1  1970 .git\ndrwxr-xr-x  4 root root   4096 Jan  1  1970 .github\n-rw-r--r--  1 root root   1940 Jan  1  1970 .gitignore\n-rw-r--r--  1 root root    217 Jan  1  1970 .gitpod.yml\n-rw-r--r--  1 root root    889 Jan  1  1970 .pre-commit-config.yaml\n-rw-r--r--  1 root root 687171 Jan  1  1970 CHANGELOG.md\n-rw-r--r--  1 root root   3446 Jan  1  1970 CONTRIBUTING.md\n-rw-r--r--  1 root root   1065 Jan  1  1970 LICENSE\n-rw-r--r--  1 root root     70 Jan  1  1970 MANIFEST.in\n-rw-r--r--  1 root root    835 Jan  1  1970 Makefile\n-rw-r--r--  1 root root  18141 Jan  1  1970 README.md\ndrwxr-xr-x  2 root root   4096 Jan  1  1970 benchmarks\ndrwxr-xr-x  3 root root   4096 Jan  1  1970 docs\ndrwxr-xr-x  3 root root   4096 Jan  1  1970 pdoc\ndrwxr-xr-x  5 root root   4096 Jan  1  1970 posts\n-rw-r--r--  1 root root    241 Jan  1  1970 setup.cfg\n-rw-r--r--  1 root root   1815 Jan  1  1970 setup.py\ndrwxr-xr-x  5 root root   4096 Jan  1  1970 sqlglot\ndrwxr-xr-x  2 root root   4096 Jan  1  1970 sqlglot.egg-info\n-rw-r--r--  1 root root   7358 Jan  1  1970 sqlglot.png\ndrwxr-xr-x  4 root root   4096 Jan  1  1970 sqlglotrs\ndrwxr-xr-x  4 root root   4096 Jan  1  1970 tests\n### SQLGlot brakes AUTOINCREMENT statement without arguments in Snowflake dialect\nHi team,\n\nI encountered an unexpected behavior with AUtOINCREMENT in Snowflake dialect\n**Fully reproducible code snippet**\nPlease include a fully reproducible code snippet or the input sql, dialect, and expected output.\nCode snippet:\n```python\nimport sqlglot\n\nprint(\n    sqlglot.parse_one(\"CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTOINCREMENT COMMENT 'id')\", \"snowflake\").sql(dialect=\"snowflake\")\n)\n```\noutput:\n```\nCREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTO_INCREMENT COMMENT 'id')\n```\n\nAs you see, `AUTOINCREMENT` was replaced with `AUTO_INCREMENT`, which causes that the query in broken.\n\n**Official Documentation**\nPlease include links to official SQL documentation related to your issue.\n - https://docs.snowflake.com/en/sql-reference/sql/create-table#syntax\n__init__.py\n__main__.py\n_typing.py\n_version.py\ndialects\ndiff.py\nerrors.py\nexecutor\nexpressions.py\ngenerator.py\nhelper.py\njsonpath.py\nlineage.py\noptimizer\nparser.py\nplanner.py\npy.typed\nschema.py\nserde.py\ntime.py\ntokens.py\ntransforms.py\ntrie.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2549,
+        "completion_tokens": 75,
+        "cached_tokens": 1780,
+        "cost_usd": 8.364e-05,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 2624
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "cf47c857",
+        "pi_parent_id": "e1d9b7ea",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b232190db5ee6dfb64a6d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-10T22:09:39.928Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a2620142167234b8e3803c2296df4e|fc_01a2620142167234b8e3803c2296df4e",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python -c \"\nimport sqlglot\nprint(sqlglot.parse_one(\\\"CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTOINCREMENT COMMENT 'id')\\\", \\\"snowflake\\\").sql(dialect=\\\"snowflake\\\"))\nprint(repr(sqlglot.parse_one(\\\"CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTOINCREMENT COMMENT 'id')\\\", \\\"snowflake\\\")))\n\"\n"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a2620142167234b8e3803c2296df4e|fc_01a2620142167234b8e3803c2296df4e",
+            "content": "CREATE OR REPLACE TABLE security_events (event_id DECIMAL(38, 0) AUTO_INCREMENT COMMENT 'id')\nCreate(\n  this=Schema(\n    this=Table(\n      this=Identifier(this=security_events, quoted=False)),\n    expressions=[\n      ColumnDef(\n        this=Identifier(this=event_id, quoted=False),\n        kind=DataType(\n          this=Type.DECIMAL,\n          expressions=[\n            DataTypeParam(\n              this=Literal(this=38, is_string=False)),\n            DataTypeParam(\n              this=Literal(this=0, is_string=False))],\n          nested=False),\n        constraints=[\n          ColumnConstraint(\n            kind=AutoIncrementColumnConstraint()),\n          ColumnConstraint(\n            kind=CommentColumnConstraint(\n              this=Literal(this=id, is_string=True)))])]),\n  kind=TABLE,\n  replace=True)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3549,
+        "completion_tokens": 137,
+        "cached_tokens": 2548,
+        "cost_usd": 0.000123116,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3686
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7f15d54f",
+        "pi_parent_id": "b80f32fc",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23231ac494fd28aa41a2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-10T22:09:42.556Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262014bfb7360b76d7c2a4979ad4d|fc_01a262014bfb7360b76d7c2a4979ad4d",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -rn \"AUTOINCREMENT\\|AUTO_INCREMENT\\|AutoIncrement\" sqlglot --include=\"*.py\" | head -n 200"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262014bfb7360b76d7c2a4979ad4d|fc_01a262014bfb7360b76d7c2a4979ad4d",
+            "content": "sqlglot/generator.py:511:        exp.AutoIncrementProperty: exp.Properties.Location.POST_SCHEMA,\nsqlglot/generator.py:991:        return self.token_sql(TokenType.AUTO_INCREMENT)\nsqlglot/expressions.py:1797:class AutoIncrementColumnConstraint(ColumnConstraintKind):\nsqlglot/expressions.py:2645:class AutoIncrementProperty(Property):\nsqlglot/expressions.py:3075:        \"AUTO_INCREMENT\": AutoIncrementProperty,\nsqlglot/tokens.py:233:    AUTO_INCREMENT = auto()\nsqlglot/tokens.py:699:        \"AUTOINCREMENT\": TokenType.AUTO_INCREMENT,\nsqlglot/tokens.py:700:        \"AUTO_INCREMENT\": TokenType.AUTO_INCREMENT,\nsqlglot/parser.py:478:        TokenType.AUTO_INCREMENT,\nsqlglot/parser.py:918:        \"AUTO_INCREMENT\": lambda self: self._parse_property_assignment(exp.AutoIncrementProperty),\nsqlglot/parser.py:1023:        \"AUTOINCREMENT\": lambda self: self._parse_auto_increment(),\nsqlglot/parser.py:1024:        \"AUTO_INCREMENT\": lambda self: self._parse_auto_increment(),\nsqlglot/parser.py:5690:    ) -> exp.GeneratedAsIdentityColumnConstraint | exp.AutoIncrementColumnConstraint:\nsqlglot/parser.py:5706:        return exp.AutoIncrementColumnConstraint()\nsqlglot/dialects/sqlite.py:72:                    if isinstance(constraint.kind, exp.AutoIncrementColumnConstraint):\nsqlglot/dialects/sqlite.py:94:            \"constraints\", exp.ColumnConstraint(kind=exp.AutoIncrementColumnConstraint())\nsqlglot/dialects/sqlite.py:169:            TokenType.AUTO_INCREMENT: \"AUTOINCREMENT\",\nsqlglot/dialects/snowflake.py:1156:            return f\"AUTOINCREMENT{start}{increment}\"\nsqlglot/dialects/spark2.py:243:            exp.AutoIncrementProperty: exp.Properties.Location.UNSUPPORTED,\nsqlglot/dialects/materialize.py:57:            exp.AutoIncrementColumnConstraint: lambda self, e: \"\",\nsqlglot/dialects/postgres.py:125:    auto = expression.find(exp.AutoIncrementColumnConstraint)\nsqlglot/dialects/tsql.py:917:            exp.AutoIncrementColumnConstraint: lambda *_: \"IDENTITY\",",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 3874,
+        "completion_tokens": 74,
+        "cached_tokens": 3444,
+        "cost_usd": 6.288800000000001e-05,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3948
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "df6f40cb",
+        "pi_parent_id": "e440cd84",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2325457274c86e5f4eb4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-10T22:09:44.113Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a2620150f77528948f9a31facc0b5b|fc_01a2620150f77528948f9a31facc0b5b",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/snowflake.py",
+            "offset": 1130,
+            "limit": 60
+          }
+        },
+        {
+          "tool_call_id": "call_01a2620151d574049282895ff33cb0ac|fc_01a2620151d574049282895ff33cb0ac",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/expressions.py",
+            "offset": 1790,
+            "limit": 30
+          }
+        },
+        {
+          "tool_call_id": "call_01a2620152a773a5ae6e30d60c95e0e9|fc_01a2620152a773a5ae6e30d60c95e0e9",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/parser.py",
+            "offset": 5685,
+            "limit": 40
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a2620150f77528948f9a31facc0b5b|fc_01a2620150f77528948f9a31facc0b5b",
+            "content": "starts_with = f\" STARTS WITH {starts_with}\"\n\n            limit = self.sql(expression, \"limit\")\n\n            from_ = self.sql(expression, \"from\")\n            if from_:\n                from_ = f\" FROM {from_}\"\n\n            return f\"SHOW {terse}{expression.name}{history}{like}{scope_kind}{scope}{starts_with}{limit}{from_}\"\n\n        def describe_sql(self, expression: exp.Describe) -> str:\n            # Default to table if kind is unknown\n            kind_value = expression.args.get(\"kind\") or \"TABLE\"\n            kind = f\" {kind_value}\" if kind_value else \"\"\n            this = f\" {self.sql(expression, 'this')}\"\n            expressions = self.expressions(expression, flat=True)\n            expressions = f\" {expressions}\" if expressions else \"\"\n            return f\"DESCRIBE{kind}{this}{expressions}\"\n\n        def generatedasidentitycolumnconstraint_sql(\n            self, expression: exp.GeneratedAsIdentityColumnConstraint\n        ) -> str:\n            start = expression.args.get(\"start\")\n            start = f\" START {start}\" if start else \"\"\n            increment = expression.args.get(\"increment\")\n            increment = f\" INCREMENT {increment}\" if increment else \"\"\n            return f\"AUTOINCREMENT{start}{increment}\"\n\n        def cluster_sql(self, expression: exp.Cluster) -> str:\n            return f\"CLUSTER BY ({self.expressions(expression, flat=True)})\"\n\n        def struct_sql(self, expression: exp.Struct) -> str:\n            keys = []\n            values = []\n\n            for i, e in enumerate(expression.expressions):\n                if isinstance(e, exp.PropertyEQ):\n                    keys.append(\n                        exp.Literal.string(e.name) if isinstance(e.this, exp.Identifier) else e.this\n                    )\n                    values.append(e.expression)\n                else:\n                    keys.append(exp.Literal.string(f\"_{i}\"))\n                    values.append(e)\n\n            return self.func(\"OBJECT_CONSTRUCT\", *flatten(zip(keys, values)))\n\n        @unsupported_args(\"weight\", \"accuracy\")\n        def approxquantile_sql(self, expression: exp.ApproxQuantile) -> str:\n            return self.func(\"APPROX_PERCENTILE\", expression.this, expression.args.get(\"quantile\"))\n\n        def alterset_sql(self, expression: exp.AlterSet) -> str:\n            exprs = self.expressions(expression, flat=True)\n            exprs = f\" {exprs}\" if exprs else \"\"\n            file_format = self.expressions(expression, key=\"file_format\", flat=True, sep=\" \")\n            file_format = f\" STAGE_FILE_FORMAT = ({file_format})\" if file_format else \"\"\n            copy_options = self.expressions(expression, key=\"copy_options\", flat=True, sep=\" \")\n            copy_options = f\" STAGE_COPY_OPTIONS = ({copy_options})\" if copy_options else \"\"\n            tag = self.expressions(expression, key=\"tag\", flat=True)\n            tag = f\" TAG {tag}\" if tag else \"\"\n\n[51 more lines in file. Use offset=1190 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a2620151d574049282895ff33cb0ac|fc_01a2620151d574049282895ff33cb0ac",
+            "content": "return self.args[\"kind\"]\n\n\nclass ColumnConstraintKind(Expression):\n    pass\n\n\nclass AutoIncrementColumnConstraint(ColumnConstraintKind):\n    pass\n\n\nclass PeriodForSystemTimeConstraint(ColumnConstraintKind):\n    arg_types = {\"this\": True, \"expression\": True}\n\n\nclass CaseSpecificColumnConstraint(ColumnConstraintKind):\n    arg_types = {\"not_\": True}\n\n\nclass CharacterSetColumnConstraint(ColumnConstraintKind):\n    arg_types = {\"this\": True}\n\n\nclass CheckColumnConstraint(ColumnConstraintKind):\n    arg_types = {\"this\": True, \"enforced\": False}\n\n\nclass ClusteredColumnConstraint(ColumnConstraintKind):\n    pass\n\n\n[6839 more lines in file. Use offset=1820 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a2620152a773a5ae6e30d60c95e0e9|fc_01a2620152a773a5ae6e30d60c95e0e9",
+            "content": "return self.expression(exp.ColumnDef, this=this, kind=kind, constraints=constraints)\n\n    def _parse_auto_increment(\n        self,\n    ) -> exp.GeneratedAsIdentityColumnConstraint | exp.AutoIncrementColumnConstraint:\n        start = None\n        increment = None\n\n        if self._match(TokenType.L_PAREN, advance=False):\n            args = self._parse_wrapped_csv(self._parse_bitwise)\n            start = seq_get(args, 0)\n            increment = seq_get(args, 1)\n        elif self._match_text_seq(\"START\"):\n            start = self._parse_bitwise()\n            self._match_text_seq(\"INCREMENT\")\n            increment = self._parse_bitwise()\n\n        if start and increment:\n            return exp.GeneratedAsIdentityColumnConstraint(start=start, increment=increment)\n\n        return exp.AutoIncrementColumnConstraint()\n\n    def _parse_auto_property(self) -> t.Optional[exp.AutoRefreshProperty]:\n        if not self._match_text_seq(\"REFRESH\"):\n            self._retreat(self._index - 1)\n            return None\n        return self.expression(exp.AutoRefreshProperty, this=self._parse_var(upper=True))\n\n    def _parse_compress(self) -> exp.CompressColumnConstraint:\n        if self._match(TokenType.L_PAREN, advance=False):\n            return self.expression(\n                exp.CompressColumnConstraint, this=self._parse_wrapped_csv(self._parse_bitwise)\n            )\n\n        return self.expression(exp.CompressColumnConstraint, this=self._parse_bitwise())\n\n    def _parse_generated_as_identity(\n        self,\n    ) -> (\n\n[2298 more lines in file. Use offset=5725 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4447,
+        "completion_tokens": 243,
+        "cached_tokens": 3828,
+        "cost_usd": 0.000136036,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 4690
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8b6a02ed",
+        "pi_parent_id": "3bb29b23",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b232778e36edb921442ee",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-10T22:09:46.924Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262015d69703d912f50bd1b8a4385|fc_01a262015d69703d912f50bd1b8a4385",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -rn \"AUTOINCREMENT\\|AUTO_INCREMENT\\|GENERATED.*IDENTITY\\|GeneratedAsIdentity\\|AutoIncrement\" tests/ --include=\"*.py\" --include=\"*.sql\" | head -n 300"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262015d69703d912f50bd1b8a4385|fc_01a262015d69703d912f50bd1b8a4385",
+            "content": "tests/dialects/test_materialize.py:26:                \"postgres\": \"CREATE TABLE example (id INT GENERATED BY DEFAULT AS IDENTITY NOT NULL, name TEXT)\",\ntests/dialects/test_materialize.py:30:            \"CREATE TABLE example (id INT AUTO_INCREMENT, name TEXT)\",\ntests/dialects/test_materialize.py:33:                \"postgres\": \"CREATE TABLE example (id INT GENERATED BY DEFAULT AS IDENTITY NOT NULL, name TEXT)\",\ntests/dialects/test_snowflake.py:72:        self.validate_identity(\"CREATE TABLE foo (bar FLOAT AUTOINCREMENT START 0 INCREMENT 1)\")\ntests/dialects/test_snowflake.py:268:            \"CREATE OR REPLACE TEMPORARY TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\ntests/dialects/test_snowflake.py:271:            \"CREATE TEMPORARY TABLE x (y NUMBER AUTOINCREMENT(0, 1))\",\ntests/dialects/test_snowflake.py:272:            \"CREATE TEMPORARY TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\ntests/dialects/test_snowflake.py:276:            \"CREATE TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\ntests/dialects/test_snowflake.py:280:            \"ALTER TABLE foo ADD COLUMN id INT AUTOINCREMENT START 1 INCREMENT 1\",\ntests/dialects/test_sqlite.py:219:            \"CREATE TABLE z (a INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT)\",\ntests/dialects/test_sqlite.py:221:                \"mysql\": \"CREATE TABLE z (a INT UNIQUE PRIMARY KEY AUTO_INCREMENT)\",\ntests/dialects/test_sqlite.py:222:                \"postgres\": \"CREATE TABLE z (a INT GENERATED BY DEFAULT AS IDENTITY NOT NULL UNIQUE PRIMARY KEY)\",\ntests/dialects/test_sqlite.py:225:                \"sqlite\": \"CREATE TABLE z (a INTEGER UNIQUE PRIMARY KEY AUTOINCREMENT)\",\ntests/dialects/test_sqlite.py:226:                \"mysql\": \"CREATE TABLE z (a INT UNIQUE PRIMARY KEY AUTO_INCREMENT)\",\ntests/dialects/test_sqlite.py:227:                \"postgres\": \"CREATE TABLE z (a INT GENERATED BY DEFAULT AS IDENTITY NOT NULL UNIQUE PRIMARY KEY)\",\ntests/dialects/test_sqlite.py:239:            \"CREATE TABLE store (store_id INTEGER PRIMARY KEY AUTOINCREMENT, mgr_id INTEGER NOT NULL UNIQUE REFERENCES staff ON UPDATE CASCADE)\"\ntests/dialects/test_redshift.py:376:            \"CREATE TABLE t (c BIGINT GENERATED BY DEFAULT AS IDENTITY (0, 1))\",\ntests/dialects/test_mysql.py:102:            \"CREATE TABLE IF NOT EXISTS industry_info (a BIGINT(20) NOT NULL AUTO_INCREMENT, b BIGINT(20) NOT NULL, c VARCHAR(1000), PRIMARY KEY (a), UNIQUE KEY d (b), KEY e (b))\",\ntests/dialects/test_mysql.py:103:            \"CREATE TABLE IF NOT EXISTS industry_info (a BIGINT(20) NOT NULL AUTO_INCREMENT, b BIGINT(20) NOT NULL, c VARCHAR(1000), PRIMARY KEY (a), UNIQUE d (b), INDEX e (b))\",\ntests/dialects/test_mysql.py:137:            \"CREATE TABLE z (a INT) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='x'\",\ntests/dialects/test_mysql.py:140:                \"mysql\": \"CREATE TABLE z (a INT) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='x'\",\ntests/dialects/test_mysql.py:148:                \"mysql\": \"CREATE TABLE x (id INT NOT NULL AUTO_INCREMENT, PRIMARY KEY (id))\",\ntests/dialects/test_mysql.py:149:                \"sqlite\": \"CREATE TABLE x (id INTEGER NOT NULL AUTOINCREMENT PRIMARY KEY)\",\ntests/dialects/test_mysql.py:956:            \"CREATE TABLE z (a INT) ENGINE=InnoDB AUTO_INCREMENT=1 CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='x'\"\ntests/dialects/test_mysql.py:959:            \"CREATE TABLE z (a INT) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='x'\"\ntests/dialects/test_mysql.py:962:            \"CREATE TABLE z (a INT DEFAULT NULL, PRIMARY KEY (a)) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='x'\"\ntests/dialects/test_mysql.py:968:              `id` int(11) NOT NULL AUTO_INCREMENT,\ntests/dialects/test_mysql.py:973:            ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARACTER SET=utf8 COLLATE=utf8_bin COMMENT='\u5ba2\u6237\u8d26\u6237\u8868'\ntests/dialects/test_mysql.py:977:  `id` INT(11) NOT NULL AUTO_INCREMENT,\ntests/dialects/test_mysql.py:984:AUTO_INCREMENT=1\ntests/dialects/test_tsql.py:904:                \"mysql\": \"CREATE TABLE tbl (id INT AUTO_INCREMENT PRIMARY KEY)\",\ntests/dialects/test_tsql.py:911:                \"postgres\": \"CREATE TABLE tbl (id INT NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10) PRIMARY KEY)\",\ntests/dialects/test_tsql.py:915:                \"databricks\": \"CREATE TABLE tbl (id BIGINT NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10 INCREMENT BY 1) PRIMARY KEY)\",\ntests/fixtures/identity.sql:561:CREATE TABLE z (a INT(11) NOT NULL COLLATE utf8_bin AUTO_INCREMENT)\ntests/fixtures/identity.sql:572:CREATE TABLE z (a INT AUTO_INCREMENT)\ntests/fixtures/identity.sql:573:CREATE TABLE z (a INT UNIQUE AUTO_INCREMENT)\ntests/fixtures/identity.sql:587:CREATE TABLE products (x INT GENERATED BY DEFAULT AS IDENTITY)\ntests/fixtures/identity.sql:588:CREATE TABLE products (x INT GENERATED BY DEFAULT ON NULL AS IDENTITY)\ntests/fixtures/identity.sql:589:CREATE TABLE products (x INT GENERATED ALWAYS AS IDENTITY)\ntests/fixtures/identity.sql:591:CREATE TABLE IF NOT EXISTS customer (pk BIGINT NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 1))\ntests/fixtures/identity.sql:592:CREATE TABLE customer (pk BIGINT NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10 INCREMENT BY 1 MINVALUE -1 MAXVALUE 1 NO CYCLE))\ntests/fixtures/identity.sql:593:CREATE TABLE customer (pk BIGINT NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10))\ntests/fixtures/identity.sql:594:CREATE TABLE customer (pk BIGINT NOT NULL GENERATED ALWAYS AS IDENTITY (CYCLE))",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5853,
+        "completion_tokens": 302,
+        "cached_tokens": 4340,
+        "cost_usd": 0.00022029,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 207,
+          "pi_total_tokens": 6155
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "6bb2e963",
+        "pi_parent_id": "f565c44d",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23294985d23e07004c6c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-10T22:09:48.478Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201628470409b618aa5df757833|fc_01a26201628470409b618aa5df757833",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/tests/dialects/test_snowflake.py",
+            "offset": 260,
+            "limit": 40
+          }
+        },
+        {
+          "tool_call_id": "call_01a26201635a74228a3569a9b078ffb3|fc_01a26201635a74228a3569a9b078ffb3",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/generator.py",
+            "offset": 980,
+            "limit": 40
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201628470409b618aa5df757833|fc_01a26201628470409b618aa5df757833",
+            "content": "\"CAST(x AS VARCHAR)\",\n        )\n        self.validate_identity(\n            \"CAST(x AS NCHAR VARYING)\",\n            \"CAST(x AS VARCHAR)\",\n        )\n        self.validate_identity(\n            \"CREATE OR REPLACE TEMPORARY TABLE x (y NUMBER IDENTITY(0, 1))\",\n            \"CREATE OR REPLACE TEMPORARY TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\n        )\n        self.validate_identity(\n            \"CREATE TEMPORARY TABLE x (y NUMBER AUTOINCREMENT(0, 1))\",\n            \"CREATE TEMPORARY TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\n        )\n        self.validate_identity(\n            \"CREATE TABLE x (y NUMBER IDENTITY START 0 INCREMENT 1)\",\n            \"CREATE TABLE x (y DECIMAL(38, 0) AUTOINCREMENT START 0 INCREMENT 1)\",\n        )\n        self.validate_identity(\n            \"ALTER TABLE foo ADD COLUMN id INT identity(1, 1)\",\n            \"ALTER TABLE foo ADD COLUMN id INT AUTOINCREMENT START 1 INCREMENT 1\",\n        )\n        self.validate_identity(\n            \"SELECT DAYOFWEEK('2016-01-02T23:39:20.123-07:00'::TIMESTAMP)\",\n            \"SELECT DAYOFWEEK(CAST('2016-01-02T23:39:20.123-07:00' AS TIMESTAMP))\",\n        )\n        self.validate_identity(\n            \"SELECT * FROM xxx WHERE col ilike '%Don''t%'\",\n            \"SELECT * FROM xxx WHERE col ILIKE '%Don\\\\'t%'\",\n        )\n        self.validate_identity(\n            \"SELECT * EXCLUDE a, b FROM xxx\",\n            \"SELECT * EXCLUDE (a), b FROM xxx\",\n        )\n        self.validate_identity(\n            \"SELECT * RENAME a AS b, c AS d FROM xxx\",\n            \"SELECT * RENAME (a AS b), c AS d FROM xxx\",\n        )\n\n        self.validate_all(\n\n[2115 more lines in file. Use offset=300 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a26201635a74228a3569a9b078ffb3|fc_01a26201635a74228a3569a9b078ffb3",
+            "content": "def computedcolumnconstraint_sql(self, expression: exp.ComputedColumnConstraint) -> str:\n        this = self.sql(expression, \"this\")\n        if expression.args.get(\"not_null\"):\n            persisted = \" PERSISTED NOT NULL\"\n        elif expression.args.get(\"persisted\"):\n            persisted = \" PERSISTED\"\n        else:\n            persisted = \"\"\n        return f\"AS {this}{persisted}\"\n\n    def autoincrementcolumnconstraint_sql(self, _) -> str:\n        return self.token_sql(TokenType.AUTO_INCREMENT)\n\n    def compresscolumnconstraint_sql(self, expression: exp.CompressColumnConstraint) -> str:\n        if isinstance(expression.this, list):\n            this = self.wrap(self.expressions(expression, key=\"this\", flat=True))\n        else:\n            this = self.sql(expression, \"this\")\n\n        return f\"COMPRESS {this}\"\n\n    def generatedasidentitycolumnconstraint_sql(\n        self, expression: exp.GeneratedAsIdentityColumnConstraint\n    ) -> str:\n        this = \"\"\n        if expression.this is not None:\n            on_null = \" ON NULL\" if expression.args.get(\"on_null\") else \"\"\n            this = \" ALWAYS\" if expression.this else f\" BY DEFAULT{on_null}\"\n\n        start = expression.args.get(\"start\")\n        start = f\"START WITH {start}\" if start else \"\"\n        increment = expression.args.get(\"increment\")\n        increment = f\" INCREMENT BY {increment}\" if increment else \"\"\n        minvalue = expression.args.get(\"minvalue\")\n        minvalue = f\" MINVALUE {minvalue}\" if minvalue else \"\"\n        maxvalue = expression.args.get(\"maxvalue\")\n        maxvalue = f\" MAXVALUE {maxvalue}\" if maxvalue else \"\"\n        cycle = expression.args.get(\"cycle\")\n        cycle_sql = \"\"\n\n\n[3743 more lines in file. Use offset=1020 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7571,
+        "completion_tokens": 159,
+        "cached_tokens": 5748,
+        "cost_usd": 0.000194756,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7730
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e044c37c",
+        "pi_parent_id": "f20b4cef",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b232b49a62ee3a5204a88",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-10T22:09:49.761Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201692475288d31df01114d43d9|fc_01a26201692475288d31df01114d43d9",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/sqlite.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201692475288d31df01114d43d9|fc_01a26201692475288d31df01114d43d9",
+            "content": "from __future__ import annotations\n\nimport typing as t\n\nfrom sqlglot import exp, generator, parser, tokens, transforms\nfrom sqlglot.dialects.dialect import (\n    Dialect,\n    NormalizationStrategy,\n    any_value_to_max_sql,\n    arrow_json_extract_sql,\n    concat_to_dpipe_sql,\n    count_if_to_sum,\n    no_ilike_sql,\n    no_pivot_sql,\n    no_tablesample_sql,\n    no_trycast_sql,\n    rename_func,\n    strposition_sql,\n)\nfrom sqlglot.generator import unsupported_args\nfrom sqlglot.tokens import TokenType\n\n\ndef _date_add_sql(self: SQLite.Generator, expression: exp.DateAdd) -> str:\n    modifier = expression.expression\n    modifier = modifier.name if modifier.is_string else self.sql(modifier)\n    unit = expression.args.get(\"unit\")\n    modifier = f\"'{modifier} {unit.name}'\" if unit else f\"'{modifier}'\"\n    return self.func(\"DATE\", expression.this, modifier)\n\n\ndef _json_extract_sql(self: SQLite.Generator, expression: exp.JSONExtract) -> str:\n    if expression.expressions:\n        return self.function_fallback_sql(expression)\n    return arrow_json_extract_sql(self, expression)\n\n\ndef _build_strftime(args: t.List) -> exp.Anonymous | exp.TimeToStr:\n    if len(args) == 1:\n        args.append(exp.CurrentTimestamp())\n    if len(args) == 2:\n        return exp.TimeToStr(this=exp.TsOrDsToTimestamp(this=args[1]), format=args[0])\n    return exp.Anonymous(this=\"STRFTIME\", expressions=args)\n\n\ndef _transform_create(expression: exp.Expression) -> exp.Expression:\n    \"\"\"Move primary key to a column and enforce auto_increment on primary keys.\"\"\"\n    schema = expression.this\n\n    if isinstance(expression, exp.Create) and isinstance(schema, exp.Schema):\n        defs = {}\n        primary_key = None\n\n        for e in schema.expressions:\n            if isinstance(e, exp.ColumnDef):\n                defs[e.name] = e\n            elif isinstance(e, exp.PrimaryKey):\n                primary_key = e\n\n        if primary_key and len(primary_key.expressions) == 1:\n            column = defs[primary_key.expressions[0].name]\n            column.append(\n                \"constraints\", exp.ColumnConstraint(kind=exp.PrimaryKeyColumnConstraint())\n            )\n            schema.expressions.remove(primary_key)\n        else:\n            for column in defs.values():\n                auto_increment = None\n                for constraint in column.constraints:\n                    if isinstance(constraint.kind, exp.PrimaryKeyColumnConstraint):\n                        break\n                    if isinstance(constraint.kind, exp.AutoIncrementColumnConstraint):\n                        auto_increment = constraint\n                if auto_increment:\n                    column.constraints.remove(auto_increment)\n\n    return expression\n\n\ndef _generated_to_auto_increment(expression: exp.Expression) -> exp.Expression:\n    if not isinstance(expression, exp.ColumnDef):\n        return expression\n\n    generated = expression.find(exp.GeneratedAsIdentityColumnConstraint)\n\n    if generated:\n        t.cast(exp.ColumnConstraint, generated.parent).pop()\n\n        not_null = expression.find(exp.NotNullColumnConstraint)\n        if not_null:\n            t.cast(exp.ColumnConstraint, not_null.parent).pop()\n\n        expression.append(\n            \"constraints\", exp.ColumnConstraint(kind=exp.AutoIncrementColumnConstraint())\n        )\n\n    return expression\n\n\nclass SQLite(Dialect):\n    # https://sqlite.org/forum/forumpost/5e575586ac5c711b?raw\n    NORMALIZATION_STRATEGY = NormalizationStrategy.CASE_INSENSITIVE\n    SUPPORTS_SEMI_ANTI_JOIN = False\n    TYPED_DIVISION = True\n    SAFE_DIVISION = True\n\n    class Tokenizer(tokens.Tokenizer):\n        IDENTIFIERS = ['\"', (\"[\", \"]\"), \"`\"]\n        HEX_STRINGS = [(\"x'\", \"'\"), (\"X'\", \"'\"), (\"0x\", \"\"), (\"0X\", \"\")]\n\n        KEYWORDS = tokens.Tokenizer.KEYWORDS.copy()\n        KEYWORDS.pop(\"/*+\")\n\n    class Parser(parser.Parser):\n        FUNCTIONS = {\n            **parser.Parser.FUNCTIONS,\n            \"EDITDIST3\": exp.Levenshtein.from_arg_list,\n            \"STRFTIME\": _build_strftime,\n            \"DATETIME\": lambda args: exp.Anonymous(this=\"DATETIME\", expressions=args),\n            \"TIME\": lambda args: exp.Anonymous(this=\"TIME\", expressions=args),\n        }\n        STRING_ALIASES = True\n\n        def _parse_unique(self) -> exp.UniqueColumnConstraint:\n            # Do not consume more tokens if UNIQUE is used as a standalone constraint, e.g:\n            # CREATE TABLE foo (bar TEXT UNIQUE REFERENCES baz ...)\n            if self._curr.text.upper() in self.CONSTRAINT_PARSERS:\n                return self.expression(exp.UniqueColumnConstraint)\n\n            return super()._parse_unique()\n\n    class Generator(generator.Generator):\n        JOIN_HINTS = False\n        TABLE_HINTS = False\n        QUERY_HINTS = False\n        NVL2_SUPPORTED = False\n        JSON_PATH_BRACKETED_KEY_SUPPORTED = False\n        SUPPORTS_CREATE_TABLE_LIKE = False\n        SUPPORTS_TABLE_ALIAS_COLUMNS = False\n        SUPPORTS_TO_NUMBER = False\n        EXCEPT_INTERSECT_SUPPORT_ALL_CLAUSE = False\n        SUPPORTS_MEDIAN = False\n\n        SUPPORTED_JSON_PATH_PARTS = {\n            exp.JSONPathKey,\n            exp.JSONPathRoot,\n            exp.JSONPathSubscript,\n        }\n\n        TYPE_MAPPING = {\n            **generator.Generator.TYPE_MAPPING,\n            exp.DataType.Type.BOOLEAN: \"INTEGER\",\n            exp.DataType.Type.TINYINT: \"INTEGER\",\n            exp.DataType.Type.SMALLINT: \"INTEGER\",\n            exp.DataType.Type.INT: \"INTEGER\",\n            exp.DataType.Type.BIGINT: \"INTEGER\",\n            exp.DataType.Type.FLOAT: \"REAL\",\n            exp.DataType.Type.DOUBLE: \"REAL\",\n            exp.DataType.Type.DECIMAL: \"REAL\",\n            exp.DataType.Type.CHAR: \"TEXT\",\n            exp.DataType.Type.NCHAR: \"TEXT\",\n            exp.DataType.Type.VARCHAR: \"TEXT\",\n            exp.DataType.Type.NVARCHAR: \"TEXT\",\n            exp.DataType.Type.BINARY: \"BLOB\",\n            exp.DataType.Type.VARBINARY: \"BLOB\",\n        }\n\n        TOKEN_MAPPING = {\n            TokenType.AUTO_INCREMENT: \"AUTOINCREMENT\",\n        }\n\n        TRANSFORMS = {\n            **generator.Generator.TRANSFORMS,\n            exp.AnyValue: any_value_to_max_sql,\n            exp.Chr: rename_func(\"CHAR\"),\n            exp.Concat: concat_to_dpipe_sql,\n            exp.CountIf: count_if_to_sum,\n            exp.Create: transforms.preprocess([_transform_create]),\n            exp.CurrentDate: lambda *_: \"CURRENT_DATE\",\n            exp.CurrentTime: lambda *_: \"CURRENT_TIME\",\n            exp.CurrentTimestamp: lambda *_: \"CURRENT_TIMESTAMP\",\n            exp.ColumnDef: transforms.preprocess([_generated_to_auto_increment]),\n            exp.DateAdd: _date_add_sql,\n            exp.DateStrToDate: lambda self, e: self.sql(e, \"this\"),\n            exp.If: rename_func(\"IIF\"),\n            exp.ILike: no_ilike_sql,\n            exp.JSONExtract: _json_extract_sql,\n            exp.JSONExtractScalar: arrow_json_extract_sql,\n            exp.Levenshtein: unsupported_args(\"ins_cost\", \"del_cost\", \"sub_cost\", \"max_dist\")(\n                rename_func(\"EDITDIST3\")\n            ),\n            exp.LogicalOr: rename_func(\"MAX\"),\n            exp.LogicalAnd: rename_func(\"MIN\"),\n            exp.Pivot: no_pivot_sql,\n            exp.Rand: rename_func(\"RANDOM\"),\n            exp.Select: transforms.preprocess(\n                [\n                    transforms.eliminate_distinct_on,\n                    transforms.eliminate_qualify,\n                    transforms.eliminate_semi_and_anti_joins,\n                ]\n            ),\n            exp.StrPosition: lambda self, e: strposition_sql(self, e, func_name=\"INSTR\"),\n            exp.TableSample: no_tablesample_sql,\n            exp.TimeStrToTime: lambda self, e: self.sql(e, \"this\"),\n            exp.TimeToStr: lambda self, e: self.func(\"STRFTIME\", e.args.get(\"format\"), e.this),\n            exp.TryCast: no_trycast_sql,\n            exp.TsOrDsToTimestamp: lambda self, e: self.sql(e, \"this\"),\n        }\n\n        # SQLite doesn't generally support CREATE TABLE .. properties\n        # https://www.sqlite.org/lang_createtable.html\n        PROPERTIES_LOCATION = {\n            prop: exp.Properties.Location.UNSUPPORTED\n            for prop in generator.Generator.PROPERTIES_LOCATION\n        }\n\n        # There are a few exceptions (e.g. temporary tables) which are supported or\n        # can be transpiled to SQLite, so we explicitly override them accordingly\n        PROPERTIES_LOCATION[exp.LikeProperty] = exp.Properties.Location.POST_SCHEMA\n        PROPERTIES_LOCATION[exp.TemporaryProperty] = exp.Properties.Location.POST_CREATE\n\n        LIMIT_FETCH = \"LIMIT\"\n\n        def cast_sql(self, expression: exp.Cast, safe_prefix: t.Optional[str] = None) -> str:\n            if expression.is_type(\"date\"):\n                return self.func(\"DATE\", expression.this)\n\n            return super().cast_sql(expression)\n\n        def generateseries_sql(self, expression: exp.GenerateSeries) -> str:\n            parent = expression.parent\n            alias = parent and parent.args.get(\"alias\")\n\n            if isinstance(alias, exp.TableAlias) and alias.columns:\n                column_alias = alias.columns[0]\n                alias.set(\"columns\", None)\n                sql = self.sql(\n                    exp.select(exp.alias_(\"value\", column_alias)).from_(expression).subquery()\n                )\n            else:\n                sql = self.function_fallback_sql(expression)\n\n            return sql\n\n        def datediff_sql(self, expression: exp.DateDiff) -> str:\n            unit = expression.args.get(\"unit\")\n            unit = unit.name.upper() if unit else \"DAY\"\n\n            sql = f\"(JULIANDAY({self.sql(expression, 'this')}) - JULIANDAY({self.sql(expression, 'expression')}))\"\n\n            if unit == \"MONTH\":\n                sql = f\"{sql} / 30.0\"\n            elif unit == \"YEAR\":\n                sql = f\"{sql} / 365.0\"\n            elif unit == \"HOUR\":\n                sql = f\"{sql} * 24.0\"\n            elif unit == \"MINUTE\":\n                sql = f\"{sql} * 1440.0\"\n            elif unit == \"SECOND\":\n                sql = f\"{sql} * 86400.0\"\n            elif unit == \"MILLISECOND\":\n                sql = f\"{sql} * 86400000.0\"\n            elif unit == \"MICROSECOND\":\n                sql = f\"{sql} * 86400000000.0\"\n            elif unit == \"NANOSECOND\":\n                sql = f\"{sql} * 8640000000000.0\"\n            else:\n                self.unsupported(f\"DATEDIFF unsupported for '{unit}'.\")\n\n            return f\"CAST({sql} AS INTEGER)\"\n\n        # https://www.sqlite.org/lang_aggfunc.html#group_concat\n        def groupconcat_sql(self, expression: exp.GroupConcat) -> str:\n            this = expression.this\n            distinct = expression.find(exp.Distinct)\n\n            if distinct:\n                this = distinct.expressions[0]\n                distinct_sql = \"DISTINCT \"\n            else:\n                distinct_sql = \"\"\n\n            if isinstance(expression.this, exp.Order):\n                self.unsupported(\"SQLite GROUP_CONCAT doesn't support ORDER BY.\")\n                if expression.this.this and not distinct:\n                    this = expression.this.this\n\n            separator = expression.args.get(\"separator\")\n            return f\"GROUP_CONCAT({distinct_sql}{self.format_args(this, separator)})\"\n\n        def least_sql(self, expression: exp.Least) -> str:\n            if len(expression.expressions) > 1:\n                return rename_func(\"MIN\")(self, expression)\n\n            return self.sql(expression, \"this\")\n\n        def transaction_sql(self, expression: exp.Transaction) -> str:\n            this = expression.this\n            this = f\" {this}\" if this else \"\"\n            return f\"BEGIN{this} TRANSACTION\"\n\n        def isascii_sql(self, expression: exp.IsAscii) -> str:\n            return f\"(NOT {self.sql(expression.this)} GLOB CAST(x'2a5b5e012d7f5d2a' AS TEXT))\"\n\n        @unsupported_args(\"this\")\n        def currentschema_sql(self, expression: exp.CurrentSchema) -> str:\n            return \"'main'\"",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8590,
+        "completion_tokens": 90,
+        "cached_tokens": 7540,
+        "cost_usd": 0.00012008,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 32,
+          "pi_total_tokens": 8680
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "54441a64",
+        "pi_parent_id": "226d2af9",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b232d04d5161b901f4f7a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-10T22:09:51.758Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201707273d89efb450574f07b75|fc_01a26201707273d89efb450574f07b75",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"AUTO_INCREMENT\\|token_sql\" sqlglot/generator.py sqlglot/dialects/*.py | head -n 100"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201707273d89efb450574f07b75|fc_01a26201707273d89efb450574f07b75",
+            "content": "sqlglot/generator.py:991:        return self.token_sql(TokenType.AUTO_INCREMENT)\nsqlglot/generator.py:3682:    def token_sql(self, token_type: TokenType) -> str:\nsqlglot/dialects/sqlite.py:169:            TokenType.AUTO_INCREMENT: \"AUTOINCREMENT\",",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11329,
+        "completion_tokens": 212,
+        "cached_tokens": 8564,
+        "cost_usd": 0.00028487799999999997,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 132,
+          "pi_total_tokens": 11541
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8feecc64",
+        "pi_parent_id": "d700968d",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b232ebf26ba4cc80a4ec5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-10T22:09:53.146Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201759670af9c962537dc5c40cf|fc_01a26201759670af9c962537dc5c40cf",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/generator.py",
+            "offset": 3675,
+            "limit": 20
+          }
+        },
+        {
+          "tool_call_id": "call_01a262017650757a944daa9b19b7bfdf|fc_01a262017650757a944daa9b19b7bfdf",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/snowflake.py",
+            "offset": 900,
+            "limit": 200
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201759670af9c962537dc5c40cf|fc_01a26201759670af9c962537dc5c40cf",
+            "content": "if not property_name:\n            self.unsupported(f\"Unsupported property {expression.__class__.__name__}\")\n        return f\"{property_name} {self.sql(expression, 'this')}\"\n\n    def tag_sql(self, expression: exp.Tag) -> str:\n        return f\"{expression.args.get('prefix')}{self.sql(expression.this)}{expression.args.get('postfix')}\"\n\n    def token_sql(self, token_type: TokenType) -> str:\n        return self.TOKEN_MAPPING.get(token_type, token_type.name)\n\n    def userdefinedfunction_sql(self, expression: exp.UserDefinedFunction) -> str:\n        this = self.sql(expression, \"this\")\n        expressions = self.no_identify(self.expressions, expression)\n        expressions = (\n            self.wrap(expressions) if expression.args.get(\"wrapped\") else f\" {expressions}\"\n        )\n        return f\"{this}{expressions}\" if expressions.strip() != \"\" else this\n\n    def joinhint_sql(self, expression: exp.JoinHint) -> str:\n        this = self.sql(expression, \"this\")\n\n[1068 more lines in file. Use offset=3695 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a262017650757a944daa9b19b7bfdf|fc_01a262017650757a944daa9b19b7bfdf",
+            "content": "exp.BitwiseXor: rename_func(\"BITXOR\"),\n            exp.BitwiseLeftShift: rename_func(\"BITSHIFTLEFT\"),\n            exp.BitwiseRightShift: rename_func(\"BITSHIFTRIGHT\"),\n            exp.Create: transforms.preprocess([_flatten_structured_types_unless_iceberg]),\n            exp.DateAdd: date_delta_sql(\"DATEADD\"),\n            exp.DateDiff: date_delta_sql(\"DATEDIFF\"),\n            exp.DatetimeAdd: date_delta_sql(\"TIMESTAMPADD\"),\n            exp.DatetimeDiff: timestampdiff_sql,\n            exp.DateStrToDate: datestrtodate_sql,\n            exp.DayOfMonth: rename_func(\"DAYOFMONTH\"),\n            exp.DayOfWeek: rename_func(\"DAYOFWEEK\"),\n            exp.DayOfYear: rename_func(\"DAYOFYEAR\"),\n            exp.Explode: rename_func(\"FLATTEN\"),\n            exp.Extract: rename_func(\"DATE_PART\"),\n            exp.FromTimeZone: lambda self, e: self.func(\n                \"CONVERT_TIMEZONE\", e.args.get(\"zone\"), \"'UTC'\", e.this\n            ),\n            exp.GenerateSeries: lambda self, e: self.func(\n                \"ARRAY_GENERATE_RANGE\", e.args[\"start\"], e.args[\"end\"] + 1, e.args.get(\"step\")\n            ),\n            exp.GroupConcat: rename_func(\"LISTAGG\"),\n            exp.If: if_sql(name=\"IFF\", false_value=\"NULL\"),\n            exp.JSONExtractArray: _json_extract_value_array_sql,\n            exp.JSONExtractScalar: lambda self, e: self.func(\n                \"JSON_EXTRACT_PATH_TEXT\", e.this, e.expression\n            ),\n            exp.JSONObject: lambda self, e: self.func(\"OBJECT_CONSTRUCT_KEEP_NULL\", *e.expressions),\n            exp.JSONPathRoot: lambda *_: \"\",\n            exp.JSONValueArray: _json_extract_value_array_sql,\n            exp.LogicalAnd: rename_func(\"BOOLAND_AGG\"),\n            exp.LogicalOr: rename_func(\"BOOLOR_AGG\"),\n            exp.Map: lambda self, e: var_map_sql(self, e, \"OBJECT_CONSTRUCT\"),\n            exp.MakeInterval: no_make_interval_sql,\n            exp.Max: max_or_greatest,\n            exp.Min: min_or_least,\n            exp.ParseJSON: lambda self, e: self.func(\n                \"TRY_PARSE_JSON\" if e.args.get(\"safe\") else \"PARSE_JSON\", e.this\n            ),\n            exp.PartitionedByProperty: lambda self, e: f\"PARTITION BY {self.sql(e, 'this')}\",\n            exp.PercentileCont: transforms.preprocess(\n                [transforms.add_within_group_for_percentiles]\n            ),\n            exp.PercentileDisc: transforms.preprocess(\n                [transforms.add_within_group_for_percentiles]\n            ),\n            exp.Pivot: transforms.preprocess([_unqualify_unpivot_columns]),\n            exp.RegexpExtract: _regexpextract_sql,\n            exp.RegexpExtractAll: _regexpextract_sql,\n            exp.RegexpILike: _regexpilike_sql,\n            exp.Rand: rename_func(\"RANDOM\"),\n            exp.Select: transforms.preprocess(\n                [\n                    transforms.eliminate_distinct_on,\n                    transforms.explode_to_unnest(),\n                    transforms.eliminate_semi_and_anti_joins,\n                    _transform_generate_date_array,\n                ]\n            ),\n            exp.SHA: rename_func(\"SHA1\"),\n            exp.StarMap: rename_func(\"OBJECT_CONSTRUCT\"),\n            exp.StartsWith: rename_func(\"STARTSWITH\"),\n            exp.StrPosition: lambda self, e: strposition_sql(\n                self, e, func_name=\"CHARINDEX\", supports_position=True\n            ),\n            exp.StrToDate: lambda self, e: self.func(\"DATE\", e.this, self.format_time(e)),\n            exp.Stuff: rename_func(\"INSERT\"),\n            exp.TimeAdd: date_delta_sql(\"TIMEADD\"),\n            exp.Timestamp: no_timestamp_sql,\n            exp.TimestampAdd: date_delta_sql(\"TIMESTAMPADD\"),\n            exp.TimestampDiff: lambda self, e: self.func(\n                \"TIMESTAMPDIFF\", e.unit, e.expression, e.this\n            ),\n            exp.TimestampTrunc: timestamptrunc_sql(),\n            exp.TimeStrToTime: timestrtotime_sql,\n            exp.TimeToUnix: lambda self, e: f\"EXTRACT(epoch_second FROM {self.sql(e, 'this')})\",\n            exp.ToArray: rename_func(\"TO_ARRAY\"),\n            exp.ToChar: lambda self, e: self.function_fallback_sql(e),\n            exp.ToDouble: rename_func(\"TO_DOUBLE\"),\n            exp.TsOrDsAdd: date_delta_sql(\"DATEADD\", cast=True),\n            exp.TsOrDsDiff: date_delta_sql(\"DATEDIFF\"),\n            exp.TsOrDsToDate: lambda self, e: self.func(\n                \"TRY_TO_DATE\" if e.args.get(\"safe\") else \"TO_DATE\", e.this, self.format_time(e)\n            ),\n            exp.TsOrDsToTime: lambda self, e: self.func(\n                \"TRY_TO_TIME\" if e.args.get(\"safe\") else \"TO_TIME\", e.this, self.format_time(e)\n            ),\n            exp.UnixToTime: rename_func(\"TO_TIMESTAMP\"),\n            exp.Uuid: rename_func(\"UUID_STRING\"),\n            exp.VarMap: lambda self, e: var_map_sql(self, e, \"OBJECT_CONSTRUCT\"),\n            exp.WeekOfYear: rename_func(\"WEEKOFYEAR\"),\n            exp.Xor: rename_func(\"BOOLXOR\"),\n            exp.Levenshtein: unsupported_args(\"ins_cost\", \"del_cost\", \"sub_cost\")(\n                rename_func(\"EDITDISTANCE\")\n            ),\n        }\n\n        SUPPORTED_JSON_PATH_PARTS = {\n            exp.JSONPathKey,\n            exp.JSONPathRoot,\n            exp.JSONPathSubscript,\n        }\n\n        TYPE_MAPPING = {\n            **generator.Generator.TYPE_MAPPING,\n            exp.DataType.Type.NESTED: \"OBJECT\",\n            exp.DataType.Type.STRUCT: \"OBJECT\",\n        }\n\n        PROPERTIES_LOCATION = {\n            **generator.Generator.PROPERTIES_LOCATION,\n            exp.SetProperty: exp.Properties.Location.UNSUPPORTED,\n            exp.VolatileProperty: exp.Properties.Location.UNSUPPORTED,\n        }\n\n        UNSUPPORTED_VALUES_EXPRESSIONS = {\n            exp.Map,\n            exp.StarMap,\n            exp.Struct,\n            exp.VarMap,\n        }\n\n        def with_properties(self, properties: exp.Properties) -> str:\n            return self.properties(properties, wrapped=False, prefix=self.sep(\"\"), sep=\" \")\n\n        def values_sql(self, expression: exp.Values, values_as_table: bool = True) -> str:\n            if expression.find(*self.UNSUPPORTED_VALUES_EXPRESSIONS):\n                values_as_table = False\n\n            return super().values_sql(expression, values_as_table=values_as_table)\n\n        def datatype_sql(self, expression: exp.DataType) -> str:\n            expressions = expression.expressions\n            if (\n                expressions\n                and expression.is_type(*exp.DataType.STRUCT_TYPES)\n                and any(isinstance(field_type, exp.DataType) for field_type in expressions)\n            ):\n                # The correct syntax is OBJECT [ (<key> <value_type [NOT NULL] [, ...]) ]\n                return \"OBJECT\"\n\n            return super().datatype_sql(expression)\n\n        def tonumber_sql(self, expression: exp.ToNumber) -> str:\n            return self.func(\n                \"TO_NUMBER\",\n                expression.this,\n                expression.args.get(\"format\"),\n                expression.args.get(\"precision\"),\n                expression.args.get(\"scale\"),\n            )\n\n        def timestampfromparts_sql(self, expression: exp.TimestampFromParts) -> str:\n            milli = expression.args.get(\"milli\")\n            if milli is not None:\n                milli_to_nano = milli.pop() * exp.Literal.number(1000000)\n                expression.set(\"nano\", milli_to_nano)\n\n            return rename_func(\"TIMESTAMP_FROM_PARTS\")(self, expression)\n\n        def cast_sql(self, expression: exp.Cast, safe_prefix: t.Optional[str] = None) -> str:\n            if expression.is_type(exp.DataType.Type.GEOGRAPHY):\n                return self.func(\"TO_GEOGRAPHY\", expression.this)\n            if expression.is_type(exp.DataType.Type.GEOMETRY):\n                return self.func(\"TO_GEOMETRY\", expression.this)\n\n            return super().cast_sql(expression, safe_prefix=safe_prefix)\n\n        def trycast_sql(self, expression: exp.TryCast) -> str:\n            value = expression.this\n\n            if value.type is None:\n                from sqlglot.optimizer.annotate_types import annotate_types\n\n                value = annotate_types(value)\n\n            if value.is_type(*exp.DataType.TEXT_TYPES, exp.DataType.Type.UNKNOWN):\n                return super().trycast_sql(expression)\n\n            # TRY_CAST only works for string values in Snowflake\n            return self.cast_sql(expression)\n\n        def log_sql(self, expression: exp.Log) -> str:\n            if not expression.expression:\n                return self.func(\"LN\", expression.this)\n\n            return super().log_sql(expression)\n\n        def unnest_sql(self, expression: exp.Unnest) -> str:\n            unnest_alias = expression.args.get(\"alias\")\n            offset = expression.args.get(\"offset\")\n\n            columns = [\n                exp.to_identifier(\"seq\"),\n                exp.to_identifier(\"key\"),\n                exp.to_identifier(\"path\"),\n                offset.pop() if isinstance(offset, exp.Expression) else exp.to_identifier(\"index\"),\n                seq_get(unnest_alias.columns if unnest_alias else [], 0)\n                or exp.to_identifier(\"value\"),\n                exp.to_identifier(\"this\"),\n            ]\n\n[141 more lines in file. Use offset=1100 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 11627,
+        "completion_tokens": 161,
+        "cached_tokens": 11252,
+        "cost_usd": 0.000105104,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 11788
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "05af532f",
+        "pi_parent_id": "1d2f67d1",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23302f450f3804f04e75",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-10T22:09:55.604Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "I found the default generator emits `AUTO_INCREMENT` \u2014 now checking how Snowflake handles identity columns with arguments.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262017e53703dbaebbffd0d807278|fc_01a262017e53703dbaebbffd0d807278",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/parser.py",
+            "offset": 5720,
+            "limit": 80
+          }
+        },
+        {
+          "tool_call_id": "call_01a262017f2b71f785257dbb3d35830d|fc_01a262017f2b71f785257dbb3d35830d",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/expressions.py",
+            "offset": 1845,
+            "limit": 40
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262017e53703dbaebbffd0d807278|fc_01a262017e53703dbaebbffd0d807278",
+            "content": "return self.expression(exp.CompressColumnConstraint, this=self._parse_bitwise())\n\n    def _parse_generated_as_identity(\n        self,\n    ) -> (\n        exp.GeneratedAsIdentityColumnConstraint\n        | exp.ComputedColumnConstraint\n        | exp.GeneratedAsRowColumnConstraint\n    ):\n        if self._match_text_seq(\"BY\", \"DEFAULT\"):\n            on_null = self._match_pair(TokenType.ON, TokenType.NULL)\n            this = self.expression(\n                exp.GeneratedAsIdentityColumnConstraint, this=False, on_null=on_null\n            )\n        else:\n            self._match_text_seq(\"ALWAYS\")\n            this = self.expression(exp.GeneratedAsIdentityColumnConstraint, this=True)\n\n        self._match(TokenType.ALIAS)\n\n        if self._match_text_seq(\"ROW\"):\n            start = self._match_text_seq(\"START\")\n            if not start:\n                self._match(TokenType.END)\n            hidden = self._match_text_seq(\"HIDDEN\")\n            return self.expression(exp.GeneratedAsRowColumnConstraint, start=start, hidden=hidden)\n\n        identity = self._match_text_seq(\"IDENTITY\")\n\n        if self._match(TokenType.L_PAREN):\n            if self._match(TokenType.START_WITH):\n                this.set(\"start\", self._parse_bitwise())\n            if self._match_text_seq(\"INCREMENT\", \"BY\"):\n                this.set(\"increment\", self._parse_bitwise())\n            if self._match_text_seq(\"MINVALUE\"):\n                this.set(\"minvalue\", self._parse_bitwise())\n            if self._match_text_seq(\"MAXVALUE\"):\n                this.set(\"maxvalue\", self._parse_bitwise())\n\n            if self._match_text_seq(\"CYCLE\"):\n                this.set(\"cycle\", True)\n            elif self._match_text_seq(\"NO\", \"CYCLE\"):\n                this.set(\"cycle\", False)\n\n            if not identity:\n                this.set(\"expression\", self._parse_range())\n            elif not this.args.get(\"start\") and self._match(TokenType.NUMBER, advance=False):\n                args = self._parse_csv(self._parse_bitwise)\n                this.set(\"start\", seq_get(args, 0))\n                this.set(\"increment\", seq_get(args, 1))\n\n            self._match_r_paren()\n\n        return this\n\n    def _parse_inline(self) -> exp.InlineLengthColumnConstraint:\n        self._match_text_seq(\"LENGTH\")\n        return self.expression(exp.InlineLengthColumnConstraint, this=self._parse_bitwise())\n\n    def _parse_not_constraint(self) -> t.Optional[exp.Expression]:\n        if self._match_text_seq(\"NULL\"):\n            return self.expression(exp.NotNullColumnConstraint)\n        if self._match_text_seq(\"CASESPECIFIC\"):\n            return self.expression(exp.CaseSpecificColumnConstraint, not_=True)\n        if self._match_text_seq(\"FOR\", \"REPLICATION\"):\n            return self.expression(exp.NotForReplicationColumnConstraint)\n\n        # Unconsume the `NOT` token\n        self._retreat(self._index - 1)\n        return None\n\n    def _parse_column_constraint(self) -> t.Optional[exp.Expression]:\n        this = self._match(TokenType.CONSTRAINT) and self._parse_id_var()\n\n        procedure_option_follows = (\n            self._match(TokenType.WITH, advance=False)\n            and self._next\n            and self._next.text.upper() in self.PROCEDURE_OPTIONS\n        )\n\n\n[2223 more lines in file. Use offset=5800 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_01a262017f2b71f785257dbb3d35830d|fc_01a262017f2b71f785257dbb3d35830d",
+            "content": "# https://www.postgresql.org/docs/current/sql-createtable.html#SQL-CREATETABLE-EXCLUDE\nclass ExcludeColumnConstraint(ColumnConstraintKind):\n    pass\n\n\nclass EphemeralColumnConstraint(ColumnConstraintKind):\n    arg_types = {\"this\": False}\n\n\nclass WithOperator(Expression):\n    arg_types = {\"this\": True, \"op\": True}\n\n\nclass GeneratedAsIdentityColumnConstraint(ColumnConstraintKind):\n    # this: True -> ALWAYS, this: False -> BY DEFAULT\n    arg_types = {\n        \"this\": False,\n        \"expression\": False,\n        \"on_null\": False,\n        \"start\": False,\n        \"increment\": False,\n        \"minvalue\": False,\n        \"maxvalue\": False,\n        \"cycle\": False,\n    }\n\n\nclass GeneratedAsRowColumnConstraint(ColumnConstraintKind):\n    arg_types = {\"start\": False, \"hidden\": False}\n\n\n# https://dev.mysql.com/doc/refman/8.0/en/create-table.html\n# https://github.com/ClickHouse/ClickHouse/blob/master/src/Parsers/ParserCreateQuery.h#L646\nclass IndexColumnConstraint(ColumnConstraintKind):\n    arg_types = {\n        \"this\": False,\n        \"expressions\": False,\n        \"kind\": False,\n        \"index_type\": False,\n        \"options\": False,\n\n[6774 more lines in file. Use offset=1885 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 14054,
+        "completion_tokens": 328,
+        "cached_tokens": 11508,
+        "cost_usd": 0.000316036,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 134,
+          "pi_total_tokens": 14382
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0873eaf7",
+        "pi_parent_id": "a3f9580c",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2332e5dee12f5a6f41d2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-10T22:09:58.951Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262018d1877fd8a0291236cd4bcf0|fc_01a262018d1877fd8a0291236cd4bcf0",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && git log --oneline -20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262018d1877fd8a0291236cd4bcf0|fc_01a262018d1877fd8a0291236cd4bcf0",
+            "content": "1904b760 fix(tsql): remove BEGIN from identifiers (#4695)\n47c02365 fix(bigquery): Refactor EXPORT DATA statement (#4693)\n9ea15c73 feat(bigquery): add EXPORT DATA statement support (#4688)\nade8b826 Fix!: load dialects lazily (#4687)\nb3b09624 fix(hive): Simplify DATE_FORMAT roundtrip (#4689)\n6f5fb042 Feat: implement Dune dialect (#4686)\n1ad656e4 Feat: enable parsing of (u)int128,256 types for all dialects (#4685)\nb2a6041a Feat(oracle): add support for CAST(... DEFAULT <value> ON CONVERSION FAILURE) (#4683)\na6e3f190 Add clickhouse test for 4-arg DATE_BIN\nf6482fbb Feat!: transpile postgres DATE_BIN function to duckdb TIME_BUCKET (#4681)\n69680c14 fix(tsql): Transpile exp.Fetch limits (#4680)\ndf75eddf fix(duckdb): support postgres JSON/JSONB_OBJECT_AGG to duckdb JSON_GROUP_OBJECT (#4677)\nc45f1745 fix(bigquery): Inline type-annotated ARRAY literals (#4671)\n1a91913e fix(postgres)!: Parse empty bracketed ARRAY with cast (#4679)\ne71c4c0b fix(trino): Add more JSON_QUERY options (#4673)\n0920f778 Fix: use utf-8 encoding in open calls, fixes #4676\ncd53f7ec fix(clickhouse): Generate bracket notation for exp.VarMap (#4664)\n48145a39 Feat!: CurrentSchema for SQLite, MySQL, Postgres, and TSQL (#4658)\na04039e7 docs: update API docs, CHANGELOG.md for v26.3.9 [skip ci]\nc4de9453 Fix(Trino): Prevent first_value and last_value from being converted (#4661)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15416,
+        "completion_tokens": 64,
+        "cached_tokens": 13940,
+        "cost_usd": 0.00015360000000000002,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 6,
+          "pi_total_tokens": 15480
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "7f839aa6",
+        "pi_parent_id": "dd4239c6",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2336e56fbc9cdd954d15",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-10T22:10:01.266Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a2620195697712a5acb216c8e87d2a|fc_01a2620195697712a5acb216c8e87d2a",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"IDENTITY\\|_parse_auto_increment\\|_parse_generated_as_identity\" sqlglot/parser.py sqlglot/tokens.py sqlglot/dialects/snowflake.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a2620195697712a5acb216c8e87d2a|fc_01a2620195697712a5acb216c8e87d2a",
+            "content": "sqlglot/parser.py:1023:        \"AUTOINCREMENT\": lambda self: self._parse_auto_increment(),\nsqlglot/parser.py:1024:        \"AUTO_INCREMENT\": lambda self: self._parse_auto_increment(),\nsqlglot/parser.py:1062:        \"GENERATED\": lambda self: self._parse_generated_as_identity(),\nsqlglot/parser.py:1063:        \"IDENTITY\": lambda self: self._parse_auto_increment(),\nsqlglot/parser.py:5688:    def _parse_auto_increment(\nsqlglot/parser.py:5722:    def _parse_generated_as_identity(\nsqlglot/parser.py:5747:        identity = self._match_text_seq(\"IDENTITY\")\nsqlglot/parser.py:7776:        if self._match_text_seq(\"RESTART\", \"IDENTITY\"):\nsqlglot/parser.py:7778:        elif self._match_text_seq(\"CONTINUE\", \"IDENTITY\"):",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 15913,
+        "completion_tokens": 281,
+        "cached_tokens": 15348,
+        "cost_usd": 0.000168596,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 191,
+          "pi_total_tokens": 16194
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "76113670",
+        "pi_parent_id": "e9435352",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23377b85c7d6317542b2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-10T22:10:05.604Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "reasoning_content": "Evaluating IDENTITY handling in _parse_auto_increment and Snowflake SQL generation for partial start and increment arguments.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201a43e749d9c2d801ec944ea29|fc_01a26201a43e749d9c2d801ec944ea29",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - << 'PY'\nimport sqlglot\nfor sql in [\n \"CREATE TABLE t (x INT AUTOINCREMENT START 0 COMMENT 'id')\",\n \"CREATE TABLE t (x INT AUTOINCREMENT START 0 INCREMENT 1 COMMENT 'id')\",\n \"CREATE TABLE t (x INT AUTOINCREMENT(0, 1) COMMENT 'id')\",\n \"CREATE TABLE t (x INT AUTOINCREMENT(1) COMMENT 'id')\",\n \"CREATE TABLE t (x INT IDENTITY START 0)\",\n \"CREATE TABLE t (x INT AUTOINCREMENT INCREMENT 1)\",\n \"CREATE TABLE t (x INT AUTOINCREMENT START WITH 0 INCREMENT BY 1)\",\n]:\n    e=sqlglot.parse_one(sql, read=\"snowflake\")\n    print(sql, \"=>\", e.sql(dialect=\"snowflake\") if e else None)\n    print(repr(e.find(sqlglot.exp.ColumnDef)))\n    print()\nPY"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201a43e749d9c2d801ec944ea29|fc_01a26201a43e749d9c2d801ec944ea29",
+            "content": "Traceback (most recent call last):\n  File \"<stdin>\", line 11, in <module>\n  File \"/testbed/sqlglot/__init__.py\", line 139, in parse_one\n    result = dialect.parse(sql, **opts)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/dialects/dialect.py\", line 973, in parse\n    return self.parser(**opts).parse(self.tokenize(sql), sql)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 1490, in parse\n    return self._parse(\n           ^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 1559, in _parse\n    expressions.append(parse_method(self))\n                       ^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 1792, in _parse_statement\n    stmt = self.STATEMENT_PARSERS[self._prev.token_type](self)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 812, in <lambda>\n    TokenType.CREATE: lambda self: self._parse_create(),\n                                   ^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/dialects/snowflake.py\", line 624, in _parse_create\n    expression = super()._parse_create()\n                 ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 1951, in _parse_create\n    this = self._parse_schema(this=table_parts)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/testbed/sqlglot/parser.py\", line 5633, in _parse_schema\n    self._match_r_paren()\n  File \"/testbed/sqlglot/parser.py\", line 7690, in _match_r_paren\n    self.raise_error(\"Expecting )\")\n  File \"/testbed/sqlglot/parser.py\", line 1603, in raise_error\n    raise error\nsqlglot.errors.ParseError: Expecting ). Line 1, Col: 56.\n  CREATE TABLE t (x INT AUTOINCREMENT START 0 COMMENT \u001b[4m'id'\u001b[0m)\n\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16410,
+        "completion_tokens": 797,
+        "cached_tokens": 15860,
+        "cost_usd": 0.00034917,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 531,
+          "pi_total_tokens": 17207
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "719b84c6",
+        "pi_parent_id": "3cc01e35",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b233a6e6d5c911a1a448a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-10T22:10:08.166Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201b10c76218f9dc1855c3188c7|fc_01a26201b10c76218f9dc1855c3188c7",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/postgres.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201b10c76218f9dc1855c3188c7|fc_01a26201b10c76218f9dc1855c3188c7",
+            "content": "from __future__ import annotations\n\nimport typing as t\n\nfrom sqlglot import exp, generator, parser, tokens, transforms\nfrom sqlglot.dialects.dialect import (\n    DATE_ADD_OR_SUB,\n    Dialect,\n    JSON_EXTRACT_TYPE,\n    any_value_to_max_sql,\n    binary_from_function,\n    bool_xor_sql,\n    datestrtodate_sql,\n    build_formatted_time,\n    filter_array_using_unnest,\n    json_extract_segments,\n    json_path_key_only_name,\n    max_or_greatest,\n    merge_without_target_sql,\n    min_or_least,\n    no_last_day_sql,\n    no_map_from_entries_sql,\n    no_paren_current_date_sql,\n    no_pivot_sql,\n    no_trycast_sql,\n    build_json_extract_path,\n    build_timestamp_trunc,\n    rename_func,\n    sha256_sql,\n    struct_extract_sql,\n    timestamptrunc_sql,\n    timestrtotime_sql,\n    trim_sql,\n    ts_or_ds_add_cast,\n    strposition_sql,\n)\nfrom sqlglot.generator import unsupported_args\nfrom sqlglot.helper import is_int, seq_get\nfrom sqlglot.parser import binary_range_parser\nfrom sqlglot.tokens import TokenType\n\n\nDATE_DIFF_FACTOR = {\n    \"MICROSECOND\": \" * 1000000\",\n    \"MILLISECOND\": \" * 1000\",\n    \"SECOND\": \"\",\n    \"MINUTE\": \" / 60\",\n    \"HOUR\": \" / 3600\",\n    \"DAY\": \" / 86400\",\n}\n\n\ndef _date_add_sql(kind: str) -> t.Callable[[Postgres.Generator, DATE_ADD_OR_SUB], str]:\n    def func(self: Postgres.Generator, expression: DATE_ADD_OR_SUB) -> str:\n        if isinstance(expression, exp.TsOrDsAdd):\n            expression = ts_or_ds_add_cast(expression)\n\n        this = self.sql(expression, \"this\")\n        unit = expression.args.get(\"unit\")\n\n        e = self._simplify_unless_literal(expression.expression)\n        if isinstance(e, exp.Literal):\n            e.args[\"is_string\"] = True\n        elif e.is_number:\n            e = exp.Literal.string(e.to_py())\n        else:\n            self.unsupported(\"Cannot add non literal\")\n\n        return f\"{this} {kind} {self.sql(exp.Interval(this=e, unit=unit))}\"\n\n    return func\n\n\ndef _date_diff_sql(self: Postgres.Generator, expression: exp.DateDiff) -> str:\n    unit = expression.text(\"unit\").upper()\n    factor = DATE_DIFF_FACTOR.get(unit)\n\n    end = f\"CAST({self.sql(expression, 'this')} AS TIMESTAMP)\"\n    start = f\"CAST({self.sql(expression, 'expression')} AS TIMESTAMP)\"\n\n    if factor is not None:\n        return f\"CAST(EXTRACT(epoch FROM {end} - {start}){factor} AS BIGINT)\"\n\n    age = f\"AGE({end}, {start})\"\n\n    if unit == \"WEEK\":\n        unit = f\"EXTRACT(days FROM ({end} - {start})) / 7\"\n    elif unit == \"MONTH\":\n        unit = f\"EXTRACT(year FROM {age}) * 12 + EXTRACT(month FROM {age})\"\n    elif unit == \"QUARTER\":\n        unit = f\"EXTRACT(year FROM {age}) * 4 + EXTRACT(month FROM {age}) / 3\"\n    elif unit == \"YEAR\":\n        unit = f\"EXTRACT(year FROM {age})\"\n    else:\n        unit = age\n\n    return f\"CAST({unit} AS BIGINT)\"\n\n\ndef _substring_sql(self: Postgres.Generator, expression: exp.Substring) -> str:\n    this = self.sql(expression, \"this\")\n    start = self.sql(expression, \"start\")\n    length = self.sql(expression, \"length\")\n\n    from_part = f\" FROM {start}\" if start else \"\"\n    for_part = f\" FOR {length}\" if length else \"\"\n\n    return f\"SUBSTRING({this}{from_part}{for_part})\"\n\n\ndef _string_agg_sql(self: Postgres.Generator, expression: exp.GroupConcat) -> str:\n    separator = expression.args.get(\"separator\") or exp.Literal.string(\",\")\n\n    order = \"\"\n    this = expression.this\n    if isinstance(this, exp.Order):\n        if this.this:\n            this = this.this.pop()\n        order = self.sql(expression.this)  # Order has a leading space\n\n    return f\"STRING_AGG({self.format_args(this, separator)}{order})\"\n\n\ndef _auto_increment_to_serial(expression: exp.Expression) -> exp.Expression:\n    auto = expression.find(exp.AutoIncrementColumnConstraint)\n\n    if auto:\n        expression.args[\"constraints\"].remove(auto.parent)\n        kind = expression.args[\"kind\"]\n\n        if kind.this == exp.DataType.Type.INT:\n            kind.replace(exp.DataType(this=exp.DataType.Type.SERIAL))\n        elif kind.this == exp.DataType.Type.SMALLINT:\n            kind.replace(exp.DataType(this=exp.DataType.Type.SMALLSERIAL))\n        elif kind.this == exp.DataType.Type.BIGINT:\n            kind.replace(exp.DataType(this=exp.DataType.Type.BIGSERIAL))\n\n    return expression\n\n\ndef _serial_to_generated(expression: exp.Expression) -> exp.Expression:\n    if not isinstance(expression, exp.ColumnDef):\n        return expression\n    kind = expression.kind\n    if not kind:\n        return expression\n\n    if kind.this == exp.DataType.Type.SERIAL:\n        data_type = exp.DataType(this=exp.DataType.Type.INT)\n    elif kind.this == exp.DataType.Type.SMALLSERIAL:\n        data_type = exp.DataType(this=exp.DataType.Type.SMALLINT)\n    elif kind.this == exp.DataType.Type.BIGSERIAL:\n        data_type = exp.DataType(this=exp.DataType.Type.BIGINT)\n    else:\n        data_type = None\n\n    if data_type:\n        expression.args[\"kind\"].replace(data_type)\n        constraints = expression.args[\"constraints\"]\n        generated = exp.ColumnConstraint(kind=exp.GeneratedAsIdentityColumnConstraint(this=False))\n        notnull = exp.ColumnConstraint(kind=exp.NotNullColumnConstraint())\n\n        if notnull not in constraints:\n            constraints.insert(0, notnull)\n        if generated not in constraints:\n            constraints.insert(0, generated)\n\n    return expression\n\n\ndef _build_generate_series(args: t.List) -> exp.ExplodingGenerateSeries:\n    # The goal is to convert step values like '1 day' or INTERVAL '1 day' into INTERVAL '1' day\n    # Note: postgres allows calls with just two arguments -- the \"step\" argument defaults to 1\n    step = seq_get(args, 2)\n    if step is not None:\n        if step.is_string:\n            args[2] = exp.to_interval(step.this)\n        elif isinstance(step, exp.Interval) and not step.args.get(\"unit\"):\n            args[2] = exp.to_interval(step.this.this)\n\n    return exp.ExplodingGenerateSeries.from_arg_list(args)\n\n\ndef _build_to_timestamp(args: t.List) -> exp.UnixToTime | exp.StrToTime:\n    # TO_TIMESTAMP accepts either a single double argument or (text, text)\n    if len(args) == 1:\n        # https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-TABLE\n        return exp.UnixToTime.from_arg_list(args)\n\n    # https://www.postgresql.org/docs/current/functions-formatting.html\n    return build_formatted_time(exp.StrToTime, \"postgres\")(args)\n\n\ndef _json_extract_sql(\n    name: str, op: str\n) -> t.Callable[[Postgres.Generator, JSON_EXTRACT_TYPE], str]:\n    def _generate(self: Postgres.Generator, expression: JSON_EXTRACT_TYPE) -> str:\n        if expression.args.get(\"only_json_types\"):\n            return json_extract_segments(name, quoted_index=False, op=op)(self, expression)\n        return json_extract_segments(name)(self, expression)\n\n    return _generate\n\n\ndef _build_regexp_replace(args: t.List) -> exp.RegexpReplace:\n    # The signature of REGEXP_REPLACE is:\n    # regexp_replace(source, pattern, replacement [, start [, N ]] [, flags ])\n    #\n    # Any one of `start`, `N` and `flags` can be column references, meaning that\n    # unless we can statically see that the last argument is a non-integer string\n    # (eg. not '0'), then it's not possible to construct the correct AST\n    if len(args) > 3:\n        last = args[-1]\n        if not is_int(last.name):\n            if not last.type or last.is_type(exp.DataType.Type.UNKNOWN, exp.DataType.Type.NULL):\n                from sqlglot.optimizer.annotate_types import annotate_types\n\n                last = annotate_types(last)\n\n            if last.is_type(*exp.DataType.TEXT_TYPES):\n                regexp_replace = exp.RegexpReplace.from_arg_list(args[:-1])\n                regexp_replace.set(\"modifiers\", last)\n                return regexp_replace\n\n    return exp.RegexpReplace.from_arg_list(args)\n\n\ndef _unix_to_time_sql(self: Postgres.Generator, expression: exp.UnixToTime) -> str:\n    scale = expression.args.get(\"scale\")\n    timestamp = expression.this\n\n    if scale in (None, exp.UnixToTime.SECONDS):\n        return self.func(\"TO_TIMESTAMP\", timestamp, self.format_time(expression))\n\n    return self.func(\n        \"TO_TIMESTAMP\",\n        exp.Div(this=timestamp, expression=exp.func(\"POW\", 10, scale)),\n        self.format_time(expression),\n    )\n\n\ndef _build_levenshtein_less_equal(args: t.List) -> exp.Levenshtein:\n    # Postgres has two signatures for levenshtein_less_equal function, but in both cases\n    # max_dist is the last argument\n    # levenshtein_less_equal(source, target, ins_cost, del_cost, sub_cost, max_d)\n    # levenshtein_less_equal(source, target, max_d)\n    max_dist = args.pop()\n\n    return exp.Levenshtein(\n        this=seq_get(args, 0),\n        expression=seq_get(args, 1),\n        ins_cost=seq_get(args, 2),\n        del_cost=seq_get(args, 3),\n        sub_cost=seq_get(args, 4),\n        max_dist=max_dist,\n    )\n\n\ndef _levenshtein_sql(self: Postgres.Generator, expression: exp.Levenshtein) -> str:\n    name = \"LEVENSHTEIN_LESS_EQUAL\" if expression.args.get(\"max_dist\") else \"LEVENSHTEIN\"\n\n    return rename_func(name)(self, expression)\n\n\nclass Postgres(Dialect):\n    INDEX_OFFSET = 1\n    TYPED_DIVISION = True\n    CONCAT_COALESCE = True\n    NULL_ORDERING = \"nulls_are_large\"\n    TIME_FORMAT = \"'YYYY-MM-DD HH24:MI:SS'\"\n    TABLESAMPLE_SIZE_IS_PERCENT = True\n\n    TIME_MAPPING = {\n        \"AM\": \"%p\",\n        \"PM\": \"%p\",\n        \"D\": \"%u\",  # 1-based day of week\n        \"DD\": \"%d\",  # day of month\n        \"DDD\": \"%j\",  # zero padded day of year\n        \"FMDD\": \"%-d\",  # - is no leading zero for Python; same for FM in postgres\n        \"FMDDD\": \"%-j\",  # day of year\n        \"FMHH12\": \"%-I\",  # 9\n        \"FMHH24\": \"%-H\",  # 9\n        \"FMMI\": \"%-M\",  # Minute\n        \"FMMM\": \"%-m\",  # 1\n        \"FMSS\": \"%-S\",  # Second\n        \"HH12\": \"%I\",  # 09\n        \"HH24\": \"%H\",  # 09\n        \"MI\": \"%M\",  # zero padded minute\n        \"MM\": \"%m\",  # 01\n        \"OF\": \"%z\",  # utc offset\n        \"SS\": \"%S\",  # zero padded second\n        \"TMDay\": \"%A\",  # TM is locale dependent\n        \"TMDy\": \"%a\",\n        \"TMMon\": \"%b\",  # Sep\n        \"TMMonth\": \"%B\",  # September\n        \"TZ\": \"%Z\",  # uppercase timezone name\n        \"US\": \"%f\",  # zero padded microsecond\n        \"WW\": \"%U\",  # 1-based week of year\n        \"YY\": \"%y\",  # 15\n        \"YYYY\": \"%Y\",  # 2015\n    }\n\n    class Tokenizer(tokens.Tokenizer):\n        BIT_STRINGS = [(\"b'\", \"'\"), (\"B'\", \"'\")]\n        HEX_STRINGS = [(\"x'\", \"'\"), (\"X'\", \"'\")]\n        BYTE_STRINGS = [(\"e'\", \"'\"), (\"E'\", \"'\")]\n        HEREDOC_STRINGS = [\"$\"]\n\n        HEREDOC_TAG_IS_IDENTIFIER = True\n        HEREDOC_STRING_ALTERNATIVE = TokenType.PARAMETER\n\n        KEYWORDS = {\n            **tokens.Tokenizer.KEYWORDS,\n            \"~\": TokenType.RLIKE,\n            \"@@\": TokenType.DAT,\n            \"@>\": TokenType.AT_GT,\n            \"<@\": TokenType.LT_AT,\n            \"|/\": TokenType.PIPE_SLASH,\n            \"||/\": TokenType.DPIPE_SLASH,\n            \"BEGIN\": TokenType.COMMAND,\n            \"BEGIN TRANSACTION\": TokenType.BEGIN,\n            \"BIGSERIAL\": TokenType.BIGSERIAL,\n            \"CHARACTER VARYING\": TokenType.VARCHAR,\n            \"CONSTRAINT TRIGGER\": TokenType.COMMAND,\n            \"CSTRING\": TokenType.PSEUDO_TYPE,\n            \"DECLARE\": TokenType.COMMAND,\n            \"DO\": TokenType.COMMAND,\n            \"EXEC\": TokenType.COMMAND,\n            \"HSTORE\": TokenType.HSTORE,\n            \"INT8\": TokenType.BIGINT,\n            \"MONEY\": TokenType.MONEY,\n            \"NAME\": TokenType.NAME,\n            \"OID\": TokenType.OBJECT_IDENTIFIER,\n            \"ONLY\": TokenType.ONLY,\n            \"OPERATOR\": TokenType.OPERATOR,\n            \"REFRESH\": TokenType.COMMAND,\n            \"REINDEX\": TokenType.COMMAND,\n            \"RESET\": TokenType.COMMAND,\n            \"REVOKE\": TokenType.COMMAND,\n            \"SERIAL\": TokenType.SERIAL,\n            \"SMALLSERIAL\": TokenType.SMALLSERIAL,\n            \"TEMP\": TokenType.TEMPORARY,\n            \"REGCLASS\": TokenType.OBJECT_IDENTIFIER,\n            \"REGCOLLATION\": TokenType.OBJECT_IDENTIFIER,\n            \"REGCONFIG\": TokenType.OBJECT_IDENTIFIER,\n            \"REGDICTIONARY\": TokenType.OBJECT_IDENTIFIER,\n            \"REGNAMESPACE\": TokenType.OBJECT_IDENTIFIER,\n            \"REGOPER\": TokenType.OBJECT_IDENTIFIER,\n            \"REGOPERATOR\": TokenType.OBJECT_IDENTIFIER,\n            \"REGPROC\": TokenType.OBJECT_IDENTIFIER,\n            \"REGPROCEDURE\": TokenType.OBJECT_IDENTIFIER,\n            \"REGROLE\": TokenType.OBJECT_IDENTIFIER,\n            \"REGTYPE\": TokenType.OBJECT_IDENTIFIER,\n            \"FLOAT\": TokenType.DOUBLE,\n        }\n        KEYWORDS.pop(\"/*+\")\n        KEYWORDS.pop(\"DIV\")\n\n        SINGLE_TOKENS = {\n            **tokens.Tokenizer.SINGLE_TOKENS,\n            \"$\": TokenType.HEREDOC_STRING,\n        }\n\n        VAR_SINGLE_TOKENS = {\"$\"}\n\n    class Parser(parser.Parser):\n        PROPERTY_PARSERS = {\n            **parser.Parser.PROPERTY_PARSERS,\n            \"SET\": lambda self: self.expression(exp.SetConfigProperty, this=self._parse_set()),\n        }\n        PROPERTY_PARSERS.pop(\"INPUT\")\n\n        FUNCTIONS = {\n            **parser.Parser.FUNCTIONS,\n            \"ASCII\": exp.Unicode.from_arg_list,\n            \"DATE_TRUNC\": build_timestamp_trunc,\n            \"DIV\": lambda args: exp.cast(\n                binary_from_function(exp.IntDiv)(args), exp.DataType.Type.DECIMAL\n            ),\n            \"GENERATE_SERIES\": _build_generate_series,\n            \"JSON_EXTRACT_PATH\": build_json_extract_path(exp.JSONExtract),\n            \"JSON_EXTRACT_PATH_TEXT\": build_json_extract_path(exp.JSONExtractScalar),\n            \"LENGTH\": lambda args: exp.Length(this=seq_get(args, 0), encoding=seq_get(args, 1)),\n            \"MAKE_TIME\": exp.TimeFromParts.from_arg_list,\n            \"MAKE_TIMESTAMP\": exp.TimestampFromParts.from_arg_list,\n            \"NOW\": exp.CurrentTimestamp.from_arg_list,\n            \"REGEXP_REPLACE\": _build_regexp_replace,\n            \"TO_CHAR\": build_formatted_time(exp.TimeToStr, \"postgres\"),\n            \"TO_DATE\": build_formatted_time(exp.StrToDate, \"postgres\"),\n            \"TO_TIMESTAMP\": _build_to_timestamp,\n            \"UNNEST\": exp.Explode.from_arg_list,\n            \"SHA256\": lambda args: exp.SHA2(this=seq_get(args, 0), length=exp.Literal.number(256)),\n            \"SHA384\": lambda args: exp.SHA2(this=seq_get(args, 0), length=exp.Literal.number(384)),\n            \"SHA512\": lambda args: exp.SHA2(this=seq_get(args, 0), length=exp.Literal.number(512)),\n            \"LEVENSHTEIN_LESS_EQUAL\": _build_levenshtein_less_equal,\n            \"JSON_OBJECT_AGG\": lambda args: exp.JSONObjectAgg(expressions=args),\n            \"JSONB_OBJECT_AGG\": exp.JSONBObjectAgg.from_arg_list,\n        }\n\n        NO_PAREN_FUNCTIONS = {\n            **parser.Parser.NO_PAREN_FUNCTIONS,\n            TokenType.CURRENT_SCHEMA: exp.CurrentSchema,\n        }\n\n        FUNCTION_PARSERS = {\n            **parser.Parser.FUNCTION_PARSERS,\n            \"DATE_PART\": lambda self: self._parse_date_part(),\n            \"JSONB_EXISTS\": lambda self: self._parse_jsonb_exists(),\n        }\n\n        BITWISE = {\n            **parser.Parser.BITWISE,\n            TokenType.HASH: exp.BitwiseXor,\n        }\n\n        EXPONENT = {\n            TokenType.CARET: exp.Pow,\n        }\n\n        RANGE_PARSERS = {\n            **parser.Parser.RANGE_PARSERS,\n            TokenType.DAMP: binary_range_parser(exp.ArrayOverlaps),\n            TokenType.DAT: lambda self, this: self.expression(\n                exp.MatchAgainst, this=self._parse_bitwise(), expressions=[this]\n            ),\n            TokenType.OPERATOR: lambda self, this: self._parse_operator(this),\n        }\n\n        STATEMENT_PARSERS = {\n            **parser.Parser.STATEMENT_PARSERS,\n            TokenType.END: lambda self: self._parse_commit_or_rollback(),\n        }\n\n        JSON_ARROWS_REQUIRE_JSON_TYPE = True\n\n        COLUMN_OPERATORS = {\n            **parser.Parser.COLUMN_OPERATORS,\n            TokenType.ARROW: lambda self, this, path: build_json_extract_path(\n                exp.JSONExtract, arrow_req_json_type=self.JSON_ARROWS_REQUIRE_JSON_TYPE\n            )([this, path]),\n            TokenType.DARROW: lambda self, this, path: build_json_extract_path(\n                exp.JSONExtractScalar, arrow_req_json_type=self.JSON_ARROWS_REQUIRE_JSON_TYPE\n            )([this, path]),\n        }\n\n        def _parse_operator(self, this: t.Optional[exp.Expression]) -> t.Optional[exp.Expression]:\n            while True:\n                if not self._match(TokenType.L_PAREN):\n                    break\n\n                op = \"\"\n                while self._curr and not self._match(TokenType.R_PAREN):\n                    op += self._curr.text\n                    self._advance()\n\n                this = self.expression(\n                    exp.Operator,\n                    comments=self._prev_comments,\n                    this=this,\n                    operator=op,\n                    expression=self._parse_bitwise(),\n                )\n\n                if not self._match(TokenType.OPERATOR):\n                    break\n\n            return this\n\n        def _parse_date_part(self) -> exp.Expression:\n            part = self._parse_type()\n            self._match(TokenType.COMMA)\n            value = self._parse_bitwise()\n\n            if part and isinstance(part, (exp.Column, exp.Literal)):\n                part = exp.var(part.name)\n\n            return self.expression(exp.Extract, this=part, expression=value)\n\n        def _parse_unique_key(self) -> t.Optional[exp.Expression]:\n            return None\n\n        def _parse_jsonb_exists(self) -> exp.JSONBExists:\n            return self.expression(\n                exp.JSONBExists,\n                this=self._parse_bitwise(),\n                path=self._match(TokenType.COMMA)\n                and self.dialect.to_json_path(self._parse_bitwise()),\n            )\n\n        def _parse_generated_as_identity(\n            self,\n        ) -> (\n            exp.GeneratedAsIdentityColumnConstraint\n            | exp.ComputedColumnConstraint\n            | exp.GeneratedAsRowColumnConstraint\n        ):\n            this = super()._parse_generated_as_identity()\n\n            if self._match_text_seq(\"STORED\"):\n                this = self.expression(exp.ComputedColumnConstraint, this=this.expression)\n\n            return this\n\n    class Generator(generator.Generator):\n        SINGLE_STRING_INTERVAL = True\n        RENAME_TABLE_WITH_DB = False\n        LOCKING_READS_SUPPORTED = True\n        JOIN_HINTS = False\n        TABLE_HINTS = False\n        QUERY_HINTS = False\n        NVL2_SUPPORTED = False\n        PARAMETER_TOKEN = \"$\"\n        TABLESAMPLE_SIZE_IS_ROWS = False\n        TABLESAMPLE_SEED_KEYWORD = \"REPEATABLE\"\n        SUPPORTS_SELECT_INTO = True\n        JSON_TYPE_REQUIRED_FOR_EXTRACTION = True\n        SUPPORTS_UNLOGGED_TABLES = True\n        LIKE_PROPERTY_INSIDE_SCHEMA = True\n        MULTI_ARG_DISTINCT = False\n        CAN_IMPLEMENT_ARRAY_ANY = True\n        COPY_HAS_INTO_KEYWORD = False\n        ARRAY_CONCAT_IS_VAR_LEN = False\n        SUPPORTS_MEDIAN = False\n        ARRAY_SIZE_DIM_REQUIRED = True\n\n        SUPPORTED_JSON_PATH_PARTS = {\n            exp.JSONPathKey,\n            exp.JSONPathRoot,\n            exp.JSONPathSubscript,\n        }\n\n        TYPE_MAPPING = {\n            **generator.Generator.TYPE_MAPPING,\n            exp.DataType.Type.TINYINT: \"SMALLINT\",\n            exp.DataType.Type.FLOAT: \"REAL\",\n            exp.DataType.Type.DOUBLE: \"DOUBLE PRECISION\",\n            exp.DataType.Type.BINARY: \"BYTEA\",\n            exp.DataType.Type.VARBINARY: \"BYTEA\",\n            exp.DataType.Type.ROWVERSION: \"BYTEA\",\n            exp.DataType.Type.DATETIME: \"TIMESTAMP\",\n        }\n\n        TRANSFORMS = {\n            **generator.Generator.TRANSFORMS,\n            exp.AnyValue: any_value_to_max_sql,\n            exp.ArrayConcat: lambda self, e: self.arrayconcat_sql(e, name=\"ARRAY_CAT\"),\n            exp.ArrayFilter: filter_array_using_unnest,\n            exp.BitwiseXor: lambda self, e: self.binary(e, \"#\"),\n            exp.ColumnDef: transforms.preprocess([_auto_increment_to_serial, _serial_to_generated]),\n            exp.CurrentDate: no_paren_current_date_sql,\n            exp.CurrentTimestamp: lambda *_: \"CURRENT_TIMESTAMP\",\n            exp.CurrentUser: lambda *_: \"CURRENT_USER\",\n            exp.DateAdd: _date_add_sql(\"+\"),\n            exp.DateDiff: _date_diff_sql,\n            exp.DateStrToDate: datestrtodate_sql,\n            exp.DateSub: _date_add_sql(\"-\"),\n            exp.Explode: rename_func(\"UNNEST\"),\n            exp.ExplodingGenerateSeries: rename_func(\"GENERATE_SERIES\"),\n            exp.GroupConcat: _string_agg_sql,\n            exp.IntDiv: rename_func(\"DIV\"),\n            exp.JSONExtract: _json_extract_sql(\"JSON_EXTRACT_PATH\", \"->\"),\n            exp.JSONExtractScalar: _json_extract_sql(\"JSON_EXTRACT_PATH_TEXT\", \"->>\"),\n            exp.JSONBExtract: lambda self, e: self.binary(e, \"#>\"),\n            exp.JSONBExtractScalar: lambda self, e: self.binary(e, \"#>>\"),\n            exp.JSONBContains: lambda self, e: self.binary(e, \"?\"),\n            exp.ParseJSON: lambda self, e: self.sql(exp.cast(e.this, exp.DataType.Type.JSON)),\n            exp.JSONPathKey: json_path_key_only_name,\n            exp.JSONPathRoot: lambda *_: \"\",\n            exp.JSONPathSubscript: lambda self, e: self.json_path_part(e.this),\n            exp.LastDay: no_last_day_sql,\n            exp.LogicalOr: rename_func(\"BOOL_OR\"),\n            exp.LogicalAnd: rename_func(\"BOOL_AND\"),\n            exp.Max: max_or_greatest,\n            exp.MapFromEntries: no_map_from_entries_sql,\n            exp.Min: min_or_least,\n            exp.Merge: merge_without_target_sql,\n            exp.PartitionedByProperty: lambda self, e: f\"PARTITION BY {self.sql(e, 'this')}\",\n            exp.PercentileCont: transforms.preprocess(\n                [transforms.add_within_group_for_percentiles]\n            ),\n            exp.PercentileDisc: transforms.preprocess(\n                [transforms.add_within_group_for_percentiles]\n            ),\n            exp.Pivot: no_pivot_sql,\n            exp.Pow: lambda self, e: self.binary(e, \"^\"),\n            exp.Rand: rename_func(\"RANDOM\"),\n            exp.RegexpLike: lambda self, e: self.binary(e, \"~\"),\n            exp.RegexpILike: lambda self, e: self.binary(e, \"~*\"),\n            exp.Select: transforms.preprocess(\n                [\n                    transforms.eliminate_semi_and_anti_joins,\n                    transforms.eliminate_qualify,\n                ]\n            ),\n            exp.SHA2: sha256_sql,\n            exp.StrPosition: lambda self, e: strposition_sql(self, e, func_name=\"POSITION\"),\n            exp.StrToDate: lambda self, e: self.func(\"TO_DATE\", e.this, self.format_time(e)),\n            exp.StrToTime: lambda self, e: self.func(\"TO_TIMESTAMP\", e.this, self.format_time(e)),\n            exp.StructExtract: struct_extract_sql,\n            exp.Substring: _substring_sql,\n            exp.TimeFromParts: rename_func(\"MAKE_TIME\"),\n            exp.TimestampFromParts: rename_func(\"MAKE_TIMESTAMP\"),\n            exp.TimestampTrunc: timestamptrunc_sql(zone=True),\n            exp.TimeStrToTime: timestrtotime_sql,\n            exp.TimeToStr: lambda self, e: self.func(\"TO_CHAR\", e.this, self.format_time(e)),\n            exp.ToChar: lambda self, e: self.function_fallback_sql(e),\n            exp.Trim: trim_sql,\n            exp.TryCast: no_trycast_sql,\n            exp.TsOrDsAdd: _date_add_sql(\"+\"),\n            exp.TsOrDsDiff: _date_diff_sql,\n            exp.UnixToTime: lambda self, e: self.func(\"TO_TIMESTAMP\", e.this),\n            exp.Uuid: lambda *_: \"GEN_RANDOM_UUID()\",\n            exp.TimeToUnix: lambda self, e: self.func(\n                \"DATE_PART\", exp.Literal.string(\"epoch\"), e.this\n            ),\n            exp.VariancePop: rename_func(\"VAR_POP\"),\n            exp.Variance: rename_func(\"VAR_SAMP\"),\n            exp.Xor: bool_xor_sql,\n            exp.Unicode: rename_func(\"ASCII\"),\n            exp.UnixToTime: _unix_to_time_sql,\n            exp.Levenshtein: _levenshtein_sql,\n            exp.JSONObjectAgg: rename_func(\"JSON_OBJECT_AGG\"),\n            exp.JSONBObjectAgg: rename_func(\"JSONB_OBJECT_AGG\"),\n        }\n\n        TRANSFORMS.pop(exp.CommentColumnConstraint)\n\n        PROPERTIES_LOCATION = {\n            **generator.Generator.PROPERTIES_LOCATION,\n            exp.PartitionedByProperty: exp.Properties.Location.POST_SCHEMA,\n            exp.TransientProperty: exp.Properties.Location.UNSUPPORTED,\n            exp.VolatileProperty: exp.Properties.Location.UNSUPPORTED,\n        }\n\n        def schemacommentproperty_sql(self, expression: exp.SchemaCommentProperty) -> str:\n            self.unsupported(\"Table comments are not supported in the CREATE statement\")\n            return \"\"\n\n        def commentcolumnconstraint_sql(self, expression: exp.CommentColumnConstraint) -> str:\n            self.unsupported(\"Column comments are not supported in the CREATE statement\")\n            return \"\"\n\n        def unnest_sql(self, expression: exp.Unnest) -> str:\n            if len(expression.expressions) == 1:\n                arg = expression.expressions[0]\n                if isinstance(arg, exp.GenerateDateArray):\n                    generate_series: exp.Expression = exp.GenerateSeries(**arg.args)\n                    if isinstance(expression.parent, (exp.From, exp.Join)):\n                        generate_series = (\n                            exp.select(\"value::date\")\n                            .from_(generate_series.as_(\"value\"))\n                            .subquery(expression.args.get(\"alias\") or \"_unnested_generate_series\")\n                        )\n                    return self.sql(generate_series)\n\n                from sqlglot.optimizer.annotate_types import annotate_types\n\n                this = annotate_types(arg)\n                if this.is_type(\"array<json>\"):\n                    while isinstance(this, exp.Cast):\n                        this = this.this\n\n                    arg_as_json = self.sql(exp.cast(this, exp.DataType.Type.JSON))\n                    alias = self.sql(expression, \"alias\")\n                    alias = f\" AS {alias}\" if alias else \"\"\n\n                    if expression.args.get(\"offset\"):\n                        self.unsupported(\"Unsupported JSON_ARRAY_ELEMENTS with offset\")\n\n                    return f\"JSON_ARRAY_ELEMENTS({arg_as_json}){alias}\"\n\n            return super().unnest_sql(expression)\n\n        def bracket_sql(self, expression: exp.Bracket) -> str:\n            \"\"\"Forms like ARRAY[1, 2, 3][3] aren't allowed; we need to wrap the ARRAY.\"\"\"\n            if isinstance(expression.this, exp.Array):\n                expression.set(\"this\", exp.paren(expression.this, copy=False))\n\n            return super().bracket_sql(expression)\n\n        def matchagainst_sql(self, expression: exp.MatchAgainst) -> str:\n            this = self.sql(expression, \"this\")\n            expressions = [f\"{self.sql(e)} @@ {this}\" for e in expression.expressions]\n            sql = \" OR \".join(expressions)\n            return f\"({sql})\" if len(expressions) > 1 else sql\n\n        def alterset_sql(self, expression: exp.AlterSet) -> str:\n            exprs = self.expressions(expression, flat=True)\n            exprs = f\"({exprs})\" if exprs else \"\"\n\n            access_method = self.sql(expression, \"access_method\")\n            access_method = f\"ACCESS METHOD {access_method}\" if access_method else \"\"\n            tablespace = self.sql(expression, \"tablespace\")\n            tablespace = f\"TABLESPACE {tablespace}\" if tablespace else \"\"\n            option = self.sql(expression, \"option\")\n\n            return f\"SET {exprs}{access_method}{tablespace}{option}\"\n\n        def datatype_sql(self, expression: exp.DataType) -> str:\n            if expression.is_type(exp.DataType.Type.ARRAY):\n                if expression.expressions:\n                    values = self.expressions(expression, key=\"values\", flat=True)\n                    return f\"{self.expressions(expression, flat=True)}[{values}]\"\n                return \"ARRAY\"\n\n            if (\n                expression.is_type(exp.DataType.Type.DOUBLE, exp.DataType.Type.FLOAT)\n                and expression.expressions\n            ):\n                # Postgres doesn't support precision for REAL and DOUBLE PRECISION types\n                return f\"FLOAT({self.expressions(expression, flat=True)})\"\n\n            return super().datatype_sql(expression)\n\n        def cast_sql(self, expression: exp.Cast, safe_prefix: t.Optional[str] = None) -> str:\n            this = expression.this\n\n            # Postgres casts DIV() to decimal for transpilation but when roundtripping it's superfluous\n            if isinstance(this, exp.IntDiv) and expression.to == exp.DataType.build(\"decimal\"):\n                return self.sql(this)\n\n            return super().cast_sql(expression, safe_prefix=safe_prefix)\n\n        def array_sql(self, expression: exp.Array) -> str:\n            exprs = expression.expressions\n            return (\n                f\"{self.normalize_func('ARRAY')}({self.sql(exprs[0])})\"\n                if isinstance(seq_get(exprs, 0), exp.Select)\n                else f\"{self.normalize_func('ARRAY')}[{self.expressions(expression, flat=True)}]\"\n            )\n\n        def computedcolumnconstraint_sql(self, expression: exp.ComputedColumnConstraint) -> str:\n            return f\"GENERATED ALWAYS AS ({self.sql(expression, 'this')}) STORED\"\n\n        def isascii_sql(self, expression: exp.IsAscii) -> str:\n            return f\"({self.sql(expression.this)} ~ '^[[:ascii:]]*$')\"\n\n        @unsupported_args(\"this\")\n        def currentschema_sql(self, expression: exp.CurrentSchema) -> str:\n            return \"CURRENT_SCHEMA\"",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17683,
+        "completion_tokens": 295,
+        "cached_tokens": 16372,
+        "cost_usd": 0.000227764,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 237,
+          "pi_total_tokens": 17978
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2d670858",
+        "pi_parent_id": "ce99e3a2",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b233e1916ca622f9440e4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-10T22:10:12.811Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "reasoning_content": "Evaluating Snowflake AUTOINCREMENT token mapping versus transform and checking parser partial args bug against upstream.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201c1a3712dafc1223dd94780a0|fc_01a26201c1a3712dafc1223dd94780a0",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && python - << 'PY'\nimport sqlglot\ntests=[\n \"CREATE TABLE t (x INT AUTOINCREMENT INCREMENT 1)\",\n \"CREATE TABLE t (x INT AUTOINCREMENT START WITH 0 INCREMENT BY 1)\",\n \"CREATE TABLE t (x INT AUTOINCREMENT(0, 1))\",\n]\nfor sql in tests:\n    try:\n        e=sqlglot.parse_one(sql, read=\"snowflake\")\n        print(sql, \"=>\", e.sql(dialect=\"snowflake\") if e else None)\n    except Exception as ex:\n        print(sql, \"ERROR\", ex)\nPY"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201c1a3712dafc1223dd94780a0|fc_01a26201c1a3712dafc1223dd94780a0",
+            "content": "CREATE TABLE t (x INT AUTOINCREMENT INCREMENT 1) ERROR Expecting ). Line 1, Col: 45.\n  CREATE TABLE t (x INT AUTOINCREMENT \u001b[4mINCREMENT\u001b[0m 1)\nCREATE TABLE t (x INT AUTOINCREMENT START WITH 0 INCREMENT BY 1) ERROR Expecting ). Line 1, Col: 46.\n  CREATE TABLE t (x INT AUTOINCREMENT \u001b[4mSTART WITH\u001b[0m 0 INCREMENT BY 1)\nCREATE TABLE t (x INT AUTOINCREMENT(0, 1)) => CREATE TABLE t (x INT AUTOINCREMENT START 0 INCREMENT 1)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24883,
+        "completion_tokens": 646,
+        "cached_tokens": 17652,
+        "cost_usd": 0.000767574,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 450,
+          "pi_total_tokens": 25529
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "aa3b73ce",
+        "pi_parent_id": "20e73d1a",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23412a357e7fbb614335",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-10T22:10:16.258Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "The bare `AUTOINCREMENT` case is clear, and partial arguments like `START 0` alone are also broken \u2014 I'll fix both.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201cf3577a882598aa4168c76ef|fc_01a26201cf3577a882598aa4168c76ef",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"START_WITH\\|INCREMENT BY\" sqlglot/*.py sqlglot/dialects/*.py | head -n 80\npython - << 'PY'\nimport sqlglot\nfrom sqlglot.dialects import Snowflake\nprint(Snowflake().tokenize(\"CREATE TABLE t (x INT AUTOINCREMENT START WITH 0 INCREMENT BY 1)\"))\nPY"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201cf3577a882598aa4168c76ef|fc_01a26201cf3577a882598aa4168c76ef",
+            "content": "sqlglot/generator.py:1012:        increment = f\" INCREMENT BY {increment}\" if increment else \"\"\nsqlglot/generator.py:1184:        increment = f\" INCREMENT BY {increment}\" if increment else \"\"\nsqlglot/generator.py:1534:            or (not self.dialect.IDENTIFIERS_CAN_START_WITH_DIGIT and text[:1].isdigit())\nsqlglot/parser.py:1200:        TokenType.START_WITH: lambda self: (\"connect\", self._parse_connect()),\nsqlglot/parser.py:2035:            elif self._match(TokenType.START_WITH) or self._match_text_seq(\"START\"):\nsqlglot/parser.py:4318:        elif self._match(TokenType.START_WITH):\nsqlglot/parser.py:4331:        if not start and self._match(TokenType.START_WITH):\nsqlglot/parser.py:5750:            if self._match(TokenType.START_WITH):\nsqlglot/tokens.py:383:    START_WITH = auto()\nsqlglot/tokens.py:824:        \"START WITH\": TokenType.START_WITH,\nsqlglot/tokens.py:1017:                identifiers_can_start_with_digit=self.dialect.IDENTIFIERS_CAN_START_WITH_DIGIT,\nsqlglot/tokens.py:1326:                    if self.dialect.IDENTIFIERS_CAN_START_WITH_DIGIT:\nsqlglot/dialects/clickhouse.py:192:    IDENTIFIERS_CAN_START_WITH_DIGIT = True\nsqlglot/dialects/dialect.py:274:    IDENTIFIERS_CAN_START_WITH_DIGIT = False\nsqlglot/dialects/hive.py:192:    IDENTIFIERS_CAN_START_WITH_DIGIT = True\nsqlglot/dialects/mysql.py:152:    IDENTIFIERS_CAN_START_WITH_DIGIT = True\n[<Token token_type: TokenType.CREATE, text: CREATE, line: 1, col: 6, start: 0, end: 5, comments: []>, <Token token_type: TokenType.TABLE, text: TABLE, line: 1, col: 12, start: 7, end: 11, comments: []>, <Token token_type: TokenType.VAR, text: t, line: 1, col: 14, start: 13, end: 13, comments: []>, <Token token_type: TokenType.L_PAREN, text: (, line: 1, col: 16, start: 15, end: 15, comments: []>, <Token token_type: TokenType.VAR, text: x, line: 1, col: 17, start: 16, end: 16, comments: []>, <Token token_type: TokenType.INT, text: INT, line: 1, col: 21, start: 18, end: 20, comments: []>, <Token token_type: TokenType.AUTO_INCREMENT, text: AUTOINCREMENT, line: 1, col: 35, start: 22, end: 34, comments: []>, <Token token_type: TokenType.START_WITH, text: START WITH, line: 1, col: 46, start: 36, end: 45, comments: []>, <Token token_type: TokenType.NUMBER, text: 0, line: 1, col: 48, start: 47, end: 47, comments: []>, <Token token_type: TokenType.VAR, text: INCREMENT, line: 1, col: 58, start: 49, end: 57, comments: []>, <Token token_type: TokenType.VAR, text: BY, line: 1, col: 61, start: 59, end: 60, comments: []>, <Token token_type: TokenType.NUMBER, text: 1, line: 1, col: 63, start: 62, end: 62, comments: []>, <Token token_type: TokenType.R_PAREN, text: ), line: 1, col: 64, start: 63, end: 63, comments: []>]",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25673,
+        "completion_tokens": 371,
+        "cached_tokens": 24820,
+        "cost_usd": 0.00023920000000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 201,
+          "pi_total_tokens": 26044
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "60d3259c",
+        "pi_parent_id": "1b2c489b",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2346eb8fa4d405224fa4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-10T22:10:18.442Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201d85c7397b9a1b00e555747e4|fc_01a26201d85c7397b9a1b00e555747e4",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/snowflake.py",
+            "limit": 80
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201d85c7397b9a1b00e555747e4|fc_01a26201d85c7397b9a1b00e555747e4",
+            "content": "from __future__ import annotations\n\nimport typing as t\n\nfrom sqlglot import exp, generator, jsonpath, parser, tokens, transforms\nfrom sqlglot.dialects.dialect import (\n    Dialect,\n    NormalizationStrategy,\n    binary_from_function,\n    build_default_decimal_type,\n    build_timestamp_from_parts,\n    date_delta_sql,\n    date_trunc_to_time,\n    datestrtodate_sql,\n    build_formatted_time,\n    if_sql,\n    inline_array_sql,\n    max_or_greatest,\n    min_or_least,\n    rename_func,\n    timestamptrunc_sql,\n    timestrtotime_sql,\n    var_map_sql,\n    map_date_part,\n    no_timestamp_sql,\n    strposition_sql,\n    timestampdiff_sql,\n    no_make_interval_sql,\n)\nfrom sqlglot.generator import unsupported_args\nfrom sqlglot.helper import flatten, is_float, is_int, seq_get\nfrom sqlglot.tokens import TokenType\n\nif t.TYPE_CHECKING:\n    from sqlglot._typing import E, B\n\n\n# from https://docs.snowflake.com/en/sql-reference/functions/to_timestamp.html\ndef _build_datetime(\n    name: str, kind: exp.DataType.Type, safe: bool = False\n) -> t.Callable[[t.List], exp.Func]:\n    def _builder(args: t.List) -> exp.Func:\n        value = seq_get(args, 0)\n        scale_or_fmt = seq_get(args, 1)\n\n        int_value = value is not None and is_int(value.name)\n        int_scale_or_fmt = scale_or_fmt is not None and scale_or_fmt.is_int\n\n        if isinstance(value, exp.Literal) or (value and scale_or_fmt):\n            # Converts calls like `TO_TIME('01:02:03')` into casts\n            if len(args) == 1 and value.is_string and not int_value:\n                return (\n                    exp.TryCast(this=value, to=exp.DataType.build(kind))\n                    if safe\n                    else exp.cast(value, kind)\n                )\n\n            # Handles `TO_TIMESTAMP(str, fmt)` and `TO_TIMESTAMP(num, scale)` as special\n            # cases so we can transpile them, since they're relatively common\n            if kind == exp.DataType.Type.TIMESTAMP:\n                if not safe and (int_value or int_scale_or_fmt):\n                    # TRY_TO_TIMESTAMP('integer') is not parsed into exp.UnixToTime as\n                    # it's not easily transpilable\n                    return exp.UnixToTime(this=value, scale=scale_or_fmt)\n                if not int_scale_or_fmt and not is_float(value.name):\n                    expr = build_formatted_time(exp.StrToTime, \"snowflake\")(args)\n                    expr.set(\"safe\", safe)\n                    return expr\n\n        if kind in (exp.DataType.Type.DATE, exp.DataType.Type.TIME) and not int_value:\n            klass = exp.TsOrDsToDate if kind == exp.DataType.Type.DATE else exp.TsOrDsToTime\n            formatted_exp = build_formatted_time(klass, \"snowflake\")(args)\n            formatted_exp.set(\"safe\", safe)\n            return formatted_exp\n\n        return exp.Anonymous(this=name, expressions=args)\n\n    return _builder\n\n\n\n[1160 more lines in file. Use offset=81 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 26941,
+        "completion_tokens": 132,
+        "cached_tokens": 25588,
+        "cost_usd": 0.000192086,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 59,
+          "pi_total_tokens": 27073
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "98d45e9e",
+        "pi_parent_id": "21b899de",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2349b7e4d14614fe424a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-10T22:10:20.554Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201e07777f992415cb00d5a95ba|fc_01a26201e07777f992415cb00d5a95ba",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"TOKEN_MAPPING\" sqlglot/generator.py sqlglot/dialects/*.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201e07777f992415cb00d5a95ba|fc_01a26201e07777f992415cb00d5a95ba",
+            "content": "sqlglot/generator.py:499:    TOKEN_MAPPING: t.Dict[TokenType, str] = {}\nsqlglot/generator.py:3683:        return self.TOKEN_MAPPING.get(token_type, token_type.name)\nsqlglot/dialects/sqlite.py:168:        TOKEN_MAPPING = {",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27779,
+        "completion_tokens": 129,
+        "cached_tokens": 26868,
+        "cost_usd": 0.000162656,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 57,
+          "pi_total_tokens": 27908
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "35ddd0ed",
+        "pi_parent_id": "da5efdfe",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b234b81c88e18380248f5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-10T22:10:24.152Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201eefe70669253531e92120d52|fc_01a26201eefe70669253531e92120d52",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"_match_text_seq\\|def _match_texts_seq\" sqlglot/parser.py | head"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201eefe70669253531e92120d52|fc_01a26201eefe70669253531e92120d52",
+            "content": "862:            escape=self._match_text_seq(\"UESCAPE\") and self._parse_string(),\n993:            exp.SampleProperty, this=self._match_text_seq(\"BY\") and self._parse_bitwise()\n1032:            enforced=self._match_text_seq(\"ENFORCED\"),\n1168:            this=self._match_text_seq(\"NAME\") and self._parse_id_var(),\n1717:        materialized = self._match_text_seq(\"MATERIALIZED\")\n1753:            if self._match_text_seq(\"DELETE\"):\n1755:            if self._match_text_seq(\"RECOMPRESS\"):\n1759:            if self._match_text_seq(\"TO\", \"DISK\"):\n1763:            if self._match_text_seq(\"TO\", \"VOLUME\"):\n1806:        materialized = self._match_text_seq(\"MATERIALIZED\")",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27992,
+        "completion_tokens": 416,
+        "cached_tokens": 27764,
+        "cost_usd": 0.000217088,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 343,
+          "pi_total_tokens": 28408
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f2d62925",
+        "pi_parent_id": "b50355eb",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b234d5e1a00059937465a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-10T22:10:26.199Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26201f51e724e87cc2e6720462743|fc_01a26201f51e724e87cc2e6720462743",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"def _match_text_seq\" -A 20 sqlglot/parser.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26201f51e724e87cc2e6720462743|fc_01a26201f51e724e87cc2e6720462743",
+            "content": "7703:    def _match_text_seq(self, *texts, advance=True):\n7704-        index = self._index\n7705-        for text in texts:\n7706-            if (\n7707-                self._curr\n7708-                and self._curr.token_type != TokenType.STRING\n7709-                and self._curr.text.upper() == text\n7710-            ):\n7711-                self._advance()\n7712-            else:\n7713-                self._retreat(index)\n7714-                return None\n7715-\n7716-        if not advance:\n7717-            self._retreat(index)\n7718-\n7719-        return True\n7720-\n7721-    def _replace_lambda(\n7722-        self, node: t.Optional[exp.Expression], expressions: t.List[exp.Expression]\n7723-    ) -> t.Optional[exp.Expression]:",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28601,
+        "completion_tokens": 64,
+        "cached_tokens": 27892,
+        "cost_usd": 0.00012781400000000002,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 28665
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "48a42694",
+        "pi_parent_id": "3362b3c5",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2351846a22d4895748fe",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-10T22:10:28.498Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26202002a758980bfed2c75ebe69e|fc_01a26202002a758980bfed2c75ebe69e",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"GeneratedAsIdentity\\|AutoIncrement\" sqlglot/dialects/tsql.py sqlglot/generator.py\n"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26202002a758980bfed2c75ebe69e|fc_01a26202002a758980bfed2c75ebe69e",
+            "content": "sqlglot/dialects/tsql.py:917:            exp.AutoIncrementColumnConstraint: lambda *_: \"IDENTITY\",\nsqlglot/dialects/tsql.py:926:            exp.GeneratedAsIdentityColumnConstraint: generatedasidentitycolumnconstraint_sql,\nsqlglot/generator.py:511:        exp.AutoIncrementProperty: exp.Properties.Location.POST_SCHEMA,\nsqlglot/generator.py:1002:        self, expression: exp.GeneratedAsIdentityColumnConstraint",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28877,
+        "completion_tokens": 237,
+        "cached_tokens": 28532,
+        "cost_usd": 0.00016416399999999998,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 160,
+          "pi_total_tokens": 29114
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d09a1a40",
+        "pi_parent_id": "b51c8636",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2353e645fdd955014d50",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-10T22:10:30.484Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a2620206c97620b003b72478464e3e|fc_01a2620206c97620b003b72478464e3e",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/tsql.py",
+            "offset": 240,
+            "limit": 40
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a2620206c97620b003b72478464e3e|fc_01a2620206c97620b003b72478464e3e",
+            "content": "# This is not a problem when generating T-SQL code, it is when transpiling to other dialects.\n                return exp_class(this=seq_get(args, 2), expression=start_date, unit=unit)\n\n        return exp_class(\n            this=exp.TimeStrToTime(this=seq_get(args, 2)),\n            expression=exp.TimeStrToTime(this=start_date),\n            unit=unit,\n        )\n\n    return _builder\n\n\ndef qualify_derived_table_outputs(expression: exp.Expression) -> exp.Expression:\n    \"\"\"Ensures all (unnamed) output columns are aliased for CTEs and Subqueries.\"\"\"\n    alias = expression.args.get(\"alias\")\n\n    if (\n        isinstance(expression, (exp.CTE, exp.Subquery))\n        and isinstance(alias, exp.TableAlias)\n        and not alias.columns\n    ):\n        from sqlglot.optimizer.qualify_columns import qualify_outputs\n\n        # We keep track of the unaliased column projection indexes instead of the expressions\n        # themselves, because the latter are going to be replaced by new nodes when the aliases\n        # are added and hence we won't be able to reach these newly added Alias parents\n        query = expression.this\n        unaliased_column_indexes = (\n            i for i, c in enumerate(query.selects) if isinstance(c, exp.Column) and not c.alias\n        )\n\n        qualify_outputs(query)\n\n        # Preserve the quoting information of columns for newly added Alias nodes\n        query_selects = query.selects\n        for select_index in unaliased_column_indexes:\n            alias = query_selects[select_index]\n            column = alias.this\n            if isinstance(column.this, exp.Identifier):\n                alias.args[\"alias\"].set(\"quoted\", column.this.quoted)\n\n[1014 more lines in file. Use offset=280 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29227,
+        "completion_tokens": 80,
+        "cached_tokens": 28788,
+        "cost_usd": 0.00011630600000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 29307
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "33f2dee3",
+        "pi_parent_id": "9984f9c2",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b23550a9396b388784b2f",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-10T22:10:32.764Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262020e7674e2bebf70627b896930|fc_01a262020e7674e2bebf70627b896930",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"def generatedasidentity\" sqlglot/dialects/tsql.py -A 20"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262020e7674e2bebf70627b896930|fc_01a262020e7674e2bebf70627b896930",
+            "content": "(no output)\n\nCommand exited with code 1",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29698,
+        "completion_tokens": 67,
+        "cached_tokens": 29172,
+        "cost_usd": 0.00011861400000000001,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 29765
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f2df1287",
+        "pi_parent_id": "b74e6066",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b235706cd7ac2167c488e",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 26,
+      "timestamp": "2026-12-10T22:10:35.437Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a262021742738199bd9624e9a4b6c4|fc_01a262021742738199bd9624e9a4b6c4",
+          "function_name": "bash",
+          "arguments": {
+            "command": "cd /testbed && grep -n \"generatedasidentity\" sqlglot/dialects/*.py sqlglot/generator.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a262021742738199bd9624e9a4b6c4|fc_01a262021742738199bd9624e9a4b6c4",
+            "content": "sqlglot/dialects/databricks.py:105:        def generatedasidentitycolumnconstraint_sql(\nsqlglot/dialects/databricks.py:109:            return super().generatedasidentitycolumnconstraint_sql(expression)\nsqlglot/dialects/dialect.py:1496:def generatedasidentitycolumnconstraint_sql(\nsqlglot/dialects/redshift.py:11:    generatedasidentitycolumnconstraint_sql,\nsqlglot/dialects/redshift.py:191:            exp.GeneratedAsIdentityColumnConstraint: generatedasidentitycolumnconstraint_sql,\nsqlglot/dialects/snowflake.py:1149:        def generatedasidentitycolumnconstraint_sql(\nsqlglot/dialects/tsql.py:15:    generatedasidentitycolumnconstraint_sql,\nsqlglot/dialects/tsql.py:926:            exp.GeneratedAsIdentityColumnConstraint: generatedasidentitycolumnconstraint_sql,\nsqlglot/generator.py:1001:    def generatedasidentitycolumnconstraint_sql(",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29794,
+        "completion_tokens": 66,
+        "cached_tokens": 29684,
+        "cost_usd": 9.016800000000001e-05,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 29860
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1acecf51",
+        "pi_parent_id": "7745d496",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b2359d542a9b45563474c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 27,
+      "timestamp": "2026-12-10T22:10:38.074Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "I\u2019ve mapped how other dialects generate identity columns \u2014 now applying the Snowflake fix.",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01a26202232b7450a4137c30082211e9|fc_01a26202232b7450a4137c30082211e9",
+          "function_name": "read",
+          "arguments": {
+            "path": "/testbed/sqlglot/dialects/dialect.py",
+            "offset": 1490,
+            "limit": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01a26202232b7450a4137c30082211e9|fc_01a26202232b7450a4137c30082211e9",
+            "content": "def isnull_to_is_null(args: t.List) -> exp.Expression:\n    return exp.Paren(this=exp.Is(this=seq_get(args, 0), expression=exp.null()))\n\n\ndef generatedasidentitycolumnconstraint_sql(\n    self: Generator, expression: exp.GeneratedAsIdentityColumnConstraint\n) -> str:\n    start = self.sql(expression, \"start\") or \"1\"\n    increment = self.sql(expression, \"increment\") or \"1\"\n    return f\"IDENTITY({start}, {increment})\"\n\n\ndef arg_max_or_min_no_count(name: str) -> t.Callable[[Generator, exp.ArgMax | exp.ArgMin], str]:\n    @unsupported_args(\"count\")\n    def _arg_max_or_min_sql(self: Generator, expression: exp.ArgMax | exp.ArgMin) -> str:\n        return self.func(name, expression.this, expression.expression)\n\n    return _arg_max_or_min_sql\n\n\ndef ts_or_ds_add_cast(expression: exp.TsOrDsAdd) -> exp.TsOrDsAdd:\n    this = expression.this.copy()\n\n    return_type = expression.return_type\n    if return_type.is_type(exp.DataType.Type.DATE):\n        # If we need to cast to a DATE, we cast to TIMESTAMP first to make sure we\n        # can truncate timestamp strings, because some dialects can't cast them to DATE\n        this = exp.cast(this, exp.DataType.Type.TIMESTAMP)\n\n[287 more lines in file. Use offset=1520 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30080,
+        "completion_tokens": 130,
+        "cached_tokens": 29684,
+        "cost_usd": 0.000132588,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 17,
+          "pi_total_tokens": 30210
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ededa80f",
+        "pi_parent_id": "099e5671",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": "resp_6b1b235c66fea29e5f634b4a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 28,
+      "timestamp": "2026-12-10T22:10:39.104Z",
+      "source": "agent",
+      "model_name": "meta/muse-ember-1.1",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "32295e08",
+        "pi_parent_id": "2783fd79",
+        "provider": "meta",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 450236,
+    "total_completion_tokens": 5641,
+    "total_cached_tokens": 418516,
+    "total_cost_usd": 0.005031782,
+    "total_steps": 28,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 2760,
+      "pi_total_tokens": 455877
+    }
+  }
+}

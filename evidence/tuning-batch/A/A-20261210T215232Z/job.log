@@ -1,0 +1,117 @@
+Inference credentials: 1 mappings across 5 trials
+pi / native default (5 trials): native authentication; base URL=unknown (configured/default); API format=Agent/SDK default (unknown)
+Skipping image OS validation for hb__a30fe1d97197f0091e61bfc0be9830b2: docker inspect returned 1
+Skipping image OS validation for hb__a55511fca1d43f8fa4bf2616639e756b: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: pi_instruction_816cd75ba06144c5a88704d3acf0fff3="$PI_INSTRUCTION_816CD75BA06144C5A88704D3ACF0FFF3"; unset PI_INSTRUCTION_816CD75BA06144C5A88704D3ACF0FFF3; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_816cd75ba06144c5a88704d3acf0fff3" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model openai-codex/gpt-6.2-sol 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: pi_instruction_033058363f8d42c19e0c3c6f111f3f7b="$PI_INSTRUCTION_033058363F8D42C19E0C3C6F111F3F7B"; unset PI_INSTRUCTION_033058363F8D42C19E0C3C6F111F3F7B; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_033058363f8d42c19e0c3c6f111f3f7b" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model openai-codex/gpt-6.2-sol 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/A/A-20261210T215232Z/tobymao__sqlglot-4696__V4AaMkd/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__2cb6e603fe01e56f1aad1996a020ae22: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/A/A-20261210T215232Z/collective__icalendar-880__7zHKriN/agent/trajectory.json
+Collecting main service artifacts
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: pi_instruction_73f9bba0f3cb48a5b25b9aca8fc3689a="$PI_INSTRUCTION_73F9BBA0F3CB48A5B25B9ACA8FC3689A"; unset PI_INSTRUCTION_73F9BBA0F3CB48A5B25B9ACA8FC3689A; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_73f9bba0f3cb48a5b25b9aca8fc3689a" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model openai-codex/gpt-6.2-sol 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Skipping image OS validation for hb__07d972066116f418cb20557e1516bd76: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: pi_instruction_e018b1f2da6c46a688250ccc8d119712="$PI_INSTRUCTION_E018B1F2DA6C46A688250CCC8D119712"; unset PI_INSTRUCTION_E018B1F2DA6C46A688250CCC8D119712; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_e018b1f2da6c46a688250ccc8d119712" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model openai-codex/gpt-6.2-sol 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/A/A-20261210T215232Z/macbre__sql-metadata-553__SLEFfAD/agent/trajectory.json
+Collecting main service artifacts
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/A/A-20261210T215232Z/tox-dev__tox-3846__nZt69Cy/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__ae29985a65b905cf5380989edadc8a4a: docker inspect returned 1
+Running command: set -euo pipefail; curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash && export NVM_DIR="$HOME/.nvm" && \. "$NVM_DIR/nvm.sh" || true && command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } && nvm install 22 && nvm alias default 22 && npm -v && npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0 && pi --version
+Command outputs captured
+Running command: mkdir -p ~/.pi/agent /tmp/harbor-pi-agent && chmod 700 ~/.pi/agent /tmp/harbor-pi-agent
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/models.json ~/.pi/agent/models.json && chmod 600 ~/.pi/agent/models.json
+Command outputs captured
+Running command: cp /tmp/harbor-pi-agent/auth.json ~/.pi/agent/auth.json && chmod 600 ~/.pi/agent/auth.json
+Command outputs captured
+Running command: pi_instruction_4747f4cdb1b1433089e5f390179a6ca3="$PI_INSTRUCTION_4747F4CDB1B1433089E5F390179A6CA3"; unset PI_INSTRUCTION_4747F4CDB1B1433089E5F390179A6CA3; . ~/.nvm/nvm.sh; mkdir -p /logs/agent/pi/sessions && { status=$(exec 3>&1; { printf "%s" "$pi_instruction_4747f4cdb1b1433089e5f390179a6ca3" | pi --print --mode json --session-dir /logs/agent/pi/sessions --model openai-codex/gpt-6.2-sol 3>&- 2>&1; echo "$?" >&3; } | node -e 'const fs = require("node:fs");
+const lines = require("node:readline").createInterface({
+    input: process.stdin, crlfDelay: Infinity,
+});
+lines.on("line", line => {
+    let type;
+    try { type = JSON.parse(line)?.type; } catch { /* plain-text diagnostic */ }
+    if (type !== "message_update" && type !== "tool_execution_update") {
+        fs.writeFileSync(1, line + "\n");
+    }
+});' 3>&- > /logs/agent/pi.txt) || status=$?; if [ "$status" != 0 ]; then tail -c 8192 /logs/agent/pi.txt >&2; exit "${status:-1}"; fi; }
+Command outputs captured
+Wrote Pi trajectory to tmp/tuning-batch/A/A-20261210T215232Z/agronholm__anyio-1134__oUrYE97/agent/trajectory.json
+Collecting main service artifacts
