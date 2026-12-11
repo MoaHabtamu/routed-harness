@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 import re
 import statistics
 from dataclasses import dataclass, field
@@ -47,6 +48,7 @@ class Trial:
     passed: bool
     finished_at: str
     wall_sec: float | None
+    trial_wall_sec: float | None
     error: str | None
     calls: list[dict] = field(default_factory=list)  # assistant messages + sub-task usage
     switches: int = 0
@@ -79,9 +81,11 @@ def load_trial(d: Path) -> Trial | None:
     reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
     ae = r.get("agent_execution") or {}
     wall = None
+    trial_wall = None
+    if r.get("started_at") and r.get("finished_at"):
+        g = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))  # noqa: E731
+        trial_wall = (g(r["finished_at"]) - g(r["started_at"])).total_seconds()
     if ae.get("started_at") and ae.get("finished_at"):
-        from datetime import datetime
-
         f = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))  # noqa: E731
         wall = (f(ae["finished_at"]) - f(ae["started_at"])).total_seconds()
     exc = r.get("exception_info")
@@ -91,6 +95,7 @@ def load_trial(d: Path) -> Trial | None:
         passed=reward == 1 or reward == 1.0,
         finished_at=r.get("finished_at") or "",
         wall_sec=wall,
+        trial_wall_sec=trial_wall,
         error=(exc or {}).get("exception_type") if exc else None,
     )
     prev_model = None
@@ -160,6 +165,7 @@ def summarize(ids: list[str], trials: dict[str, list[Trial]]) -> dict:
     n_pass = len(passed)
     per = lambda x: (x / n_pass) if n_pass else None  # noqa: E731
     walls = [t.wall_sec for t in present if t.wall_sec is not None]
+    twalls = [t.trial_wall_sec for t in present if t.trial_wall_sec is not None]
     prompt = tok_in + tok_cr + tok_cw
     return {
         "chosen": chosen,
@@ -176,6 +182,8 @@ def summarize(ids: list[str], trials: dict[str, list[Trial]]) -> dict:
         "calls": len(durations),
         "wall_median": statistics.median(walls) if walls else None,
         "wall_mean": statistics.mean(walls) if walls else None,
+        "twall_median": statistics.median(twalls) if twalls else None,
+        "twall_mean": statistics.mean(twalls) if twalls else None,
         "switches": sum(t.switches for t in present),
         "dupes": {i: len(v) for i, v in trials.items() if i in ids and len(v) > 1},
         "first": {i: (trials.get(i) or [None])[0] for i in ids},
@@ -208,22 +216,24 @@ def main() -> None:
     row = lambda label, key: L.append(f"| {label} | " + " | ".join(key(S[c]) for c in CONFIGS) + " |")  # noqa: E731
     row("Tasks passed", lambda s: f"{s['passed']} / {s['n']}")
     row("Trials missing", lambda s: str(len(s["missing"])))
-    row("Cost per passed task", lambda s: fmt(s["per_pass"][3]))
+    row("Cost per passed task at the prices paid (incremental)", lambda s: "$0.0000")
+    row("Cost per passed task, list-price equivalent", lambda s: fmt(s["per_pass"][3]))
     row("· cached input", lambda s: fmt(s["per_pass"][0]))
     row("· uncached input (incl. cache writes)", lambda s: fmt(s["per_pass"][1]))
     row("· output", lambda s: fmt(s["per_pass"][2]))
-    row("Total cost (all held-out trials)", lambda s: money(s["cost_total"]))
+    row("Total cost, list-price equivalent (all held-out trials)", lambda s: money(s["cost_total"]))
     row("Cache hit rate", lambda s: fmt(s["cache_hit"], lambda x: f"{x * 100:.1f}%"))
     row("Median latency per LLM call", lambda s: fmt(s["median_call_sec"], lambda x: f"{x:.1f} s"))
     row("LLM calls", lambda s: str(s["calls"]))
-    row("Wall-clock per task (median / mean)", lambda s: "n/a" if s["wall_median"] is None else f"{s['wall_median'] / 60:.1f} / {s['wall_mean'] / 60:.1f} min")
+    row("Wall-clock per task, agent execution (median / mean)", lambda s: "n/a" if s["wall_median"] is None else f"{s['wall_median'] / 60:.1f} / {s['wall_mean'] / 60:.1f} min")
+    row("Wall-clock per task, whole trial (median / mean)", lambda s: "n/a" if s["twall_median"] is None else f"{s['twall_median'] / 60:.1f} / {s['twall_mean'] / 60:.1f} min")
     row("Model switches", lambda s: str(s["switches"]))
     L.append("")
-    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Wall-clock is Harbor's agent-execution time (from `agent_execution` in each trial's `result.json`; it excludes container setup and the verifier). Switches count consecutive responses from different models in a session.")
+    L.append("Cost is the list-price cost Pi recorded for each response (`usage.cost`), from Pi 1.8.0's model catalog and `policy/models.json` (neither pool model was billed per token this week: Sol ran on a flat ChatGPT (Codex) plan and Ember on Meta's free promotion, so the incremental charge for every run here was $0 and every dollar figure is a modelled list-price equivalent, excluding subscription fees); cost per passed task divides all spend, including failed tasks, by tasks passed. Cache hit rate is cached input tokens over all input tokens. Latency is each response's `durationMs`. Agent-execution wall-clock is Harbor's `agent_execution` span in each trial's `result.json` (excludes container setup and the verifier); whole-trial wall-clock is the trial's `started_at` to `finished_at` (includes both). Switches count consecutive responses from different models in a session.")
     L.append("")
     L.append("## Per task")
     L.append("")
-    L.append("| Task | A | B | Best | Best switches | A cost | B cost | Best cost | Best ÷ A cost | Wall-clock A / B / Best (min) |")
+    L.append("| Task | A | B | Best | Best switches | A cost | B cost | Best cost | Best ÷ A cost | Agent-execution wall-clock A / B / Best (min) |")
     L.append("|---|---|---|---|---|---|---|---|---|---|")
     ch = {c: S[c]["chosen"] for c in CONFIGS}
     for i in ids:
@@ -252,7 +262,7 @@ def main() -> None:
         sa = sum(ch["A"][i].cost() for i in switched)
         L.append(f"- **Cost where Best switched models:** on the {len(switched)} tasks with a switch, Best spent {money(sb)} against A's {money(sa)} ({(sb / sa - 1) * 100:+.0f}%). Net, Best's saving against A came from the tasks it kept on the cheap model.")
     if S["Best"]["wall_mean"] and S["A"]["wall_mean"] and S["Best"]["wall_mean"] > S["A"]["wall_mean"]:
-        L.append(f"- **Wall-clock:** Best's mean was {S['Best']['wall_mean'] / 60:.1f} min against A's {S['A']['wall_mean'] / 60:.1f} min; Best was slower on {len(slower)} of {len(both)} tasks (" + ", ".join(f"`{i}`" for i in slower) + ").")
+        L.append(f"- **Wall-clock:** Best's mean agent-execution time was {S['Best']['wall_mean'] / 60:.1f} min against A's {S['A']['wall_mean'] / 60:.1f} min; Best was slower on {len(slower)} of {len(both)} tasks (" + ", ".join(f"`{i}`" for i in slower) + ").")
     if S["Best"]["calls"] > S["A"]["calls"]:
         L.append(f"- **LLM calls:** Best made {S['Best']['calls']} calls against A's {S['A']['calls']}.")
     b_pp, best_pp = S["B"]["per_pass"][3], S["Best"]["per_pass"][3]

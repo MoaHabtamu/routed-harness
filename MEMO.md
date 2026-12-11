@@ -20,11 +20,11 @@
 
 ## What an engineer will see
 
-`/route` explains each call in a sentence: model, rule, what staying would have cost, what a switch loses. Each task ends with a receipt of model mix and spend. **Its "saved vs Sol" line is an estimate, not a saving:** it overstated by 77% and claimed savings on two tasks where the router cost more. Once a session touches `payments/`, `auth/` or `*secret*` files its later calls run on Sol, but detection misses files seen only in command output, and sub-tasks do not inherit the floor. The agent could also read API keys from its environment; fix that before any rollout.
+`/route` explains each call in a sentence: model, rule, what staying would have cost, what a switch loses. Each task ends with a receipt of model mix and spend. **Its "saved vs Sol" line is an estimate, not a saving:** its estimate of what pinned Sol would have cost was 77% too high, and it claimed savings on two tasks where the router cost more. Once a session touches `payments/`, `auth/` or `*secret*` files its later calls run on Sol, but detection misses files seen only in command output, and sub-tasks do not inherit the floor. The agent could also read API keys from its environment; fix that before any rollout.
 
 ## How to turn it off
 
-Type `/route off` in Pi, or start Pi with `PI_ROUTER=off`. Pi goes straight back to Sol, and `/route on` restores routing. For the whole organisation, set Pi's default model back to Sol.
+Type `/route off` in Pi, or start Pi with `PI_ROUTER=off`. Pi goes straight back to Sol, and `/route on` restores routing. If Sol cannot be selected (no credentials), `/route off` reports an error and routing continues (`KNOWN_GAPS.md` 41). For the whole organisation, set Pi's default model back to Sol.
 
 ## Before routing is reconsidered
 

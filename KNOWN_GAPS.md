@@ -1,6 +1,6 @@
 # Known gaps
 
-Everything here is known to be wrong, approximate or untested. Each item names where it lives. Items 28–40 were found in the final reviews and are disclosed, not fixed: the plugin code is unchanged since the held-out runs.
+Everything here is known to be wrong, approximate or untested. Each item names where it lives. Items 28–43 were found in the final reviews and are disclosed, not fixed: the plugin code is unchanged since the held-out runs.
 
 ## Switch-cost model (`src/economics.ts`, `src/features.ts`)
 
@@ -61,4 +61,6 @@ Everything here is known to be wrong, approximate or untested. Each item names w
 38. **The budget rule is weaker than POLICY.md implied.** `budget_exceeded` forces a downgrade only when it changes the proposed tier. If the engine already advises the cheapest tier, the rule does not fire, the move is not forced, and hysteresis or payback can keep an over-budget session on Sol (`src/policy/decide.ts`, steps 7–8). Spend is summed from the plugin's in-memory response rows, so it carries over between tasks in one live Pi session, starts again at zero when a session is reopened in a new process, and leaves out cache-warming refreshes (#23). No held-out task came near $3.
 39. **After compaction a step-up can be held until a test passes.** The test count is recomputed from the compacted transcript, while the active step-up keeps the count from when it started. The difference goes negative, `step_down_quiet` reads that as "tests have run since the step-up" and waits for a passing test. Not observed (no compaction in any run).
 40. **`/route off` does not turn off sub-tasks.** The `delegate_subtask` tool stays registered. A delegation still asks the engine (with `llm`, a billed decision call) before `decide()` sees the off flag, and the sub-task tier cap is applied after `decide()`, so a policy whose `subtasks.max_tier` is below the pinned tier would run the child below the pinned model. Harmless in policy 2.2.0 (cap = pinned = strong).
-
+41. **Routing off depends on the pin succeeding.** `/route off` sets the off flag and then asks Pi to select the pinned model. If Pi refuses (for example, the pinned model has no credentials), the command reports an error, but `router/auto` stays selected and keeps routing: `route()` does not check the off flag. With `PI_ROUTER=off` at startup the pin result is not checked at all. Not observed in any run.
+42. **The sub-task estimate covers only the child's first call.** The `level: "subtask"` record's estimate and `check` compare the child's first call, while its `actual` block totals the whole child run. On that first call the error ran both ways: in the 9 December real-provider smoke run, estimated $0.000437 against $0.000171 actual (`evidence/real-smoke/subtask-floor/`, decision 7); in the interim mock scenario S4, $0.000617 against $0.002593 (`interim/world/evidence/s4-trace.jsonl`).
+43. **The receipt is per session, not per task.** It prints whenever the agent settles and totals every row of the live session, so a second task in the same Pi session gets a cumulative receipt. Each Harbor trial was one session, so the held-out receipts are per task.
