@@ -2,7 +2,7 @@
 
 This page explains, in plain words, the rules in [`policy/policy.yaml`](policy/policy.yaml). That file is what the router obeys. This page and that file must say the same thing; if they ever disagree, the file wins and this page is wrong.
 
-**Who decides what.** A *decision engine* looks at the work and suggests a model. It is only advice. The *policy* (these rules) makes the final choice, and it is applied after the engine has spoken, so no engine and no text in a ticket or task can take work below the safety floors below.
+**Who decides what.** A *decision engine* looks at the work and suggests a model. It is only advice. The *policy* (these rules) makes the final choice, and it is applied after the engine has spoken, so no engine and no text in a ticket or task can take the agent's own calls below the safety floors below. Two kinds of call are outside the floors: sub-task children (`KNOWN_GAPS.md` 9) and Pi's compaction summaries (rule 2, `KNOWN_GAPS.md` 44).
 
 Each rule has a short name in `code font`. That name appears in every decision record (`traces/`), in `/route`, and in the code ([`src/policy/decide.ts`](src/policy/decide.ts)), so you can follow one decision from this page to the log to the code.
 
@@ -25,7 +25,7 @@ There is no mid tier in this version. An engine that suggests "mid" gets **cheap
 
 ## The rules, in the order they are applied
 
-1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, Pi is switched to the pinned model itself, so the router is not consulted at all and nothing else on this page applies (not even the safety floors, which matter only when a cheaper model could be chosen). `/route on` turns routing back on. The sub-task tool stays available while routing is off (`KNOWN_GAPS.md` 40).
+1. **Routing off** (`routing_off`). If an engineer types `/route off`, or Pi is started with `PI_ROUTER=off`, Pi is switched to the pinned model itself (if that model can be selected; otherwise routing continues, `KNOWN_GAPS.md` 41), so the router is not consulted at all and nothing else on this page applies (not even the safety floors, which matter only when a cheaper model could be chosen). `/route on` turns routing back on. The sub-task tool stays available while routing is off (`KNOWN_GAPS.md` 40).
 
 2. **Work outside the conversation** (`direct_request`). When Pi needs a model for its own housekeeping, such as summarising a long conversation to make room ("compaction"), it uses the **cheap** model, which also has the larger context window.
 

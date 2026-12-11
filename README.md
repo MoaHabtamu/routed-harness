@@ -22,9 +22,9 @@ The production pool needs both models available to Pi: sign in to the Codex plan
 | Command | What it does |
 |---|---|
 | `/route` | Explains the latest 5 decisions in plain words (`/route 10` for 10) |
-| `/route off` | Switches routing off and pins Pi to the policy's pinned model. `PI_ROUTER=off` does the same at startup |
+| `/route off` | Switches routing off and pins Pi to the policy's pinned model. `PI_ROUTER=off` does the same at startup. If the pinned model cannot be selected, routing continues (`KNOWN_GAPS.md` 41) |
 | `/route on` | Back to `router/auto` |
-| `/route receipt` | The receipt so far: model mix, cost, cache hit rate, estimated cost if pinned |
+| `/route receipt` | The receipt so far, cumulative over the Pi session: model mix, cost, cache hit rate, estimated cost if pinned |
 | `/route status` | Routing on/off, engine, current model, spend, trace file |
 | `/route engine rules\|logistic\|llm` | Swaps the decision engine; the policy is unchanged |
 
