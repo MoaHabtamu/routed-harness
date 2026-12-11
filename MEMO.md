@@ -16,7 +16,7 @@
 
 - **Against Sol, the router cut cost per passed task by 52% and passed one more task.** Net, the saving came from the two tasks it kept on Ember. On the three tasks where it escalated to Sol it cost 27% more than Sol alone in total, up to 1.6× on one failed task. It was also slower: 5.4 against 4.4 minutes of agent time per task on average (8.0 against 7.1 for the whole trial).
 - **Against Ember, routing showed no benefit.** Ember alone passed the same three tasks; 95% of the router's spend went to Sol calls, and with one run per task we cannot show they were needed. (Ember alone is also exposed to Meta's outages: its first five attempts were all refused.)
-- **Caveats.** Five tasks: one task is 20 points of pass rate. Counting the router's first attempt (refused in a Meta outage) it passed 2 / 5. The tasks are public code from April–May 2026, before Ember's release, so the models may have seen them. Nothing was billed per token, by our plan terms (the run files record list prices, not charges): Sol is on our flat plan, Ember free until 15 December.
+- **Caveats.** Five tasks: one task is 20 points of pass rate. Counting the router's first attempt (refused in a Meta outage) it passed 2 / 5. The tasks are public code from April–May 2026, before Ember's release, so the models may have seen them. Under our plan terms we expect no per-token charges (the run files record list prices, not charges): Sol is on our flat plan, Ember free until 15 December.
 
 ## What an engineer will see
 
