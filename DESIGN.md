@@ -60,6 +60,6 @@ When Pi compacts (threshold or `/compact`) or navigates `/tree`, old messages ar
 Tested in real Pi 1.8.0 inside a network-isolated container against a scripted provider ([`scripts/integration.sh`](scripts/integration.sh), [`test/fixtures/`](test/fixtures/)):
 
 - **`pi.setModel()` mid-run** (`probe`): calling `pi.setModel(mock/cheap)` after the first tool result switches the very next LLM call in the same run (`strong`, `setModel -> true`, `cheap`, `cheap`).
-- **Virtual model** (`stepup`): `route()` executes before every call; responses step across `mid → cheap → cheap → mid → strong`, matching both trace and session logs. The plugin uses `route()` for routing and `pi.setModel()` only for `/route off`.
+- **Virtual model** (`stepup`): `route()` executes before every call; the 11 responses step across `mid → cheap → cheap → mid` (7 calls) `→ strong`, matching both trace and session logs. The plugin uses `route()` for routing and `pi.setModel()` only for `/route off`.
 
 [`scripts/run-config.sh`](scripts/run-config.sh) runs A, B and Best through Harbor on `swe-rebench/swe-rebench-leaderboard`; [`scripts/collect_traces.py`](scripts/collect_traces.py) exports Best traces with verifier outcomes; [`scripts/results.py`](scripts/results.py) builds `RESULTS.md` solely from run files; [`scripts/harbor-smoke.sh`](scripts/harbor-smoke.sh) proves plugin loading in Harbor via the `session_start` trace record.
