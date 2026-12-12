@@ -10,20 +10,18 @@ transcript ──► features ──► engine (advice: tier, effort, confidence
                  └──────────── cache tracker + prices ──── stay/switch estimate ┘      └──► trace (JSONL)
 ```
 
-- **Level 1 — between LLM calls.** The plugin registers a virtual model `router/auto` ([`src/index.ts`](src/index.ts)). Pi calls `route()` before every request with the messages, reason (`user`, `continuation`, `retry`, `direct`), previous model and saved state; `route()` returns a physical model and thinking level. **Context received:** whatever Pi built (system prompt, tools, full history after Pi's compaction). The plugin only reads it—there is no `context`, `context_with_system` or `before_provider_request` hook. `route()` alters no request: it returns only a model and a thinking level. Level 2 needs an entry point the model can call, so when `subtasks.enabled` is set the plugin registers the `delegate_subtask` tool once, at load (`pi.registerTool` in `src/index.ts`). Its declaration is in Pi's tool list from the first request and is identical on every request: no routing decision adds, removes or edits it, and it touches no message and not the system prompt. Best's tool list therefore has one declaration more than A's and B's (plain Pi), and the system-prompt text is identical (`copier-2646`: same `sections` in A and Best; `KNOWN_GAPS.md` 18). **Cost:** switching on a warm session rebuilds the full prefix at the new model's cache-write (or input) price.
+- **Level 1 — between LLM calls.** The plugin registers a virtual model `router/auto` ([`src/index.ts`](src/index.ts)). Pi calls `route()` before every request with the messages, reason (`user`, `continuation`, `retry`, `direct`), previous model and saved state; `route()` returns a physical model and thinking level. **Context received:** whatever Pi built (system prompt, tools, full history after Pi's compaction). The plugin only reads it: with no `context`, `context_with_system` or `before_provider_request` hook, it rewrites no request. Its one addition is the level-2 entry point, `delegate_subtask`, registered once at load as Pi's own `subagent` example registers its tool, so every Best request carries one tool declaration more than A's and B's, with identical system-prompt text (`copier-2646`: same `sections`; `KNOWN_GAPS.md` 18). **Cost:** switching on a warm session rebuilds the full prefix at the new model's cache-write (or input) price.
 - **Level 2 — sub-tasks.** The `delegate_subtask` tool ([`src/subtask.ts`](src/subtask.ts)) spawns a fresh `pi -ne --mode json -p --no-session` child on a model chosen by the same engine and policy. **Context received:** Pi's system prompt, tools, and a written spec assembled by the router (goal, what is already known, relevant files, constraints, acceptance check, report format)—the only place the plugin assembles context. The child sees none of the parent's conversation, so each field stands in for something it would otherwise have had: the goal and what is already known replace the history (so it does not redo the parent's reading), the files point it at the code, the constraints keep it from touching unrelated files, the acceptance check tells it when to stop, and the report format makes its single tool result usable by the parent. **Cost:** a cold start on a small prefix (spec plus ~3,000 tokens of system prompt and tools) with no warm cache lost; the parent's cache stays intact and the child's report returns as one tool result. Usage is recorded via `pi.appendUsage` and logged as `level: "subtask"` with inline-warm vs. child-cold estimates (for the child's first call; its `actual` block totals the whole child run, `KNOWN_GAPS.md` 42).
 
-**Every place the code touches the request Pi sends** (all in `src/`; Pi 1.8.0's extension docs say `appendEntry` and `appendUsage` records do not enter LLM context):
+**Every place the code touches the request Pi sends** (`src/`):
 
-| Place | Messages | System prompt | Tool list | When |
-|---|---|---|---|---|
-| `route()` (`index.ts`) | read only | read only | read only | every parent call; returns model and thinking level |
-| `context`, `context_with_system`, `before_provider_request` hooks | none registered | none registered | none registered | never |
-| `pi.registerTool("delegate_subtask")` (`index.ts`) | unchanged | unchanged | one fixed declaration: the level-2 entry point | once, at load; the same on every call from the first |
-| `delegate_subtask.execute()` → `renderSpec()`, `runChild()` (`subtask.ts`) | the child's only message is the spec | Pi's own, in the child | Pi's built-ins, in the child (`-ne`: no extensions) | inside a sub-task |
-| `delegate_subtask` result | the child's report returns as an ordinary tool result | unchanged | unchanged | only when the model calls the tool |
-| `LlmEngine.suggest()` (`engines/llm.ts`) | a separate classifier request; the agent's request is untouched | — | — | only with `/route engine llm` |
-| `appendEntry("router-receipt")`, `appendUsage()` (`index.ts`) | not in LLM context | — | — | after a turn / with sub-task or `llm` usage |
+| Place | Effect on the request | When |
+|---|---|---|
+| `route()` (`index.ts`) | reads messages, system prompt and tools; returns only model and thinking level | every parent call |
+| `pi.registerTool("delegate_subtask")` (`index.ts`) | one fixed tool declaration; messages and system prompt unchanged | once, at load |
+| `renderSpec()`, `runChild()` (`subtask.ts`) | the child's only message is the spec; Pi's own prompt and built-in tools (`-ne`) | inside a sub-task |
+| `delegate_subtask` result | the child's report, as an ordinary tool result | when the model delegates |
+| `LlmEngine.suggest()`; `appendEntry`, `appendUsage` | a separate classifier request; records Pi keeps out of LLM context | `llm` engine; bookkeeping |
 
 ## Engines and shared interface
 
